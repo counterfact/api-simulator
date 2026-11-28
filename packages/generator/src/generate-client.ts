@@ -163,18 +163,52 @@ function describeWholeQuery(parameter: Requirement, script: Script) {
   };
 }
 
+function rawBinaryRequest(
+  mediaType: string,
+  schema: Requirement | undefined,
+  specification: Specification | undefined,
+): boolean {
+  const [essence] = mediaType.split(";", 1);
+  if (
+    essence === undefined ||
+    essence.includes("*") ||
+    isJson(essence) ||
+    essence === formMediaType ||
+    essence === "multipart/form-data"
+  )
+    return false;
+
+  if (schema?.get("format")?.data === "binary") return true;
+  const version = specification?.getRequirement("#/openapi")?.data;
+  if (typeof version !== "string" || !/^3\.[1-9]\d*\./u.test(version)) {
+    return false;
+  }
+  if (schema?.get("type") || schema?.get("contentEncoding")) return false;
+  if (typeof schema?.get("contentMediaType")?.data === "string") return true;
+  if (essence.startsWith("text/")) return false;
+  const data = schema?.data;
+  return (
+    data === undefined ||
+    data === true ||
+    (data !== null &&
+      typeof data === "object" &&
+      Object.keys(data).length === 0)
+  );
+}
+
 function requestBodyType(
   mediaType: string,
   schema: Requirement | undefined,
   script: Script,
+  binary: boolean,
 ): ts.TypeNode {
   if (isJson(mediaType)) {
     return schemaType(schema, script);
   }
-  if (mediaType.startsWith("text/")) return stringType();
-  if (mediaType === "application/octet-stream") {
+  if (binary || mediaType.split(";", 1)[0] === "application/octet-stream") {
     return unionType([typeReference("Blob"), typeReference("ArrayBuffer")]);
   }
+  if (mediaType.startsWith("text/")) return stringType();
   if (mediaType === "multipart/form-data") return typeReference("FormData");
   if (mediaType === "application/x-www-form-urlencoded")
     return typeReference("URLSearchParams");
@@ -275,8 +309,12 @@ function describe(
         ),
       ),
     );
+  const binary =
+    selected !== undefined &&
+    selected.type.split(";", 1)[0] !== "application/octet-stream" &&
+    rawBinaryRequest(selected.type, selected.schema, operation.specification);
   const bodyType = selected
-    ? requestBodyType(selected.type, selected.schema, script)
+    ? requestBodyType(selected.type, selected.schema, script, binary)
     : neverType();
   const multipartMedia =
     selected?.type === "multipart/form-data" && !swagger
@@ -380,6 +418,7 @@ function describe(
       body: selected && {
         mediaType: selected.type,
         required: bodyRequired,
+        ...(binary && { binary: true }),
         formFields: formFields?.map(({ schema: _schema, ...field }) => field),
         multipartContentTypes: multipartContentTypes(multipartMedia),
       },

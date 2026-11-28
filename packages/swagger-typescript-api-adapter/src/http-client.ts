@@ -84,8 +84,11 @@ function encodeBody(
   const contentType = mediaTypeOf(mediaType ?? null);
   if (contentType?.startsWith("text/") && typeof body === "string") return body;
   if (
-    contentType === "application/octet-stream" &&
-    (body instanceof Blob || body instanceof ArrayBuffer)
+    (body instanceof Blob || body instanceof ArrayBuffer) &&
+    contentType !== undefined &&
+    !isJsonMediaType(contentType) &&
+    contentType !== ContentType.FormData &&
+    contentType !== ContentType.UrlEncoded
   )
     return body;
   switch (contentType) {

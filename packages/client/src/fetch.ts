@@ -81,6 +81,7 @@ export interface FetchOperation {
   body?: {
     required: boolean;
     mediaType: string;
+    binary?: boolean;
     formFields?: readonly SwaggerFormField[];
     multipartContentTypes?: Readonly<Record<string, string>>;
   };
@@ -407,6 +408,7 @@ function encodeBody(
   mediaType: string,
   value: unknown,
   multipartContentTypes: Readonly<Record<string, string>> | undefined,
+  binary: boolean | undefined,
 ): RequestInit["body"] {
   if (isJson(mediaType)) {
     const json = JSON.stringify(value);
@@ -414,7 +416,7 @@ function encodeBody(
   }
   if (mediaType.startsWith("text/") && typeof value === "string") return value;
   if (
-    mediaType === "application/octet-stream" &&
+    (binary || mediaTypeOf(mediaType) === "application/octet-stream") &&
     (value instanceof Blob || value instanceof ArrayBuffer)
   ) {
     return value;
@@ -628,10 +630,11 @@ function buildRequest(
 
   let body: RequestInit["body"];
   if (inputs.body !== undefined && operation.body) {
-    const { mediaType, formFields, multipartContentTypes } = operation.body;
+    const { mediaType, formFields, multipartContentTypes, binary } =
+      operation.body;
     body = formFields
       ? encodeSwaggerForm(mediaType, formFields, inputs.body)
-      : encodeBody(mediaType, inputs.body, multipartContentTypes);
+      : encodeBody(mediaType, inputs.body, multipartContentTypes, binary);
     if (mediaType === "multipart/form-data") headers.delete("content-type");
     else headers.set("content-type", mediaType);
   }

@@ -30,18 +30,31 @@ export function matchMediaType(
 ): string | undefined {
   if (contentType === null) return undefined;
   const essence = mediaTypeOf(contentType);
+  const [type, subtype] = essence?.split("/") ?? [];
+  if (!type || !subtype || type === "*" || subtype === "*") return undefined;
   const received = new Map(parameters(contentType));
   let match: string | undefined;
-  let specificity = -1;
+  let bestRank = -1;
+  let bestParameterCount = -1;
   for (const candidate of declared) {
-    if (mediaTypeOf(candidate) !== essence) continue;
+    const range = mediaTypeOf(candidate);
+    const rank =
+      range === essence
+        ? 2
+        : range === `${type}/*`
+          ? 1
+          : range === "*/*"
+            ? 0
+            : -1;
+    if (rank < 0 || rank < bestRank) continue;
     const required = parameters(candidate);
     if (
-      required.length > specificity &&
+      (rank > bestRank || required.length > bestParameterCount) &&
       required.every(([key, value]) => received.get(key) === value)
     ) {
       match = candidate;
-      specificity = required.length;
+      bestRank = rank;
+      bestParameterCount = required.length;
     }
   }
   return match;

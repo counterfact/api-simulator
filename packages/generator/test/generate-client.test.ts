@@ -26,6 +26,12 @@ it("generates and type-checks a reusable route prefix against inherited and oper
         info: { title: "Orders", version: "1" },
         security: [{ userToken: ["orders:read"] }],
         paths: {
+          "/image": {
+            put: {
+              requestBody: { required: true, content: { "image/png": {} } },
+              responses: { 204: { description: "Uploaded" } },
+            },
+          },
           "/search": {
             parameters: [
               {
@@ -182,6 +188,11 @@ it("generates and type-checks a reusable route prefix against inherited and oper
           session: () => ({ credentials: "include" }),
         },
       });
+      const image = route("/image").method("put");
+      await image.body(new Blob()).send();
+      await image.body(new ArrayBuffer(0)).send();
+      // @ts-expect-error a raw PNG body is not a string
+      await image.body("base64").send();
       createClient({ baseUrl: "https://example.test", auth: {
         // @ts-expect-error auth providers must use declared scheme names
         unknownScheme: () => "key",
@@ -376,6 +387,21 @@ it.each([
           info: { title: "Orders", version: "1" },
           security: [{ userToken: ["orders:read"] }],
           paths: {
+            "/image": {
+              put: {
+                security: [],
+                requestBody: {
+                  required: true,
+                  content: {
+                    "image/png":
+                      openapi === "3.0.3"
+                        ? { schema: { type: "string", format: "binary" } }
+                        : { schema: { contentMediaType: "image/png" } },
+                  },
+                },
+                responses: { 204: { description: "Uploaded" } },
+              },
+            },
             "/orders/{orderId}": {
               parameters: [
                 parameter("orderId", "path", integer),
@@ -392,7 +418,7 @@ it.each([
                   "4XX": {
                     description: "Request failed",
                     content: {
-                      "text/plain": {
+                      "text/*": {
                         schema: { type: "string", minLength: 2 },
                       },
                     },
@@ -474,6 +500,19 @@ it.each([
             return response;
           },
         });
+        const bytes = new Uint8Array([137, 80, 78, 71]);
+        const upload = createClient({
+          baseUrl: "https://example.test",
+          fetch: async (url, init) => {
+            const req = new Request(url, init);
+            assert.equal(req.headers.get("content-type"), "image/png");
+            assert.deepEqual(new Uint8Array(await req.arrayBuffer()), bytes);
+            return new Response(null, { status: 204 });
+          },
+        })("/image").method("put");
+        assert.equal((await upload.body(new Blob([bytes])).send()).status, 204);
+        assert.equal((await upload.body(bytes.buffer).send()).status, 204);
+
         const send = response => createClient(config(response))("/orders/{orderId}")
           .method("get")
           .path({ orderId: 42 })
@@ -489,6 +528,8 @@ it.each([
         const throttled = await send(new Response("slow down", { status: 429 }));
         assert.equal(throttled.status, 429);
         assert.equal(throttled.matchedStatus, "4XX");
+        assert.equal(throttled.mediaType, "text/*");
+        assert.equal(throttled.body, "slow down");
         await assert.rejects(send(new Response("😀", { status: 429 })), invalid);
         assert.equal((await send(new Response("😀😀", { status: 429 }))).body, "😀😀");
         const sendNamed = response => createSdk(config(response)).orders.ordersDetail(42, {

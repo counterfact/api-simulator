@@ -25,3 +25,17 @@ it("selects the most specific declaration without changing its original spelling
   expect(matchMediaType(declarations, "text/plain")).toBeUndefined();
   expect(matchMediaType(declarations, null)).toBeUndefined();
 });
+
+it("matches media ranges without letting extra parameters outrank a concrete type", () => {
+  const declarations = ["*/*", "text/*; charset=utf-8", "text/*", "text/plain"];
+  expect(matchMediaType(declarations, "text/plain; charset=utf-8")).toBe(
+    "text/plain",
+  );
+  expect(matchMediaType(declarations, "text/html; charset=UTF-8")).toBe(
+    "text/*; charset=utf-8",
+  );
+  expect(matchMediaType(declarations, "text/html")).toBe("text/*");
+  expect(matchMediaType(declarations, "application/json")).toBe("*/*");
+  expect(matchMediaType(["text/*"], "application/json")).toBeUndefined();
+  expect(matchMediaType(declarations, "text/*")).toBeUndefined();
+});
