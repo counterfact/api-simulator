@@ -25,20 +25,26 @@ function versionedFactory(
 ) {
   const tsf = ts.factory;
   const runtime = "@counterfact/client/fetch";
-  const selectVersion = script.importExternal("versionedFetchClient", runtime);
+  const fluent = name === "createClient";
+  const factoryName = script.importExternal(
+    fluent ? "createPrefixedFetchRoute" : "versionedFetchClient",
+    runtime,
+  );
   const fetchOptions = script.importExternal("fetchOptionsForVersion", runtime);
   const commonOptions = script.importExternalType(
     "FetchClientOptions",
     runtime,
   );
   const options = tsf.createIdentifier("options");
-  const versionFactories = versions.map(({ version, prefix }) => ({
-    version,
-    prefix,
-    factory: tsf.createIdentifier(
-      script.importExternal(name, `./${pathJoin(version, "index.js")}`),
-    ),
-  }));
+  const versionFactories = versions.map(({ version, prefix }) => {
+    const path = `./${pathJoin(version, "index.js")}`;
+    return {
+      version,
+      prefix,
+      factory: tsf.createIdentifier(script.importExternal(name, path, fluent)),
+      sdk: tsf.createIdentifier(script.importExternal("createSdk", path)),
+    };
+  });
 
   const overrides = typeLiteral(
     versionFactories.map(({ version, factory }) => {
@@ -60,34 +66,47 @@ function versionedFactory(
     typeLiteral([typeProperty("versions", overrides, true)]),
   ]);
 
-  const factories = objectExpression(
-    versionFactories.map(({ version, prefix, factory }) => [
+  const entries = versionFactories.map(({ version, prefix, factory, sdk }) => {
+    const configuredOptions = tsf.createCallExpression(
+      tsf.createIdentifier(fetchOptions),
+      undefined,
+      [
+        options,
+        tsf.createStringLiteral(fluent ? "" : prefix),
+        tsf.createElementAccessChain(
+          tsf.createPropertyAccessExpression(options, "versions"),
+          tsf.createToken(ts.SyntaxKind.QuestionDotToken),
+          tsf.createStringLiteral(version),
+        ),
+      ],
+    );
+    return [
       version,
-      tsf.createArrowFunction(
-        undefined,
-        undefined,
-        [],
-        undefined,
-        undefined,
-        tsf.createCallExpression(factory, undefined, [
-          tsf.createCallExpression(
-            tsf.createIdentifier(fetchOptions),
-            undefined,
+      fluent
+        ? objectExpression([
+            ["prefix", tsf.createStringLiteral(prefix)],
             [
-              options,
-              tsf.createStringLiteral(prefix),
-              tsf.createElementAccessChain(
-                tsf.createPropertyAccessExpression(options, "versions"),
-                tsf.createToken(ts.SyntaxKind.QuestionDotToken),
-                tsf.createStringLiteral(version),
-              ),
+              "definition",
+              tsf.createPropertyAccessExpression(sdk, "routeDefinition"),
             ],
+            ["options", configuredOptions],
+          ])
+        : tsf.createArrowFunction(
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            tsf.createCallExpression(factory, undefined, [configuredOptions]),
           ),
-        ]),
-      ),
-    ]),
-    true,
-  );
+    ] as const;
+  });
+  const bindings = fluent
+    ? tsf.createArrayLiteralExpression(
+        entries.map(([, entry]) => entry),
+        true,
+      )
+    : objectExpression(entries, true);
 
   return exportedConst(
     name,
@@ -97,8 +116,8 @@ function versionedFactory(
       [parameter("options", optionsType)],
       undefined,
       undefined,
-      tsf.createCallExpression(tsf.createIdentifier(selectVersion), undefined, [
-        factories,
+      tsf.createCallExpression(tsf.createIdentifier(factoryName), undefined, [
+        bindings,
       ]),
     ),
   );

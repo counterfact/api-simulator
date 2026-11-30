@@ -56,8 +56,8 @@ The page should show `GET /ping → 204`. Run `yarn tsc -p playground` to
 check types. For `yarn go:multiple-versions`, import the Greetings client from
 `../packages/counterfact/out/multiple-versions/greetings/client/index.js` and
 pass `new URL("/api", window.location.origin)` as the base URL. Use
-`client.version("v2")("/greeting").method("get").send()` to try v2. The
-generated client adds the `/v2` prefix.
+`route("/v2/greeting").method("get").send()` to try v2, where `route` is
+the function returned by `createClient()`.
 To try your own spec, run `yarn build`, then
 `node scripts/go.mjs ./openapi.yaml out`.
 

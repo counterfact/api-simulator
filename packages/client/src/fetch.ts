@@ -727,34 +727,103 @@ function createSendRequest(
   };
 }
 
-/** Creates a browser-compatible route function from generated operation metadata. */
-export function createFetchRoute<Operations extends ClientOperations>(
-  operations: FetchOperations<Operations>,
-  options: FetchClientOptions,
-  validators: ResponseValidators = {},
-  securitySchemes: Readonly<Record<string, ClientSecurityScheme>> = {},
+type FetchRouteDefinition<Operations extends ClientOperations> = {
+  operations: FetchOperations<Operations>;
+  validators: ResponseValidators;
+  securitySchemes: Readonly<Record<string, ClientSecurityScheme>>;
+  contracts?: Operations;
+};
+
+type FetchRouteSource = {
+  prefix: string;
+  definition: FetchRouteDefinition<ClientOperations>;
+  options: FetchClientOptions;
+};
+
+type WithoutTrailingSlash<Path extends string> = Path extends `${infer Rest}/`
+  ? WithoutTrailingSlash<Rest>
+  : Path;
+
+type MountedPath<Prefix extends string, Path extends string> = Path extends "/"
+  ? Prefix extends ""
+    ? "/"
+    : Prefix | `${Prefix}/`
+  : `${Prefix}${Path}`;
+
+type PrefixedOperations<Source extends FetchRouteSource> = {
+  [
+    Path in keyof NonNullable<Source["definition"]["contracts"]> &
+      string as MountedPath<WithoutTrailingSlash<Source["prefix"]>, Path>
+  ]: NonNullable<Source["definition"]["contracts"]>[Path];
+};
+
+type MergeRoutes<
+  First extends ClientOperations,
+  Rest extends ClientOperations,
+> = {
+  [Path in keyof First | keyof Rest]: Path extends keyof First
+    ? Path extends keyof Rest
+      ? First[Path] & Omit<Rest[Path], keyof First[Path]>
+      : First[Path]
+    : Path extends keyof Rest
+      ? Rest[Path]
+      : never;
+};
+
+type PrefixedContracts<Sources extends readonly FetchRouteSource[]> =
+  Sources extends readonly [
+    infer First extends FetchRouteSource,
+    ...infer Tail extends readonly FetchRouteSource[],
+  ]
+    ? MergeRoutes<PrefixedOperations<First>, PrefixedContracts<Tail>>
+    : Record<never, never>;
+
+type BoundOperation = {
+  operation: FetchOperation;
+  sendRequest: ReturnType<typeof createSendRequest>;
+};
+
+function createRouteFromSources<Operations extends ClientOperations>(
+  sources: readonly FetchRouteSource[],
 ): ClientRouteFunction<Operations> {
-  const routes = new Map(
-    Object.entries<Record<string, FetchOperation>>(operations).map(
-      ([path, methods]) => [path, new Map(Object.entries(methods))],
-    ),
-  );
+  const routes = new Map<string, Map<string, BoundOperation>>();
+  for (const { prefix, options, definition } of sources) {
+    const mount = prefix.replace(/\/+$/u, "");
+    const sendRequest = createSendRequest(
+      options,
+      definition.validators,
+      definition.securitySchemes,
+    );
+    for (const [path, methods] of Object.entries(definition.operations)) {
+      const mounted = mount + path;
+      const paths = mount && path === "/" ? [mount, mounted] : [mounted];
+      for (const fullPath of paths) {
+        const existing =
+          routes.get(fullPath) ?? new Map<string, BoundOperation>();
+        // A shared URL uses the first spec that defines its method.
+        for (const [method, operation] of Object.entries(methods)) {
+          if (!existing.has(method))
+            existing.set(method, { operation, sendRequest });
+        }
+        routes.set(fullPath, existing);
+      }
+    }
+  }
   const prefixes = new Set<string>(["/"]);
   for (const path of routes.keys()) {
     const segments = path.split("/");
     for (let i = 2; i <= segments.length; i++)
       prefixes.add(segments.slice(0, i).join("/"));
   }
-  const sendRequest = createSendRequest(options, validators, securitySchemes);
-
   function request(
     path: string,
     method: string,
-    operation: FetchOperation,
+    bound: BoundOperation,
     inputs: Inputs,
   ): object {
+    const { operation, sendRequest } = bound;
     const next = (location: Location, values: Values) =>
-      request(path, method, operation, {
+      request(path, method, bound, {
         ...inputs,
         // eslint-disable-next-line security/detect-object-injection -- location comes from the fixed setters below.
         [location]: { ...inputs[location], ...values },
@@ -763,12 +832,12 @@ export function createFetchRoute<Operations extends ClientOperations>(
       path: (values: Values) => next("path", values),
       query: operation.querystring
         ? (querystring: unknown) =>
-            request(path, method, operation, { ...inputs, querystring })
+            request(path, method, bound, { ...inputs, querystring })
         : (values: Values) => next("query", values),
       headers: (values: Values) => next("headers", values),
       cookies: (values: Values) => next("cookies", values),
       body: (body: unknown) =>
-        request(path, method, operation, { ...inputs, body }),
+        request(path, method, bound, { ...inputs, body }),
       ...(isReady(operation, inputs) && {
         send: (sendOptions?: ClientSendOptions) =>
           sendRequest(path, method, operation, inputs, sendOptions),
@@ -798,6 +867,29 @@ export function createFetchRoute<Operations extends ClientOperations>(
 
   return ((path: string) =>
     branch(path, {})) as ClientRouteFunction<Operations>;
+}
+
+/** Creates a browser-compatible route function from generated operation metadata. */
+export function createFetchRoute<Operations extends ClientOperations>(
+  operations: FetchOperations<Operations>,
+  options: FetchClientOptions,
+  validators: ResponseValidators = {},
+  securitySchemes: Readonly<Record<string, ClientSecurityScheme>> = {},
+): ClientRouteFunction<Operations> {
+  return createRouteFromSources<Operations>([
+    {
+      prefix: "",
+      definition: { operations, validators, securitySchemes },
+      options,
+    },
+  ]);
+}
+
+/** Creates a route function for specs mounted at their configured URL prefixes. */
+export function createPrefixedFetchRoute<
+  const Sources extends readonly FetchRouteSource[],
+>(sources: Sources): ClientRouteFunction<PrefixedContracts<Sources>> {
+  return createRouteFromSources<PrefixedContracts<Sources>>(sources);
 }
 
 export interface NamedOperation {
@@ -1001,6 +1093,11 @@ export function defineFetchSdk<
   type Options = Default extends string
     ? [options?: FetchClientOptionsWithDefault<Auth>]
     : [options: FetchClientOptions<Auth>];
+  const routeDefinition: FetchRouteDefinition<Operations> = {
+    operations: definition.operations,
+    validators,
+    securitySchemes,
+  };
   return Object.assign(
     (...[options]: Options) => {
       const baseUrl = options?.baseUrl ?? definition.nativeBaseUrl;
@@ -1013,6 +1110,6 @@ export function defineFetchSdk<
         securitySchemes,
       );
     },
-    { definition },
+    { definition, routeDefinition },
   );
 }

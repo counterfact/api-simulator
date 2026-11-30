@@ -117,21 +117,24 @@ Key points:
 ## Calling a versioned API
 
 Import the group's generated Fetch client and configure the base URL once.
-The selected version determines the available routes, request inputs, and
-response types. The client adds that version's configured `prefix` to the URL.
+Include the configured `prefix` in the path. Each path and method determines
+the request inputs and response type. When versions declare the same full
+path and method, the first matching contract in config order takes precedence.
 
 ```ts
 import { createClient } from "./api/catalog/client/index.js";
 
-const client = createClient({ baseUrl: "http://localhost:3100" });
-const v1 = client.version("v1");
-const v2 = client.version("v2");
+const route = createClient({ baseUrl: "http://localhost:3100" });
+const v1 = await route("/api/v1/items").method("get").send();
+const v2 = await route("/api/v2/items").method("get").send();
 ```
 
-The same entry point exports `createSdk()` for named operations. Both
-factories accept a `versions` option for per-version authentication or a full
-`baseUrl` override. For standalone `--generate-client` output, the shared entry
-point is `<destination>/<group>/index.ts`.
+The same entry point exports `createSdk()` for named operations, where
+`version("v2")` selects a version. Both factories accept a `versions` option
+for per-version authentication and other client settings. For fluent clients,
+each `baseUrl` override is prepended to the full path passed to `route()`.
+For standalone `--generate-client` output, the shared entry point is
+`<destination>/<group>/index.ts`.
 
 ---
 

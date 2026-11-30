@@ -45,10 +45,17 @@ const spec = (paths) =>
   });
 it("generates one client entry point with precise version contracts", async () => {
   await usingTemporaryFiles(async ($) => {
-    await $.add("v1.json", spec({ "/greeting": operation() }));
+    await $.add(
+      "v1.json",
+      spec({ "/": operation(), "/greeting": operation() }),
+    );
     await $.add(
       "v2.json",
       spec({ "/greeting": operation("locale"), "/newer": operation() }),
+    );
+    await $.add(
+      "v3.json",
+      spec({ "/greeting": { ...operation(), post: operation("name").get } }),
     );
     const simulator = await counterfact(
       {
@@ -57,11 +64,11 @@ it("generates one client entry point with precise version contracts", async () =
         buildCache: false,
         watch: { routes: false, types: false },
       },
-      ["v1", "v2"].map((version) => ({
+      ["v1", "v2", "v3"].map((version) => ({
         source: $.path(`${version}.json`),
         group: "greetings",
         version,
-        prefix: `/service/${version}`,
+        prefix: version === "v3" ? "/service/v2/" : `/service/${version}`,
       })),
     );
     const { stop } = await simulator.start();
@@ -72,16 +79,23 @@ it("generates one client entry point with precise version contracts", async () =
         "consumer.ts",
         `import { createClient, createSdk } from "./api/greetings/client/index.js";
          const options = { baseUrl: "https://example.test" };
-         const client = createClient(options);
-         client.version("v1")("/greeting").method("get").send();
-         client.version("v2")("/newer").method("get").send();
-         client.version("v2")("/greeting").method("get").query({ locale: "en" }).send();
+         const route = createClient(options);
+         route("/service/v1").method("get").send();
+         route("/service/v1/").method("get").send();
+         route("/service/v1/greeting").method("get").send();
+         route("/service").segment("v2/newer").method("get").send();
+         route("/service/v2/greeting").method("get").query({ locale: "en" }).send();
+         route("/service/v2/greeting").method("post").query({ name: "Avery" }).send();
          // @ts-expect-error Only v2 has this route.
-         client.version("v1")("/newer");
+         route("/service/v1/newer");
          // @ts-expect-error Only v2 has this query parameter.
-         client.version("v1")("/greeting").method("get").query({ locale: "en" });
+         route("/service/v1/greeting").method("get").query({ locale: "en" });
+         // @ts-expect-error The configured prefix belongs in the route path.
+         route("/greeting");
+         // @ts-expect-error The fluent client selects versions by URL.
+         route.version("v2");
          // @ts-expect-error This version does not exist.
-         createSdk(options).version("v3");`,
+         createSdk(options).version("v4");`,
       );
       const clientDist = new URL("../../client/dist/", import.meta.url);
       const program = ts.createProgram([$.path("consumer.ts")], {

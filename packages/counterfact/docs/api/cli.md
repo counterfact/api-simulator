@@ -64,7 +64,8 @@ example, `npx counterfact@latest openapi.yaml ./api` generates
 `./api/client/index.ts` alongside the simulator files. Spec watching
 regenerates the client when type generation is enabled. Grouped APIs place
 clients in each group directory. For a versioned group, import the shared
-entry point at `client/index.ts` and use `version()` to select a contract.
+entry point at `client/index.ts` and include the configured version prefix
+in the route path, such as `route("/v2/greeting")`.
 
 To generate just the client, run:
 
@@ -75,6 +76,8 @@ npx counterfact@latest openapi.yaml ./src/api/generated --generate-client
 Install `@counterfact/client` in the application that uses the generated
 client. Import `createClient` from the generated entry point and set
 `baseUrl` to the backend or Counterfact simulator, including any API prefix.
+For the shared versioned client, put the configured version prefix in
+`route()`.
 
 ```ts
 import { createClient } from "./api/client/index.js";
