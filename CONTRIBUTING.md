@@ -36,9 +36,9 @@ The [code generator](./packages/generator/README.md) and [server runtime](./pack
 ### Try a generated client in the browser
 
 Run `yarn go:example` and open the **Browser playground** URL printed in the
-terminal. Vite reloads the page when you edit `playground/main.ts`. Requests to
-`/api` on the playground go to the simulator, so browser requests stay on the
-same origin.
+terminal. The command creates starter files in the ignored `playground/`
+directory. Vite reloads the page when you edit `playground/main.ts`. Requests
+to `/api` on the playground go to the simulator from the same origin.
 
 Replace `playground/main.ts` with this example to test a generated client.
 

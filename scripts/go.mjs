@@ -4,10 +4,13 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
 import { runCli } from "../packages/counterfact/dist/cli/run.js";
+import { initializePlayground } from "./initialize-playground.mjs";
 
-const root = fileURLToPath(new URL("../playground", import.meta.url));
+const playground = new URL("../playground/", import.meta.url);
+const root = fileURLToPath(playground);
 
 await runCli(process.argv, async (port) => {
+  await initializePlayground(playground);
   const server = await createServer({
     configFile: false,
     root,
