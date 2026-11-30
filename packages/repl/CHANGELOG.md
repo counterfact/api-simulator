@@ -1,5 +1,18 @@
 # @counterfact/repl
 
+## 0.1.14
+
+### Patch Changes
+
+- Updated dependencies [7cf6324]
+- Updated dependencies [7563291]
+- Updated dependencies [0bc24a0]
+- Updated dependencies [6ea99b0]
+- Updated dependencies [de2bd09]
+- Updated dependencies [31b46b0]
+  - @counterfact/runtime@1.0.0
+  - @counterfact/client@0.3.0
+
 ## 0.1.13
 
 ### Patch Changes

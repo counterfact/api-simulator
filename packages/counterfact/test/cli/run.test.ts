@@ -222,7 +222,7 @@ describe("buildStartupTelemetryProperties", () => {
     expect(JSON.stringify(properties)).not.toContain("example.com");
   });
 
-  it("tracks client generation, which also generates types", () => {
+  it("records the client-only generation option without marking type generation", () => {
     const properties = buildStartupTelemetryProperties(
       {
         generateClient: true,
@@ -237,6 +237,6 @@ describe("buildStartupTelemetryProperties", () => {
     );
 
     expect(properties["generateClient"]).toBe(true);
-    expect(properties["generateTypes"]).toBe(true);
+    expect(properties["generateTypes"]).toBe(false);
   });
 });
