@@ -226,7 +226,7 @@ def generated_artifacts_exist(journey):
 def deterministic_examples_are_served(journey):
     ping = journey.request("get", f"{journey.prefix}/ping", name="ping")
     items = journey.request("get", f"{journey.prefix}/items", name="items")
-    assert (ping.status_code, ping.text) == (200, "pong")
+    assert (ping.status_code, ping.json()) == (200, "pong")
     assert items.status_code == 200
     assert items.json() == ["apple", "banana", "cherry"]
 
@@ -234,7 +234,7 @@ def deterministic_examples_are_served(journey):
 @then("a contract path containing a colon is served literally")
 def colon_path_is_served(journey):
     response = journey.request("get", f"{journey.prefix}/path/with:colon")
-    assert (response.status_code, response.text) == (200, "colon handled")
+    assert (response.status_code, response.json()) == (200, "colon handled")
 
 
 @then("the same routes are not served without the prefix")
@@ -272,7 +272,7 @@ def required_header_is_case_insensitive(journey):
     )
     assert missing.status_code == 400
     assert "header parameter 'X-Trace-ID' is required" in missing.text
-    assert (lowercase.status_code, lowercase.text) == (200, "trace accepted")
+    assert (lowercase.status_code, lowercase.json()) == (200, "trace accepted")
 
 
 @then("invalid bodies are rejected while valid bodies are accepted")
@@ -285,7 +285,7 @@ def request_bodies_are_validated(journey):
     )
     assert invalid.status_code == 400
     assert "body must have required property 'name'" in invalid.text
-    assert (valid.status_code, valid.text) == (200, "accepted")
+    assert (valid.status_code, valid.json()) == (200, "accepted")
 
 
 @when("I customize a handler that relies on the implicit success status")

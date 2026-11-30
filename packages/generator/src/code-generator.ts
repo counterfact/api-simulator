@@ -15,7 +15,9 @@ import {
   normalizeOpenApiPath,
 } from "./openapi-path.js";
 import { type SecurityScheme } from "./operation-type-coder.js";
-import { pruneRoutes, pruneTypes } from "./prune.js";
+import { generateClient as writeClient } from "./generate-client.js";
+import type { ClientGroupingOptions } from "./named-client-operations.js";
+import { pathOperations } from "./path-operations.js";
 import { Requirement } from "./requirement.js";
 import { Repository } from "./repository.js";
 import { Specification } from "./specification.js";
@@ -40,7 +42,7 @@ export class CodeGenerator extends EventTarget {
 
   private readonly overlays: readonly string[];
 
-  private readonly generateOptions: {
+  private readonly generateOptions: ClientGroupingOptions & {
     prune?: boolean;
     routes?: boolean;
     types?: boolean;
@@ -51,7 +53,11 @@ export class CodeGenerator extends EventTarget {
   public constructor(
     openApiPath: string,
     destination: string,
-    generateOptions: { prune?: boolean; routes?: boolean; types?: boolean },
+    generateOptions: ClientGroupingOptions & {
+      prune?: boolean;
+      routes?: boolean;
+      types?: boolean;
+    },
     version = "",
     overlays: readonly string[] = [],
   ) {
@@ -87,7 +93,7 @@ export class CodeGenerator extends EventTarget {
 
     debug("creating the .cache/README.md file");
 
-    ensureDirectoryExists(cacheReadmePath);
+    await ensureDirectoryExists(cacheReadmePath);
     await fs.writeFile(
       cacheReadmePath,
       "This directory contains compiled JS files from the paths directory. Do not edit these files directly.\n",
@@ -125,12 +131,16 @@ export class CodeGenerator extends EventTarget {
    *
    * Loads the OpenAPI spec from `openapiPath`, optionally prunes defunct route
    * files, registers all path operations as {@link OperationCoder} exports, and
-   * writes the resulting TypeScript files to `destination`.
+   * writes the resulting TypeScript files to `destination`. Type generation
+   * also writes a Fetch client.
    *
    * @param repository - Injectable repository instance; defaults to a fresh one
    *   (primarily useful in tests).
    */
-  public async generate(repository = new Repository()): Promise<void> {
+  public async generate(
+    repository = new Repository(),
+    deferWrite = false,
+  ): Promise<void> {
     const { destination } = this;
 
     debug("generating code from %s to %s", this.openapiPath, destination);
@@ -160,12 +170,6 @@ export class CodeGenerator extends EventTarget {
 
     assertNoNormalizedPathCollisions(openApiPaths);
 
-    if (this.generateOptions.prune && this.generateOptions.routes) {
-      debug("pruning defunct route files");
-      await pruneRoutes(destination, openApiPaths);
-      debug("done pruning");
-    }
-
     const securityRequirement = specification.getRequirement(
       "#/components/securitySchemes",
     );
@@ -174,85 +178,48 @@ export class CodeGenerator extends EventTarget {
       (securityRequirement?.data as Record<string, unknown>) ?? {},
     ) as SecurityScheme[];
 
-    const HTTP_VERBS = new Set([
-      "get",
-      "put",
-      "post",
-      "delete",
-      "options",
-      "head",
-      "patch",
-      "trace",
-    ]);
-
-    const operationMethodsForPath = (
-      pathDefinition: Requirement,
-    ): Array<[Requirement, string]> => {
-      let resolved = pathDefinition;
-      while (resolved.isReference) resolved = resolved.reference();
-      return resolved.flatMap((operation, requestMethod) => {
-        if (requestMethod === "additionalOperations") {
-          return operation.map(
-            (additionalOperation, additionalMethod): [Requirement, string] => [
-              additionalOperation,
-              additionalMethod.toLowerCase(),
-            ],
-          );
-        }
-
-        if (!HTTP_VERBS.has(requestMethod)) {
-          return [];
-        }
-
-        return [[operation, requestMethod]];
-      });
-    };
-
     paths.forEach((pathDefinition, key: string) => {
       debug("processing path %s", key);
 
       const normalizedPath = normalizeOpenApiPath(key);
       const path = normalizedPath === "/" ? "/index" : normalizedPath;
-      operationMethodsForPath(pathDefinition).forEach(
-        ([operation, requestMethod]) => {
-          // Keep the logical route location when a Path Item is a reference or
-          // a method is declared under OpenAPI 3.2 additionalOperations.
-          const logicalOperation = new Requirement(
-            operation.data,
-            `${pathDefinition.url}/${requestMethod}`,
-            specification,
+      repository.recordRouteFile(`routes${path}.ts`);
+      for (const [operation, requestMethod] of pathOperations(pathDefinition)) {
+        repository
+          .route(`routes${path}.ts`, normalizedPath)
+          .export(
+            new OperationCoder(
+              operation,
+              this.version,
+              requestMethod,
+              securitySchemes,
+            ),
           );
-          logicalOperation.parent = pathDefinition;
-          repository
-            .get(`routes${path}.ts`)
-            .export(
-              new OperationCoder(
-                logicalOperation,
-                this.version,
-                requestMethod,
-                securitySchemes,
-              ),
-            );
-        },
-      );
+      }
     });
 
-    if (this.generateOptions.prune && this.generateOptions.types) {
-      debug("resolving the expected generated type files");
-      await repository.finished();
-      debug("pruning defunct generated type files");
-      await pruneTypes(destination, [
-        ...repository.scripts.keys(),
-        ...(this.version === "" ? [] : ["types/versions.ts"]),
-      ]);
-      debug("done pruning generated type files");
+    if (!deferWrite) {
+      await this.finishGeneration(repository);
     }
 
-    debug("telling the repository to write the files to %s", destination);
-
-    await repository.writeFiles(destination, this.generateOptions);
+    if (this.generateOptions.types) {
+      await writeClient(
+        specification,
+        nodePath.join(destination, "client"),
+        this.version,
+        this.generateOptions,
+      );
+    }
 
     debug("finished writing the files");
+  }
+
+  /** Write the complete shared route layout once all versions have registered. */
+  public async finishGeneration(repository: Repository): Promise<void> {
+    await repository.writeFiles(this.destination, {
+      ...this.generateOptions,
+      keepVersionsFile: this.version !== "",
+    });
   }
 
   /**
@@ -284,6 +251,20 @@ export class CodeGenerator extends EventTarget {
     ]);
 
     return repository.writeSchemas(this.destination, this.version);
+  }
+
+  /** Generate a standalone Fetch client for this spec. */
+  public async generateClient(): Promise<string[]> {
+    const specification = await Specification.fromFile(
+      this.openapiPath,
+      this.overlays,
+    );
+    return writeClient(
+      specification,
+      this.destination,
+      this.version,
+      this.generateOptions,
+    );
   }
 
   /**

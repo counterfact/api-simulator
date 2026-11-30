@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /* eslint-disable security/detect-non-literal-fs-filename -- CLI migration cleanup operates on known child directories under config.basePath. */
 
-import { Command } from "commander";
+import { Command, InvalidArgumentError } from "commander";
 import createDebug from "debug";
 import open from "open";
 
@@ -14,10 +14,10 @@ import { pathResolve } from "../util/forward-slash-path.js";
 import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
 import {
-  generateSchemasOnly,
-  SCHEMAS_ONLY_CONFLICTING_OPTIONS,
-  validateSchemasOnlyOptions,
-} from "./generate-schemas-only.js";
+  generateStandalone,
+  STANDALONE_CONFLICTING_OPTIONS,
+  validateStandaloneOptions,
+} from "./generate-standalone.js";
 import { runIntro } from "./intro.js";
 import {
   createGeneratedArtifactsSummary,
@@ -168,6 +168,7 @@ function buildProgram(
   version: string,
   tagline: string,
   noArguments: boolean,
+  onServerReady?: (port: number) => Promise<void>,
 ): Command {
   const program = new Command();
 
@@ -182,8 +183,11 @@ function buildProgram(
       config?: string;
       generate?: boolean;
       generateRoutes?: boolean;
+      generateClient?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
+      moduleNameFirstTag?: boolean;
+      moduleNameIndex?: number;
       open?: boolean;
       overlay?: string[];
       port: number;
@@ -218,13 +222,15 @@ function buildProgram(
       options.port = selection.port;
     }
 
-    // A schemas-only run is a one-shot generation step; it never checks for updates.
+    // One-shot generation never checks for updates.
     const schemasOnly =
-      options.generateSchemasOnly === true ||
-      fileConfig["generateSchemasOnly"] === true;
+      (options.generateSchemasOnly ?? fileConfig["generateSchemasOnly"]) ===
+      true;
+    const clientOnly =
+      (options.generateClient ?? fileConfig["generateClient"]) === true;
 
     const updateCheckPromise =
-      options.updateCheck === false || schemasOnly
+      options.updateCheck === false || schemasOnly || clientOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -276,7 +282,8 @@ function buildProgram(
     const destinationPath = pathResolve(destination);
     const basePath = pathResolve(destinationPath);
 
-    if (schemasOnly) {
+    if (schemasOnly || clientOnly) {
+      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
       const startupOutput = createStartupOutput(
         shouldUseColor({
           isTTY: process.stdout.isTTY,
@@ -286,7 +293,7 @@ function buildProgram(
       const conflictingOptions: string[] = [];
       const ignoredConfigOptions: string[] = [];
 
-      for (const option of SCHEMAS_ONLY_CONFLICTING_OPTIONS) {
+      for (const option of STANDALONE_CONFLICTING_OPTIONS) {
         // eslint-disable-next-line security/detect-object-injection -- option names come from the local allowlist above.
         if (!(options as Record<string, unknown>)[option]) continue;
 
@@ -299,7 +306,13 @@ function buildProgram(
       }
 
       try {
-        validateSchemasOnlyOptions({
+        if (schemasOnly && clientOnly) {
+          throw new Error(
+            "--generate-client cannot be combined with --generate-schemas-only.",
+          );
+        }
+        validateStandaloneOptions({
+          flag,
           conflictingOptions,
           destinationProvided:
             fileConfig["destination"] !== undefined ||
@@ -310,24 +323,29 @@ function buildProgram(
 
         if (ignoredConfigOptions.length > 0) {
           process.stderr.write(
-            `ℹ️  Ignoring config file options that do not apply to --generate-schemas-only: ${ignoredConfigOptions.join(", ")}\n`,
+            `ℹ️  Ignoring config file options that do not apply to ${flag}: ${ignoredConfigOptions.join(", ")}\n`,
           );
         }
 
-        const count = await generateSchemasOnly({
+        const count = await generateStandalone({
+          target: clientOnly ? "client" : "schemas",
           basePath,
           overlays: options.overlay ?? [],
+          moduleNameFirstTag: options.moduleNameFirstTag,
+          moduleNameIndex: options.moduleNameIndex,
           source,
           specs,
         });
 
         process.stdout.write(
           `${
-            count === 0
-              ? startupOutput.warning("No schemas found; nothing was written")
-              : startupOutput.success(
-                  `Generated ${count} schema type${count === 1 ? "" : "s"}`,
-                )
+            clientOnly
+              ? startupOutput.success(`Generated Fetch client (${count} files)`)
+              : count === 0
+                ? startupOutput.warning("No schemas found; nothing was written")
+                : startupOutput.success(
+                    `Generated ${count} schema file${count === 1 ? "" : "s"}`,
+                  )
           }\n`,
         );
       } catch (error) {
@@ -378,6 +396,8 @@ function buildProgram(
       basePath,
 
       generate: {
+        moduleNameFirstTag: options.moduleNameFirstTag,
+        moduleNameIndex: options.moduleNameIndex,
         routes:
           Boolean(options.generate) ||
           Boolean(options.generateRoutes) ||
@@ -480,7 +500,7 @@ function buildProgram(
       writeStartupLine(startupOutput.success("Legacy project layout updated"));
     }
 
-    const { start, startRepl } = await (async () => {
+    const { start, startRepl, status } = await (async () => {
       try {
         return await startupReporter.step(
           hasOpenApi
@@ -557,6 +577,7 @@ function buildProgram(
       for (const swaggerUrl of swaggerUrls) {
         writeStartupLine(startupOutput.success("Swagger UI", swaggerUrl));
       }
+      await onServerReady?.(status().address?.port ?? options.port);
     }
 
     const watchSummary = createWatchSummary(config, hasOpenApi);
@@ -641,6 +662,26 @@ function buildProgram(
       "--generate-schemas-only",
       "write only the #/components/schemas types, directly into [destination] (requires a destination; no routes, scenarios, or server)",
     )
+    .option(
+      "--generate-client",
+      "generate a standalone Fetch client (requires a destination)",
+    )
+    .option(
+      "--module-name-first-tag",
+      "group named SDK operations by their first tag",
+    )
+    .option(
+      "--module-name-index <index>",
+      "group named SDK operations by a zero-based path segment",
+      (value) => {
+        if (!/^\d+$/u.test(value) || !Number.isSafeInteger(Number(value))) {
+          throw new InvalidArgumentError(
+            "expected a non-negative safe integer",
+          );
+        }
+        return Number(value);
+      },
+    )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")
     .option("-w, --watch", "generate + watch all code for changes")
@@ -706,8 +747,12 @@ function buildProgram(
  * invoke the action handler.
  *
  * @param argv - Raw argument vector, typically `process.argv`.
+ * @param onServerReady - Optional callback for development tools that share the mock server.
  */
-export async function runCli(argv: string[]): Promise<void> {
+export async function runCli(
+  argv: string[],
+  onServerReady?: (port: number) => Promise<void>,
+): Promise<void> {
   // Read version from package.json.
   // src/cli/ and dist/cli/ are both two levels below the project root,
   // so "../../package.json" resolves correctly in both environments.
@@ -737,6 +782,11 @@ export async function runCli(argv: string[]): Promise<void> {
 
   debug("running counterfact CLI v%s", version);
 
-  const program = buildProgram(version, tagline, argv.length === 2);
+  const program = buildProgram(
+    version,
+    tagline,
+    argv.length === 2,
+    onServerReady,
+  );
   await program.parseAsync(argv);
 }

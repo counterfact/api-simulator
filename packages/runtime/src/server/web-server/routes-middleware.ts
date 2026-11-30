@@ -235,7 +235,9 @@ export function routesMiddleware(
         ctx.set("X-Accel-Buffering", "no");
       }
     } else {
-      ctx.body = response.body;
+      ctx.body = response.encodeJsonBody
+        ? JSON.stringify(response.body)
+        : response.body;
     }
 
     if (

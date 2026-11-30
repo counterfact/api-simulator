@@ -6,7 +6,7 @@ import ts from "typescript";
 
 export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
   "@counterfact/playwright": ["counterfact"],
-  "@counterfact/client": ["@counterfact/openapi"],
+  "@counterfact/client": ["@counterfact/openapi", "@counterfact/types"],
   "@counterfact/generator": ["@counterfact/openapi", "@counterfact/types"],
   "@counterfact/openapi": ["@counterfact/types"],
   "@counterfact/repl": ["@counterfact/client", "@counterfact/runtime"],
