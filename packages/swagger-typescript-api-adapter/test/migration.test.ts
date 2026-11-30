@@ -552,12 +552,12 @@ it.each([
         );
       }
       await $.add(
-        "node_modules/swagger-typescript-api-adapter/package.json",
+        "node_modules/@counterfact/swagger-typescript-api-adapter/package.json",
         '{"type":"module","exports":"./index.js"}',
       );
       const adapterUrl = new URL("../dist/index.js", import.meta.url);
       await $.add(
-        "node_modules/swagger-typescript-api-adapter/index.js",
+        "node_modules/@counterfact/swagger-typescript-api-adapter/index.js",
         `export * from ${JSON.stringify(adapterUrl.href)};`,
       );
 
@@ -623,7 +623,7 @@ it.each([
         "adapted.ts",
         `
       import { createSdk } from "./native/index.js";
-      import { wrapSta${options.singleHttpClient ? ", HttpClient" : ""} } from "swagger-typescript-api-adapter";
+      import { wrapSta${options.singleHttpClient ? ", HttpClient" : ""} } from "@counterfact/swagger-typescript-api-adapter";
       const Api = wrapSta(createSdk${options.unwrapResponseData ? ", { unwrapResponseData: true }" : ""});
       ${body}
     `,
@@ -634,7 +634,7 @@ it.each([
         `
         import assert from "node:assert/strict";
         import { createClient, createSdk } from "./native/index.js";
-        import { wrapSta } from "swagger-typescript-api-adapter";
+        import { wrapSta } from "@counterfact/swagger-typescript-api-adapter";
         const api = createSdk({
           baseUrl: "https://example.test",
           auth: { token: () => "secret" },
@@ -665,7 +665,9 @@ it.each([
             "@counterfact/client/validation-helpers": [
               dist("../../client/dist/validation-helpers.d.ts"),
             ],
-            "swagger-typescript-api-adapter": [dist("../dist/index.d.ts")],
+            "@counterfact/swagger-typescript-api-adapter": [
+              dist("../dist/index.d.ts"),
+            ],
           },
         },
       );

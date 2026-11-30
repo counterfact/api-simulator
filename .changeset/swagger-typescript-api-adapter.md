@@ -1,7 +1,7 @@
 ---
 "@counterfact/client": minor
 "@counterfact/generator": minor
-"swagger-typescript-api-adapter": minor
+"@counterfact/swagger-typescript-api-adapter": minor
 "counterfact": minor
 ---
 
