@@ -521,7 +521,7 @@ export class Dispatcher {
         };
       }
 
-      const normalizedResponse = {
+      const normalizedResponse: CounterfactResponseObject = {
         ...response,
 
         body: content.body as Uint8Array | string | undefined,
@@ -530,6 +530,13 @@ export class Dispatcher {
           streamFormat: content.streamFormat,
         }),
       };
+
+      if (typeof content.body === "string" || content.body === null) {
+        const mediaType = content.type.split(";", 1)[0]?.trim().toLowerCase();
+        if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
+          normalizedResponse.encodeJsonBody = true;
+        }
+      }
 
       delete normalizedResponse.content;
 
