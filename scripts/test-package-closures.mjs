@@ -473,7 +473,12 @@ try {
     assert(workspace);
     tarballs.set(
       name,
-      await packWorkspace(workspace, tarballDirectory, cacheDirectory),
+      await packWorkspace(
+        workspace,
+        tarballDirectory,
+        cacheDirectory,
+        name === "swagger-typescript-api-adapter",
+      ),
     );
   }
 
