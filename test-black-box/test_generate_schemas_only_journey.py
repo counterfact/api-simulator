@@ -191,14 +191,18 @@ def only_clients_are_written(journey):
         "billing/index.ts",
         "billing/response-validators.ts",
         "billing/types/components/schemas/Invoice.ts",
+        "catalog/index.ts",
         "catalog/v1/index.ts",
         "catalog/v1/response-validators.ts",
         "catalog/v1/types/components/schemas/Item.ts",
         "catalog/v2/index.ts",
         "catalog/v2/response-validators.ts",
         "catalog/v2/types/components/schemas/Item.ts",
+        "index.ts",
     ]
     for entry in ("billing", "catalog/v1", "catalog/v2"):
         assert "@counterfact/client/fetch" in (
             journey.output / entry / "index.ts"
         ).read_text()
+    for entry in ("index.ts", "catalog/index.ts"):
+        assert "export const createClient" in (journey.output / entry).read_text()

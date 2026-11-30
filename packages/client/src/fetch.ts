@@ -126,6 +126,12 @@ export function versionedFetchClient<Clients extends object>(factories: {
   };
 }
 
+function trimTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (path.charAt(end - 1) === "/") end--;
+  return path.slice(0, end);
+}
+
 /** Apply the configured version prefix unless the caller supplies a full URL. */
 export function fetchOptionsForVersion<
   Auth extends Readonly<Record<string, CredentialProvider | undefined>>,
@@ -137,7 +143,7 @@ export function fetchOptionsForVersion<
   const baseUrl = new URL(overrides?.baseUrl ?? options.baseUrl);
   if (overrides?.baseUrl === undefined && prefix !== "") {
     baseUrl.pathname =
-      baseUrl.pathname.replace(/\/+$/u, "") + prefix.replace(/\/+$/u, "");
+      trimTrailingSlashes(baseUrl.pathname) + trimTrailingSlashes(prefix);
   }
   return { ...options, ...overrides, baseUrl };
 }
@@ -804,7 +810,7 @@ function createRouteFromSources<Operations extends ClientOperations>(
 ): ClientRouteFunction<Operations> {
   const routes = new Map<string, Map<string, BoundOperation>>();
   for (const { prefix, options, definition } of sources) {
-    const mount = prefix.replace(/\/+$/u, "");
+    const mount = trimTrailingSlashes(prefix);
     const sendRequest = createSendRequest(
       options,
       definition.validators,

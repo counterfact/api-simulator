@@ -2,9 +2,12 @@ import { expect, it } from "@jest/globals";
 
 import {
   createFetchRoute,
+  createPrefixedFetchRoute,
+  fetchOptionsForVersion,
   InvalidResponseError,
   serializeWholeQuery,
   type FetchOperation,
+  type FetchRouteDefinition,
 } from "../src/fetch.js";
 
 type Post = {
@@ -115,6 +118,57 @@ const operation: FetchOperation = {
 };
 
 const operations = { "/{tenantId}/v1/orders/{orderId}": { post: operation } };
+
+it("joins a version prefix to the base URL unless overridden", () => {
+  const options = { baseUrl: "https://example.test/api///?env=test" };
+  expect(String(fetchOptionsForVersion(options, "/v1//").baseUrl)).toBe(
+    "https://example.test/api/v1?env=test",
+  );
+  expect(String(fetchOptionsForVersion(options, "").baseUrl)).toBe(
+    options.baseUrl,
+  );
+  const override = { baseUrl: "https://v1.example.test/api/" };
+  expect(String(fetchOptionsForVersion(options, "/v1", override).baseUrl)).toBe(
+    override.baseUrl,
+  );
+});
+
+it("accepts either trailing slash spelling for a mounted root path", async () => {
+  type Get = {
+    path: Record<never, never>;
+    query: Record<never, never>;
+    headers: Record<never, never>;
+    cookies: Record<never, never>;
+    body: undefined;
+    bodyRequired: false;
+    responses: { "204": { mediaType: undefined; body: undefined } };
+  };
+  const definition: FetchRouteDefinition<{ "/": { get: Get } }> = {
+    operations: { "/": { get: { parameters: [], responses: { 204: [] } } } },
+    validators: {},
+    securitySchemes: {},
+  };
+  const called: string[] = [];
+  const route = createPrefixedFetchRoute([
+    {
+      prefix: "/v1///",
+      definition,
+      options: {
+        baseUrl: "https://example.test",
+        fetch: async (url) => {
+          called.push(String(url));
+          return new Response(null, { status: 204 });
+        },
+      },
+    },
+  ]);
+  await route("/v1").method("get").send();
+  await route("/v1/").method("get").send();
+  expect(called).toEqual([
+    "https://example.test/v1",
+    "https://example.test/v1/",
+  ]);
+});
 
 it("sends an immutable descendant request over Fetch once all required values are set", async () => {
   const called: unknown[] = [];
