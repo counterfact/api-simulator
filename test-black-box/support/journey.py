@@ -63,11 +63,24 @@ class ReplTerminal:
             f"Terminal transcript:\n{self.transcript()}"
         )
 
-    def command(self, command: str, timeout: float = 10) -> str:
+    def command(
+        self, command: str, timeout: float = 10, *, completion: str | None = None
+    ) -> str:
         import select
 
         start = len(self.output)
         os.write(self.terminal, command.encode() + b"\r")
+        if completion is not None:
+            # A redraw looks like a prompt even while the command is running.
+            # Wait for its completion marker, then for the real next prompt.
+            marker = completion.encode()
+            deadline = time.monotonic() + timeout
+            position = self.wait_for(marker, timeout, start=start)
+            prompt_position = self.wait_for(
+                PROMPT, deadline - time.monotonic(), start=position + len(marker)
+            )
+            end = prompt_position + len(PROMPT)
+            return strip_terminal_control(self.output[start:end].decode(errors="replace"))
         prompt_position = self.wait_for(PROMPT, timeout, start=start)
         end = prompt_position + len(PROMPT)
         quiet_deadline = time.monotonic() + 0.25

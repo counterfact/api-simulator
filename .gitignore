@@ -9,6 +9,7 @@ coverage
 .stryker-tmp
 reports
 out
+/playground/
 
 # Python test artifacts
 __pycache__

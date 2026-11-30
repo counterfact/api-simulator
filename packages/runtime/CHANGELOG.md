@@ -1,5 +1,18 @@
 # @counterfact/runtime
 
+## 1.0.0
+
+### Major Changes
+
+- 7cf6324: Coalesce case-variant generated paths using the spelling that sorts first, independent of declaration order, while preserving CamelCase and exact OpenAPI URLs. Only routes that share a file use case-keyed method exports and route metadata; other routes keep the ordinary layout, and generated types share the canonical module. Generation migrates supported authored handlers and middleware with a backup and rejects ambiguous migrations.
+
+### Patch Changes
+
+- 7563291: Encode strings and null values from negotiated JSON responses so clients can parse them as valid JSON.
+- Updated dependencies [0bc24a0]
+- Updated dependencies [6ea99b0]
+  - @counterfact/types@0.4.0
+
 ## 0.5.0
 
 ### Minor Changes

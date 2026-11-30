@@ -1,5 +1,28 @@
 # @counterfact/types
 
+## 0.4.0
+
+### Minor Changes
+
+- 0bc24a0: Generate Fetch clients for Swagger 2.0 in normal and client-only generation.
+  The fluent client and named SDK use Swagger response schemas for validation
+  and support legacy array encodings, form fields, file bodies, and Basic
+  authentication.
+- 6ea99b0: OpenAPI 3.x type generation now includes a Fetch client under `client/`. Use
+  `--generate-client` to generate only the client. Reuse route prefixes with
+  `segment()` and send requests once all required inputs are present. Validated
+  responses narrow by matched status. Responses outside the contract reject with
+  an error. Response validators are compiled during generation.
+
+  Generated clients apply OpenAPI security requirements and support per-request
+  authentication, credentials, redirect handling, and cancellation.
+
+  Completed fluent requests can call `stream()` to read declared byte responses
+  as they arrive.
+
+  Use `createSdk()` for named operations grouped by path segment or OpenAPI tag.
+  The named SDK shares request handling and validated response types with the fluent client.
+
 ## 0.3.0
 
 ### Minor Changes
