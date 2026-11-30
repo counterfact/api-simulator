@@ -11,6 +11,7 @@ import {
   type OpenApiRouteDocument,
 } from "@counterfact/client";
 import {
+  generateConsolidatedClient,
   generateVersionedClient,
   generateVersionsTsContent,
   Repository,
@@ -548,6 +549,13 @@ export async function counterfact<TStore = unknown>(
     );
 
     if (options.generate?.types) {
+      // The entry point imports the generated contracts, so spec watchers only
+      // need to regenerate the contract files for their own group.
+      const clients = runners
+        .filter((runner) => runner.openApiPath !== "_")
+        .map(({ group, version, prefix }) => ({ group, version, prefix }));
+      await generateConsolidatedClient(config.basePath, clients);
+
       // Build a per-group map of unique non-empty version strings in
       // declaration order. new Set() preserves insertion order so the first
       // occurrence of each version is kept and duplicates are dropped without

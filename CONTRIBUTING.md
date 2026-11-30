@@ -53,8 +53,8 @@ document.querySelector("#result")?.replaceChildren(`GET /ping → ${status}`);
 ```
 
 The page should show `GET /ping → 204`. Run `yarn tsc -p playground` to
-check types. For `yarn go:multiple-versions`, import the Greetings client from
-`../packages/counterfact/out/multiple-versions/greetings/client/index.js` and
+check types. For `yarn go:multiple-versions`, import the client from
+`../packages/counterfact/out/multiple-versions/client/index.js` and
 pass `new URL("/api", window.location.origin)` as the base URL. Use
 `route("/v2/greeting").method("get").send()` to try v2, where `route` is
 the function returned by `createClient()`.

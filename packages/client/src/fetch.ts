@@ -757,26 +757,44 @@ type PrefixedOperations<Source extends FetchRouteSource> = {
   ]: NonNullable<Source["definition"]["contracts"]>[Path];
 };
 
-type MergeRoutes<
-  First extends ClientOperations,
-  Rest extends ClientOperations,
-> = {
-  [Path in keyof First | keyof Rest]: Path extends keyof First
-    ? Path extends keyof Rest
-      ? First[Path] & Omit<Rest[Path], keyof First[Path]>
-      : First[Path]
-    : Path extends keyof Rest
-      ? Rest[Path]
-      : never;
-};
+type PrefixedPaths<Source extends FetchRouteSource> = Source extends unknown
+  ? keyof PrefixedOperations<Source>
+  : never;
 
-type PrefixedContracts<Sources extends readonly FetchRouteSource[]> =
-  Sources extends readonly [
-    infer First extends FetchRouteSource,
-    ...infer Tail extends readonly FetchRouteSource[],
-  ]
-    ? MergeRoutes<PrefixedOperations<First>, PrefixedContracts<Tail>>
-    : Record<never, never>;
+type PrefixedMethods<
+  Source extends FetchRouteSource,
+  Path,
+> = Path extends keyof PrefixedOperations<Source>
+  ? PrefixedOperations<Source>[Path]
+  : Record<never, never>;
+
+type PrefixedMethodNames<
+  Source extends FetchRouteSource,
+  Path,
+> = Source extends unknown ? keyof PrefixedMethods<Source, Path> : never;
+
+// Look up the first contract by path and method without nesting a merge for
+// every spec, which reaches TypeScript's instantiation limit on larger groups.
+type FirstPrefixedOperation<
+  Sources extends readonly FetchRouteSource[],
+  Path,
+  Method,
+> = Sources extends readonly [
+  infer First extends FetchRouteSource,
+  ...infer Tail extends readonly FetchRouteSource[],
+]
+  ? Method extends keyof PrefixedMethods<First, Path>
+    ? PrefixedMethods<First, Path>[Method]
+    : FirstPrefixedOperation<Tail, Path, Method>
+  : never;
+
+type PrefixedContracts<Sources extends readonly FetchRouteSource[]> = {
+  [Path in PrefixedPaths<Sources[number]>]: {
+    [
+      Method in PrefixedMethodNames<Sources[number], Path>
+    ]: FirstPrefixedOperation<Sources, Path, Method>;
+  };
+};
 
 type BoundOperation = {
   operation: FetchOperation;

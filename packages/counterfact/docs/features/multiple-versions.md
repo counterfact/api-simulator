@@ -116,25 +116,27 @@ Key points:
 
 ## Calling a versioned API
 
-Import the group's generated Fetch client and configure the base URL once.
+Import the root generated Fetch client and configure the base URL once.
 Include the configured `prefix` in the path. Each path and method determines
 the request inputs and response type. When versions declare the same full
 path and method, the first matching contract in config order takes precedence.
 
 ```ts
-import { createClient } from "./api/catalog/client/index.js";
+import { createClient } from "./api/client/index.js";
 
 const route = createClient({ baseUrl: "http://localhost:3100" });
 const v1 = await route("/api/v1/items").method("get").send();
 const v2 = await route("/api/v2/items").method("get").send();
 ```
 
-The same entry point exports `createSdk()` for named operations, where
-`version("v2")` selects a version. Both factories accept a `versions` option
-for per-version authentication and other client settings. For fluent clients,
-each `baseUrl` override is prepended to the full path passed to `route()`.
-For standalone `--generate-client` output, the shared entry point is
-`<destination>/<group>/index.ts`.
+Import from `./api/catalog/client/index.js` to include only the catalog group,
+or from `./api/catalog/client/v2/index.js` for a single version. The group entry
+point also exports `createSdk()` for named operations, where `version("v2")`
+selects a version. The group factories accept a `versions` option for
+per-version authentication and other client settings. For the group's fluent
+client, each `baseUrl` override is prepended to the full path passed to `route()`.
+For standalone `--generate-client` output, the root entry point is
+`<destination>/index.ts`.
 
 ---
 

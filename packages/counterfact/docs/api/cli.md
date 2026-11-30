@@ -62,10 +62,14 @@ Groups and versions come from the `spec` list in a config file. Every spec in a 
 For Swagger 2.0 and OpenAPI 3.x, normal type generation includes a Fetch client. For
 example, `npx counterfact@latest openapi.yaml ./api` generates
 `./api/client/index.ts` alongside the simulator files. Spec watching
-regenerates the client when type generation is enabled. Grouped APIs place
-clients in each group directory. For a versioned group, import the shared
-entry point at `client/index.ts` and include the configured version prefix
-in the route path, such as `route("/v2/greeting")`.
+regenerates the client when type generation is enabled. The root entry point
+covers all configured API groups. Pass the full path with its configured URL
+prefix, such as `route("/v2/greeting")`, to select the contract.
+
+For a smaller client bundle, import the group entry point at
+`./api/<group>/client/index.ts` or a single version at
+`./api/<group>/client/<version>/index.ts`. Use a scoped entry point for
+`createSdk()` in grouped configurations.
 
 To generate just the client, run:
 
@@ -75,9 +79,10 @@ npx counterfact@latest openapi.yaml ./src/api/generated --generate-client
 
 Install `@counterfact/client` in the application that uses the generated
 client. Import `createClient` from the generated entry point and set
-`baseUrl` to the backend or Counterfact simulator, including any API prefix.
-For the shared versioned client, put the configured version prefix in
-`route()`.
+`baseUrl` to the backend or Counterfact simulator. The root client for grouped
+APIs and scoped clients for versioned groups put the configured prefix in
+`route()`. For a single-spec client, include the configured prefix in `baseUrl`.
+Standalone generation puts the root entry point directly in the destination.
 
 ```ts
 import { createClient } from "./api/client/index.js";

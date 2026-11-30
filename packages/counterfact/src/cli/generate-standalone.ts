@@ -1,5 +1,6 @@
 import {
   CodeGenerator,
+  generateConsolidatedClient,
   generateVersionedClient,
   type ClientVersion,
 } from "@counterfact/generator";
@@ -130,8 +131,9 @@ export async function generateStandalone({
 }: StandaloneRunInput): Promise<number> {
   let count = 0;
   const clientsByGroup = new Map<string, ClientVersion[]>();
+  const entries = specs ?? [{ source, group: "" }];
 
-  for (const spec of specs ?? [{ source, group: "" }]) {
+  for (const spec of entries) {
     const destination = spec.group ? pathJoin(basePath, spec.group) : basePath;
     const version = spec.version?.trim() ?? "";
     const generator = new CodeGenerator(
@@ -155,6 +157,15 @@ export async function generateStandalone({
 
   for (const [destination, versions] of clientsByGroup) {
     count += (await generateVersionedClient(destination, versions)).length;
+  }
+
+  if (target === "client") {
+    const clients = entries.map(({ group, prefix, version }) => ({
+      group,
+      prefix: prefix ?? "",
+      version: version?.trim() ?? "",
+    }));
+    count += (await generateConsolidatedClient(basePath, clients, "")).length;
   }
 
   return count;
