@@ -1,5 +1,5 @@
 {
-  "name": "swagger-typescript-api-adapter",
+  "name": "@counterfact/swagger-typescript-api-adapter",
   "version": "0.0.0",
   "description": "Adapt a generated Counterfact SDK factory to swagger-typescript-api's Fetch interface.",
   "type": "module",
@@ -24,6 +24,9 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "rimraf dist && tsc --build --force",

@@ -1,11 +1,11 @@
-# swagger-typescript-api-adapter
+# @counterfact/swagger-typescript-api-adapter
 
 Adapt a generated Counterfact `createSdk` function to the standard
 swagger-typescript-api Fetch interface.
 
 ```ts
 import { createSdk } from "./generated/client/index.js";
-import { HttpClient, wrapSta } from "swagger-typescript-api-adapter";
+import { HttpClient, wrapSta } from "@counterfact/swagger-typescript-api-adapter";
 
 const Api = wrapSta(createSdk);
 

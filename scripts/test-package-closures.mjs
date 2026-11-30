@@ -477,7 +477,7 @@ try {
         workspace,
         tarballDirectory,
         cacheDirectory,
-        name === "swagger-typescript-api-adapter",
+        name === "@counterfact/swagger-typescript-api-adapter",
       ),
     );
   }

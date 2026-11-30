@@ -1186,6 +1186,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@counterfact/swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter":
+  version: 0.0.0-use.local
+  resolution: "@counterfact/swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter"
+  dependencies:
+    "@counterfact/client": "npm:0.3.0"
+    "@counterfact/types": "npm:0.4.0"
+    swagger-typescript-api: "npm:13.13.0"
+  languageName: unknown
+  linkType: soft
+
 "@counterfact/types@npm:0.4.0, @counterfact/types@workspace:packages/types":
   version: 0.0.0-use.local
   resolution: "@counterfact/types@workspace:packages/types"
@@ -10588,16 +10598,6 @@ __metadata:
   checksum: 10c0/58d1f8302aaa14fc64658b2821d70a6d06883a5270c71c210e8b6e5655ee2d7e01543383ddb2948ada368b51a22d71a9f9fcc0b903041719897f866b9c65d201
   languageName: node
   linkType: hard
-
-"swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter":
-  version: 0.0.0-use.local
-  resolution: "swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter"
-  dependencies:
-    "@counterfact/client": "npm:0.3.0"
-    "@counterfact/types": "npm:0.4.0"
-    swagger-typescript-api: "npm:13.13.0"
-  languageName: unknown
-  linkType: soft
 
 "swagger-typescript-api@npm:13.13.0":
   version: 13.13.0
