@@ -9,6 +9,7 @@ Counterfact can serve several versions of the same API simultaneously from a sin
 - [YAML config syntax](#yaml-config-syntax)
 - [URL layout](#url-layout)
 - [Generated code layout](#generated-code-layout)
+- [Calling a versioned API](#calling-a-versioned-api)
 - [Writing versioned route handlers](#writing-versioned-route-handlers)
 - [REPL usage](#repl-usage)
 - [TypeScript narrowing with `Versioned`](#typescript-narrowing-with-versioned)
@@ -112,6 +113,25 @@ Key points:
 - **`types/versions.ts`** exports `Versions`, `VersionsGTE`, and `Versioned`. It is generated once per group and re-generated whenever the set of versions changes.
 
 > **Never edit files under `types/`** — they are regenerated automatically when the spec changes.
+
+## Calling a versioned API
+
+Import the group's generated Fetch client and configure the base URL once.
+The selected version determines the available routes, request inputs, and
+response types. The client adds that version's configured `prefix` to the URL.
+
+```ts
+import { createClient } from "./api/catalog/client/index.js";
+
+const client = createClient({ baseUrl: "http://localhost:3100" });
+const v1 = client.version("v1");
+const v2 = client.version("v2");
+```
+
+The same entry point exports `createSdk()` for named operations. Both
+factories accept a `versions` option for per-version authentication or a full
+`baseUrl` override. For standalone `--generate-client` output, the shared entry
+point is `<destination>/<group>/index.ts`.
 
 ---
 

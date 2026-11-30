@@ -10,7 +10,11 @@ import {
   createRouteFunction,
   type OpenApiRouteDocument,
 } from "@counterfact/client";
-import { generateVersionsTsContent, Repository } from "@counterfact/generator";
+import {
+  generateVersionedClient,
+  generateVersionsTsContent,
+  Repository,
+} from "@counterfact/generator";
 import {
   ContextRegistry,
   ScenarioRegistry,
@@ -523,6 +527,15 @@ export async function counterfact<TStore = unknown>(
             }
             if (sharedRepository)
               await bucket[0]!.finishGeneration(sharedRepository);
+            if (options.generate?.types) {
+              const versions = bucket
+                .filter((runner) => runner.openApiPath !== "_")
+                .map(({ prefix, version }) => ({ prefix, version }));
+              await generateVersionedClient(
+                nodePath.join(config.basePath, group, "client"),
+                versions,
+              );
+            }
             return undefined;
           });
           // A failed save must not prevent later edits from regenerating.

@@ -1,4 +1,8 @@
-import { CodeGenerator } from "@counterfact/generator";
+import {
+  CodeGenerator,
+  generateVersionedClient,
+  type ClientVersion,
+} from "@counterfact/generator";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
@@ -125,13 +129,16 @@ export async function generateStandalone({
   specs,
 }: StandaloneRunInput): Promise<number> {
   let count = 0;
+  const clientsByGroup = new Map<string, ClientVersion[]>();
 
   for (const spec of specs ?? [{ source, group: "" }]) {
+    const destination = spec.group ? pathJoin(basePath, spec.group) : basePath;
+    const version = spec.version?.trim() ?? "";
     const generator = new CodeGenerator(
       spec.source,
-      spec.group ? pathJoin(basePath, spec.group) : basePath,
+      destination,
       { moduleNameFirstTag, moduleNameIndex },
-      spec.version?.trim() ?? "",
+      version,
       spec.overlays ?? overlays,
     );
 
@@ -139,6 +146,15 @@ export async function generateStandalone({
       ? generator.generateClient()
       : generator.generateSchemas());
     count += files.length;
+    if (target === "client" && version !== "") {
+      const group = clientsByGroup.get(destination) ?? [];
+      group.push({ prefix: spec.prefix ?? "", version });
+      clientsByGroup.set(destination, group);
+    }
+  }
+
+  for (const [destination, versions] of clientsByGroup) {
+    count += (await generateVersionedClient(destination, versions)).length;
   }
 
   return count;

@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 import { it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { expect } from "expect";
 import { counterfact } from "../dist/app.js";
 async function eventually(assertion) {
@@ -42,6 +43,74 @@ const spec = (paths) =>
     info: { title: "Greetings", version: "1" },
     paths,
   });
+it("generates one client entry point with precise version contracts", async () => {
+  await usingTemporaryFiles(async ($) => {
+    await $.add("v1.json", spec({ "/greeting": operation() }));
+    await $.add(
+      "v2.json",
+      spec({ "/greeting": operation("locale"), "/newer": operation() }),
+    );
+    const simulator = await counterfact(
+      {
+        basePath: $.path("api"),
+        startServer: false,
+        buildCache: false,
+        watch: { routes: false, types: false },
+      },
+      ["v1", "v2"].map((version) => ({
+        source: $.path(`${version}.json`),
+        group: "greetings",
+        version,
+        prefix: `/service/${version}`,
+      })),
+    );
+    const { stop } = await simulator.start();
+    try {
+      const entry = "api/greetings/client/index.ts";
+      expect(await $.read(entry)).toContain('"/service/v2"');
+      await $.add(
+        "consumer.ts",
+        `import { createClient, createSdk } from "./api/greetings/client/index.js";
+         const options = { baseUrl: "https://example.test" };
+         const client = createClient(options);
+         client.version("v1")("/greeting").method("get").send();
+         client.version("v2")("/newer").method("get").send();
+         client.version("v2")("/greeting").method("get").query({ locale: "en" }).send();
+         // @ts-expect-error Only v2 has this route.
+         client.version("v1")("/newer");
+         // @ts-expect-error Only v2 has this query parameter.
+         client.version("v1")("/greeting").method("get").query({ locale: "en" });
+         // @ts-expect-error This version does not exist.
+         createSdk(options).version("v3");`,
+      );
+      const clientDist = new URL("../../client/dist/", import.meta.url);
+      const program = ts.createProgram([$.path("consumer.ts")], {
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: [],
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        paths: {
+          "@counterfact/client/*": [
+            fileURLToPath(new URL("*.d.ts", clientDist)),
+          ],
+        },
+      });
+      expect(
+        ts
+          .getPreEmitDiagnostics(program)
+          .map((diagnostic) =>
+            ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+          ),
+      ).toEqual([]);
+    } finally {
+      await stop();
+    }
+  });
+});
+
 it(
   "retains sibling versions when either watched specification changes",
   { timeout: 30_000 },

@@ -113,6 +113,37 @@ export type FetchClientOptionsWithDefault<
   baseUrl?: FetchClientOptions["baseUrl"];
 };
 
+/** Select a generated version while retaining that version's client type. */
+export function versionedFetchClient<Clients extends object>(factories: {
+  [Version in keyof Clients]: () => Clients[Version];
+}) {
+  return {
+    version<Version extends keyof Clients>(version: Version): Clients[Version] {
+      if (!Object.hasOwn(factories, version)) {
+        throw new TypeError(`Unknown API version: ${String(version)}`);
+      }
+      // eslint-disable-next-line security/detect-object-injection -- the version was checked against the generated factory's own keys.
+      return factories[version]();
+    },
+  };
+}
+
+/** Apply the configured version prefix unless the caller supplies a full URL. */
+export function fetchOptionsForVersion<
+  Auth extends Readonly<Record<string, CredentialProvider | undefined>>,
+>(
+  options: Omit<FetchClientOptions, "auth">,
+  prefix: string,
+  overrides?: Partial<FetchClientOptions<Auth>>,
+): FetchClientOptions<Auth> {
+  const baseUrl = new URL(overrides?.baseUrl ?? options.baseUrl);
+  if (overrides?.baseUrl === undefined && prefix !== "") {
+    baseUrl.pathname =
+      baseUrl.pathname.replace(/\/+$/u, "") + prefix.replace(/\/+$/u, "");
+  }
+  return { ...options, ...overrides, baseUrl };
+}
+
 type Values = Readonly<Record<string, unknown>>;
 type Inputs = Record<Location, Values> & {
   body: unknown;

@@ -21,7 +21,7 @@ npx counterfact@latest [spec] [output] [options]
 | `--no-validate-response`    | —                  | Disable OpenAPI response validation                                   |
 | `--generate-types`          | `false`            | Generate types only                                                   |
 | `--generate-routes`         | `false`            | Generate routes only                                                  |
-| `--generate-client`         | `false`            | Generate only a Fetch client into `[output]`                             |
+| `--generate-client`         | `false`            | Generate only a Fetch client into `[output]`                          |
 | `--generate-schemas-only`   | `false`            | Write only the schema types into `[output]` (see below)               |
 | `--watch-types`             | `false`            | Watch and regenerate types only                                       |
 | `--watch-routes`            | `false`            | Watch and regenerate routes only                                      |
@@ -63,8 +63,8 @@ For Swagger 2.0 and OpenAPI 3.x, normal type generation includes a Fetch client.
 example, `npx counterfact@latest openapi.yaml ./api` generates
 `./api/client/index.ts` alongside the simulator files. Spec watching
 regenerates the client when type generation is enabled. Grouped APIs place
-clients in each group directory, and versioned clients have an additional
-version directory under `client/`.
+clients in each group directory. For a versioned group, import the shared
+entry point at `client/index.ts` and use `version()` to select a contract.
 
 To generate just the client, run:
 
@@ -104,7 +104,8 @@ value. If the parameter is required, supply it before calling `.send()` or
 `.stream()`.
 
 ```ts
-await route("/search").method("get")
+await route("/search")
+  .method("get")
   .query({ term: "red shoes", tags: ["sale", "women"] })
   .send();
 ```
