@@ -436,7 +436,9 @@ def fluffy_is_pet_one(journey):
 
 @when("I apply the addPendingPet scenario")
 def apply_add_pending_pet(journey):
-    journey.repl_output = journey.terminal.command(".scenario addPendingPet")
+    journey.repl_output = journey.terminal.command(
+        ".scenario addPendingPet", completion="Applied addPendingPet"
+    )
     assert "Applied addPendingPet" in journey.repl_output, journey.transcript()
 
 
@@ -453,7 +455,7 @@ def additive_scenario_preserves_existing_state(journey):
 @when("I apply the serviceUnavailable scenario")
 def apply_service_unavailable(journey):
     journey.repl_output = journey.terminal.command(
-        ".scenario serviceUnavailable"
+        ".scenario serviceUnavailable", completion="Applied serviceUnavailable"
     )
     assert "Applied serviceUnavailable" in journey.repl_output, (
         journey.transcript()
@@ -474,7 +476,9 @@ def repl_observes_service_unavailable(journey):
 
 @when("I apply the restoreService scenario")
 def apply_restore_service(journey):
-    journey.repl_output = journey.terminal.command(".scenario restoreService")
+    journey.repl_output = journey.terminal.command(
+        ".scenario restoreService", completion="Applied restoreService"
+    )
     assert "Applied restoreService" in journey.repl_output, journey.transcript()
 
 
@@ -572,7 +576,9 @@ def original_pet_state_still_exists(journey):
 
 @when("I apply the reset scenario")
 def apply_reset(journey):
-    journey.repl_output = journey.terminal.command(".scenario reset")
+    journey.repl_output = journey.terminal.command(
+        ".scenario reset", completion="Applied reset"
+    )
     assert "Applied reset" in journey.repl_output, journey.transcript()
 
 

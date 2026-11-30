@@ -83,6 +83,63 @@ describe("koa middleware", () => {
     expect(ctx.body).toBe("Hello, Homer!");
   });
 
+  it.each([
+    {
+      contentType: "application/json",
+      body: 'Hello, "test"',
+      expected: '"Hello, \\"test\\""',
+    },
+    {
+      contentType: "application/example+json; charset=utf-8",
+      body: "null",
+      expected: '"null"',
+    },
+    { contentType: "application/json", body: null, expected: "null" },
+    { contentType: "text/plain", body: "Hello, test", expected: "Hello, test" },
+  ] as const)(
+    "writes the wire body for $contentType with value $body",
+    async ({ contentType, body, expected }) => {
+      const registry = new Registry();
+      registry.add("/hello", {
+        GET() {
+          return { content: [{ body, type: contentType }] };
+        },
+      });
+      const dispatcher = new Dispatcher(registry, new ContextRegistry());
+      const middleware = routesMiddleware(CONFIG.prefix, dispatcher, CONFIG);
+      const ctx = {
+        request: { headers: {}, method: "GET", path: "/hello" },
+        set: jest.fn(),
+      } as unknown as ParameterizedContext;
+
+      await middleware(ctx, async () => undefined);
+
+      expect(ctx.status).toBe(200);
+      expect(ctx.type).toBe(contentType);
+      expect(ctx.body).toBe(expected);
+    },
+  );
+
+  it("preserves a pre-encoded JSON response body", async () => {
+    const registry = new Registry();
+    const body = '{"greeting":"Hello, test"}';
+    registry.add("/hello", {
+      GET() {
+        return { body, contentType: "application/json" };
+      },
+    });
+    const dispatcher = new Dispatcher(registry, new ContextRegistry());
+    const middleware = routesMiddleware(CONFIG.prefix, dispatcher, CONFIG);
+    const ctx = {
+      request: { headers: {}, method: "GET", path: "/hello" },
+      set: jest.fn(),
+    } as unknown as ParameterizedContext;
+
+    await middleware(ctx, async () => undefined);
+
+    expect(ctx.body).toBe(body);
+  });
+
   it("passes the request body to a QUERY handler", async () => {
     const registry = new Registry();
 
