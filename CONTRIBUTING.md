@@ -33,6 +33,31 @@ add `--coverage`.
 
 The [code generator](./packages/generator/README.md) and [server runtime](./packages/runtime/README.md) are separate workspace packages. The `counterfact` package composes them with the CLI, client, and REPL. Guided tours live in [`packages/tutorials`](./packages/tutorials/README.md); add future chapter tours there. Root scripts coordinate builds and checks, so contributors do not need to change directories for the standard workflow.
 
+### Try a generated client in the browser
+
+Run `yarn go:example` and open the **Browser playground** URL printed in the
+terminal. Vite reloads the page when you edit `playground/main.ts`. Requests to
+`/api` on the playground go to the simulator, so browser requests stay on the
+same origin.
+
+Replace `playground/main.ts` with this example to test a generated client.
+
+```ts
+import { createClient } from "../out/client/index.js";
+
+const route = createClient({
+  baseUrl: new URL("/api", window.location.origin),
+});
+const { status } = await route("/ping").method("get").send();
+document.querySelector("#result")?.replaceChildren(`GET /ping → ${status}`);
+```
+
+The page should show `GET /ping → 204`. Run `yarn tsc -p playground` to
+check types. For a grouped or versioned API, import the matching generated
+client and include its simulator prefix in the base URL, such as `/api/v1`.
+To try your own spec, run `yarn build`, then
+`node scripts/go.mjs ./openapi.yaml out`.
+
 ### Try the guided tour from a checkout
 
 After pulling changes that add or update workspace packages, refresh the
