@@ -22,7 +22,6 @@ import { ClientMultipartSchemaTypeCoder } from "./client-multipart-schema-type-c
 import { ClientResponseSchemas } from "./client-response-schemas.js";
 import {
   namedOperations,
-  staOperations,
   type ClientGroupingOptions,
 } from "./named-client-operations.js";
 import { pathOperations } from "./path-operations.js";
@@ -456,7 +455,6 @@ export async function generateClient(
     "createSdk",
     "operations",
     "sdkOperations",
-    "adapterOperations",
   ]) {
     script.reservedNames.add(name);
   }
@@ -554,9 +552,6 @@ export async function generateClient(
     const operationType = typeReference("Operations");
     const identifier = createIdentifier("operations");
     const sdkIdentifier = createIdentifier("sdkOperations");
-    const adapterIdentifier = createIdentifier("adapterOperations");
-    const serverUrl =
-      version2Server ?? specification.getRequirement("#/servers/0/url")?.data;
     const constExpression = (value: unknown) =>
       ts.factory.createAsExpression(
         valueExpression(value),
@@ -635,10 +630,6 @@ export async function generateClient(
         sdkIdentifier,
         constExpression(namedOperations(paths, grouping)),
       ),
-      declareConst(
-        adapterIdentifier,
-        constExpression(staOperations(paths, grouping)),
-      ),
       defineFactory(
         "createClient",
         factory,
@@ -672,18 +663,12 @@ export async function generateClient(
           [
             operationType,
             ts.factory.createTypeQueryNode(sdkIdentifier),
-            ts.factory.createTypeQueryNode(adapterIdentifier),
             auth,
             ...(defaultBaseUrl ? [literalType(defaultBaseUrl)] : []),
           ],
           [
             objectExpression([
               ["operations", identifier],
-              ["names", adapterIdentifier],
-              [
-                "baseUrl",
-                valueExpression(typeof serverUrl === "string" ? serverUrl : ""),
-              ],
               ...(defaultBaseUrl
                 ? [["nativeBaseUrl", valueExpression(defaultBaseUrl)] as const]
                 : []),

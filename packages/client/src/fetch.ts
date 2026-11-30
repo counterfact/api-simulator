@@ -22,8 +22,6 @@ import {
   mediaTypeOf,
 } from "./media-type.js";
 
-export { appendMultipartField } from "./multipart-form.js";
-export { isJsonMediaType, matchMediaType, mediaTypeOf } from "./media-type.js";
 export { RequestAuthenticationError } from "./fetch-auth.js";
 export type {
   BasicCredential,
@@ -1081,28 +1079,16 @@ export function createFetchSdk<
   ) as NamedSdk<Operations, Names>;
 }
 
-/** Operation definitions attached to a generated SDK factory for adapters. */
-export interface FetchSdkDefinition<
-  Operations extends ClientOperations = ClientOperations,
-  Names extends NamedOperations = NamedOperations,
-> {
-  readonly operations: FetchOperations<Operations>;
-  readonly names: Names;
-  readonly baseUrl: string;
-  /** Carries the generated operation types without emitting schema values. */
-  readonly contracts?: Operations;
-}
-
 /** Binds the generated contract and naming metadata to its public SDK factory. */
 export function defineFetchSdk<
   Operations extends ClientOperations,
   Names extends NamedOperations,
-  AdapterNames extends NamedOperations,
   Auth extends Readonly<Record<string, CredentialProvider | undefined>>,
   Default extends string | undefined = undefined,
 >(
-  definition: FetchSdkDefinition<Operations, AdapterNames> & {
-    nativeBaseUrl?: Default;
+  definition: {
+    readonly operations: FetchOperations<Operations>;
+    readonly nativeBaseUrl?: Default;
   },
   names: Names,
   validators: ResponseValidators,
@@ -1128,6 +1114,6 @@ export function defineFetchSdk<
         securitySchemes,
       );
     },
-    { definition, routeDefinition },
+    { routeDefinition },
   );
 }
