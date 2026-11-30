@@ -1,6 +1,6 @@
 {
   "name": "@counterfact/client",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Build and send reusable OpenAPI-aware HTTP requests without starting Counterfact.",
   "type": "module",
   "main": "./dist/index.js",
@@ -60,7 +60,7 @@
     "test:packed-consumer": "node test/package/client-consumer-smoke.mjs"
   },
   "dependencies": {
-    "@counterfact/types": "0.3.0",
+    "@counterfact/types": "0.4.0",
     "ajv": "8.20.0"
   }
 }
