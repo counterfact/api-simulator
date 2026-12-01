@@ -18,7 +18,6 @@ function contractsFor(
 ) {
   const specification = specificationFor(document);
   const contracts = new DataContracts(specification, {
-    directory: "client",
     reserved: [],
     ...naming,
   });
@@ -148,7 +147,7 @@ describe("DataContracts naming", () => {
       contracts.nameFor("#/components/schemas/Thing/properties/child"),
     ).toBe("Child");
     expect(contracts.modulePath("#/components/schemas/Thing")).toBe(
-      "client/data-contracts/Thing.ts",
+      "types/Thing.ts",
     );
   });
 });
@@ -170,9 +169,7 @@ describe("DataContracts types", () => {
         ),
       ),
     ).toBe("Thing");
-    expect(script.imports.get("Thing")?.script.path).toBe(
-      "client/data-contracts/Thing.ts",
-    );
+    expect(script.imports.get("Thing")?.script.path).toBe("types/Thing.ts");
   });
 
   it("merges path-level and operation-level parameters, resolving references", () => {

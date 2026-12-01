@@ -92,11 +92,11 @@ describe("generateHttpClientOnly", () => {
         typeOptions: { preferInterfaces: true },
       });
 
-      expect(written).toContain("pets/client/data-contracts/PetDto.ts");
+      expect(written).toContain("pets/types/PetDto.ts");
       expect(written).toContain("billing/client/Invoices.ts");
-      expect(
-        await $.read("out/pets/client/data-contracts/PetDto.ts"),
-      ).toContain("export interface PetDto {");
+      expect(await $.read("out/pets/types/PetDto.ts")).toContain(
+        "export interface PetDto {",
+      );
       await expect($.read("out/pets/types/index.ts")).rejects.toThrow();
     });
   });

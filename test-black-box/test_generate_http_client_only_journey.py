@@ -102,26 +102,26 @@ def only_clients_are_written(journey):
     assert written_files(journey.output) == [
         "billing/client/Invoices.ts",
         "billing/client/data-contracts.ts",
-        "billing/client/data-contracts/InvoiceDto.ts",
-        "billing/client/data-contracts/PaymentDto.ts",
         "billing/client/http-client.ts",
         "billing/client/index.ts",
+        "billing/types/InvoiceDto.ts",
+        "billing/types/PaymentDto.ts",
         "catalog/client/Items.ts",
         "catalog/client/data-contracts.ts",
-        "catalog/client/data-contracts/ItemDto.ts",
         "catalog/client/http-client.ts",
         "catalog/client/index.ts",
+        "catalog/types/ItemDto.ts",
     ]
     module = (journey.output / "billing/client/Invoices.ts").read_text()
-    assert "../" not in module
+    assert "../types/index.js" not in module
     assert "this.http.request<InvoiceDto, unknown>" in module
 
 
 @then("each schema has its own data contract re-exported by the barrel")
 def contracts_are_split(journey):
     barrel = (journey.output / "billing/client/data-contracts.ts").read_text()
-    assert 'export * from "./data-contracts/InvoiceDto.js";' in barrel
-    assert 'export * from "./data-contracts/PaymentDto.js";' in barrel
+    assert 'export * from "../types/InvoiceDto.js";' in barrel
+    assert 'export * from "../types/PaymentDto.js";' in barrel
     index = (journey.output / "billing/client/index.ts").read_text()
     assert 'export * from "./data-contracts.js";' in index
 

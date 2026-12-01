@@ -13,15 +13,14 @@ import { SchemaTypeCoder } from "./schema-type-coder.js";
 import type { Script } from "./script.js";
 import type { Specification } from "./specification.js";
 
-/** Directory, inside the client, that holds one file per data contract. */
-export const DATA_CONTRACTS_DIRECTORY = "data-contracts";
+/** Directory, beside the client, that holds one file per data contract. */
+export const TYPES_DIRECTORY = "types";
 
 /** JSON Pointer locations whose entries become named data contracts. */
 const CONTRACT_COLLECTIONS = ["#/components/schemas", "#/definitions"];
 
 /** Names the generated client declares itself, which data contracts must avoid. */
 export interface ContractNaming {
-  directory: string;
   reserved: Iterable<string>;
   typePrefix?: string;
   typeSuffix?: string;
@@ -63,7 +62,7 @@ function resolve(requirement: Requirement): Requirement {
 
 /**
  * A {@link SchemaTypeCoder} that declares each named schema in its own file
- * under `client/data-contracts/`, named by `contracts`.
+ * under `types/`, named by `contracts`.
  */
 function contractTypeCoder(
   contracts: DataContracts,
@@ -91,8 +90,8 @@ function contractTypeCoder(
 
 /**
  * Declares the data contracts of a standalone client: every named schema in
- * its own file under `client/data-contracts/`, referenced by the client's
- * modules instead of the shared `types/` directory.
+ * its own file under `types/`, beside the client, referenced by the client's
+ * modules.
  */
 export class DataContracts {
   private readonly names = new Map<string, string>();
@@ -139,9 +138,9 @@ export class DataContracts {
     return name;
   }
 
-  /** The client-relative file that declares the contract at `refUrl`. */
+  /** The destination-relative file that declares the contract at `refUrl`. */
   public modulePath(refUrl: string): string {
-    return `${this.naming.directory}/${DATA_CONTRACTS_DIRECTORY}/${this.nameFor(refUrl)}.ts`;
+    return `${TYPES_DIRECTORY}/${this.nameFor(refUrl)}.ts`;
   }
 
   /** Declares the contract at `refUrl` in its own file. */

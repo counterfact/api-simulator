@@ -135,17 +135,17 @@ npx counterfact@latest openapi.yaml ./api --generate-http-client-only --type-suf
 
 ```
 <output-directory>/
-└── client/
-    ├── http-client.ts
-    ├── data-contracts/
-    │   ├── UserDto.ts      # one file per schema, including unused ones
-    │   └── RoleDto.ts
-    ├── data-contracts.ts   # export * from each file in data-contracts/
-    ├── UsersClient.ts
-    └── index.ts
+├── client/
+│   ├── http-client.ts
+│   ├── data-contracts.ts   # export * from each file in ../types/
+│   ├── UsersClient.ts
+│   └── index.ts
+└── types/
+    ├── UserDto.ts          # one file per schema, including unused ones
+    └── RoleDto.ts
 ```
 
-A standalone client does not import `types/` or `counterfact-types/`, so you can copy `client/` into another project. Each method's request and response types are written into the module itself:
+A standalone client imports only its own `types/` directory, not Counterfact's shared types or `counterfact-types/`, so you can copy `client/` and `types/` into another project together. Each method's request and response types are written into the module itself, referring to the named types in `types/`:
 
 ```ts
 getUser = (id: number, params: RequestParams = {}) =>

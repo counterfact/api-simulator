@@ -16,7 +16,7 @@ import {
   unknownType,
   withComment,
 } from "./ast.js";
-import { DATA_CONTRACTS_DIRECTORY, DataContracts } from "./client-contracts.js";
+import { DataContracts, TYPES_DIRECTORY } from "./client-contracts.js";
 import {
   camelCase,
   type ClientGroupingOptions,
@@ -463,7 +463,8 @@ function moduleStatements(
 
 /**
  * Generates the module, data contract and barrel files of a standalone
- * client, keyed by their path inside the client directory.
+ * client, keyed by their path relative to the client directory. Data
+ * contracts live beside the client, in `../types/`.
  */
 async function standaloneFiles(
   specification: Specification,
@@ -472,9 +473,10 @@ async function standaloneFiles(
 ): Promise<Map<string, string>> {
   const repository = new Repository();
   const contracts = new DataContracts(specification, {
-    directory: CLIENT_DIRECTORY,
     reserved: [
       ...RESERVED_MODULE_NAMES,
+      // types/index.ts may be Counterfact's shared types barrel.
+      "index",
       options.apiClassName ?? "Api",
       ...modules.map(({ name }) => name),
     ],
@@ -484,12 +486,7 @@ async function standaloneFiles(
 
   // Declare every schema, including those no operation refers to.
   for (const [name, refUrl] of contracts.entries) {
-    contracts.declare(
-      repository.get(
-        `${CLIENT_DIRECTORY}/${DATA_CONTRACTS_DIRECTORY}/${name}.ts`,
-      ),
-      refUrl,
-    );
+    contracts.declare(repository.get(`${TYPES_DIRECTORY}/${name}.ts`), refUrl);
   }
 
   for (const module of modules) {
@@ -531,15 +528,16 @@ async function standaloneFiles(
 
   const files = new Map<string, string>();
   const contractNames: string[] = [];
-  const prefix = `${CLIENT_DIRECTORY}/`;
 
   for (const [path, script] of repository.scripts) {
     script.comments = GENERATED_COMMENTS;
-    const relativePath = path.slice(prefix.length);
-    if (relativePath.startsWith(`${DATA_CONTRACTS_DIRECTORY}/`)) {
-      contractNames.push(nodePath.posix.basename(relativePath, ".ts"));
+    if (path.startsWith(`${TYPES_DIRECTORY}/`)) {
+      contractNames.push(nodePath.posix.basename(path, ".ts"));
     }
-    files.set(relativePath, await script.contents());
+    files.set(
+      nodePath.posix.relative(CLIENT_DIRECTORY, path),
+      await script.contents(),
+    );
   }
 
   if (contractNames.length > 0) {
@@ -553,7 +551,7 @@ async function standaloneFiles(
               undefined,
               false,
               undefined,
-              f.createStringLiteral(`./${DATA_CONTRACTS_DIRECTORY}/${name}.js`),
+              f.createStringLiteral(`../${TYPES_DIRECTORY}/${name}.js`),
             ),
           ),
         GENERATED_COMMENTS,
@@ -770,7 +768,8 @@ function renameApiCollision(
  *
  * By default the client reuses Counterfact's generated `Routes` and `Schemas`
  * types, so it must be written alongside (and after) the generated `types`
- * directory. A standalone client declares its own types instead.
+ * directory. A standalone client declares its own types instead, one file
+ * per schema in `destination/types`.
  * Previously generated client files that no longer apply are removed; other
  * files in the directory are left alone.
  *
@@ -878,7 +877,7 @@ export async function generateHttpClient(
     ),
   );
 
-  for (const subdirectory of ["", DATA_CONTRACTS_DIRECTORY]) {
+  for (const subdirectory of ["", `../${TYPES_DIRECTORY}`]) {
     const entries = await fs
       .readdir(nodePath.join(directory, subdirectory))
       .catch(() => []);
@@ -904,5 +903,7 @@ export async function generateHttpClient(
     }),
   );
 
-  return [...files.keys()].map((fileName) => `${CLIENT_DIRECTORY}/${fileName}`);
+  return [...files.keys()].map((fileName) =>
+    nodePath.posix.join(CLIENT_DIRECTORY, fileName),
+  );
 }

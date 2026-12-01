@@ -158,22 +158,22 @@ function diagnostics(...files: string[]): string[] {
 }
 
 describe("standalone API client", () => {
-  it("writes only the client, with one file per data contract", async () => {
+  it("writes only the client, with one file per data contract in types/", async () => {
     await usingTemporaryFiles(async ($) => {
       const written = await generate($);
 
       expect(written.sort()).toEqual([
         "client/AccountsClient.ts",
         "client/data-contracts.ts",
-        "client/data-contracts/AccountDto.ts",
-        "client/data-contracts/HttpClientDto.ts",
-        "client/data-contracts/NewAccountDto.ts",
-        "client/data-contracts/OwnerDto.ts",
-        "client/data-contracts/ProblemDto.ts",
-        "client/data-contracts/StatusDto.ts",
-        "client/data-contracts/UnusedDto.ts",
         "client/http-client.ts",
         "client/index.ts",
+        "types/AccountDto.ts",
+        "types/HttpClientDto.ts",
+        "types/NewAccountDto.ts",
+        "types/OwnerDto.ts",
+        "types/ProblemDto.ts",
+        "types/StatusDto.ts",
+        "types/UnusedDto.ts",
       ]);
 
       await expect($.read("api/types/index.ts")).rejects.toThrow();
@@ -181,21 +181,20 @@ describe("standalone API client", () => {
       await expect($.read("api/.cache/openapi.yaml")).rejects.toThrow();
 
       expect(await $.read("api/client/data-contracts.ts")).toContain(
-        'export * from "./data-contracts/AccountDto.js";\nexport * from "./data-contracts/HttpClientDto.js";',
+        'export * from "../types/AccountDto.js";\nexport * from "../types/HttpClientDto.js";',
       );
-      const account = await $.read("api/client/data-contracts/AccountDto.ts");
+      const account = await $.read("api/types/AccountDto.ts");
       expect(account).toContain(
         'import type { OwnerDto } from "./OwnerDto.js";',
       );
       expect(account).toContain("export type AccountDto = {");
-      expect(await $.read("api/client/data-contracts/StatusDto.ts")).toContain(
+      expect(await $.read("api/types/StatusDto.ts")).toContain(
         "export enum StatusDto {",
       );
 
       const module = await $.read("api/client/AccountsClient.ts");
-      expect(module).not.toContain("../");
       expect(module).toContain(
-        'import type { AccountDto } from "./data-contracts/AccountDto.js";',
+        'import type { AccountDto } from "../types/AccountDto.js";',
       );
       expect(module).toContain(
         "createAccount = (data: NewAccountDto, params: RequestParams = {}) =>",
@@ -310,17 +309,13 @@ describe("standalone API client", () => {
   it("removes stale data contracts and keeps files the user added", async () => {
     await usingTemporaryFiles(async ($) => {
       await generate($);
-      await $.add("api/client/data-contracts/Mine.ts", "export {};\n");
+      await $.add("api/types/Mine.ts", "export {};\n");
 
       const { Unused: _unused, ...schemas } = SPEC.components.schemas;
       await generate($, { ...SPEC, components: { schemas } });
 
-      await expect(
-        $.read("api/client/data-contracts/UnusedDto.ts"),
-      ).rejects.toThrow();
-      expect(await $.read("api/client/data-contracts/Mine.ts")).toBe(
-        "export {};\n",
-      );
+      await expect($.read("api/types/UnusedDto.ts")).rejects.toThrow();
+      expect(await $.read("api/types/Mine.ts")).toBe("export {};\n");
       expect(await $.read("api/client/data-contracts.ts")).not.toContain(
         "Unused",
       );
@@ -336,9 +331,7 @@ describe("standalone API client", () => {
         httpClient: { typeSuffix: "Dto", moduleClassSuffix: "Client" },
       }).generate();
 
-      await expect(
-        $.read("api/client/data-contracts/AccountDto.ts"),
-      ).rejects.toThrow();
+      await expect($.read("api/types/AccountDto.ts")).rejects.toThrow();
       expect(await $.read("api/client/AccountsClient.ts")).toContain(
         'import type { Routes } from "../types/index.js";',
       );
@@ -349,9 +342,9 @@ describe("standalone API client", () => {
       await generate($);
 
       const module = await $.read("api/client/AccountsClient.ts");
-      expect(module).not.toContain("../types/");
+      expect(module).not.toContain("../types/index.js");
       expect(module).not.toContain("../counterfact-types/");
-      expect(await $.read("api/client/data-contracts/AccountDto.ts")).toContain(
+      expect(await $.read("api/types/AccountDto.ts")).toContain(
         "export type AccountDto",
       );
     });
@@ -369,10 +362,10 @@ describe("standalone API client", () => {
         },
       });
 
-      expect(await $.read("api/client/data-contracts/Status.ts")).toContain(
+      expect(await $.read("api/types/Status.ts")).toContain(
         'export const Status = {\n  Open: "open",\n  Closed: "closed",\n} as const;',
       );
-      expect(await $.read("api/client/data-contracts/Account.ts")).toContain(
+      expect(await $.read("api/types/Account.ts")).toContain(
         "export interface Account {",
       );
 
@@ -482,11 +475,11 @@ describe("standalone API client", () => {
         'import type { MultipartBody } from "./http-client.js";',
       );
       expect(module).toContain("data?: MultipartBody<{ name?: string }>");
-      expect(await $.read("api/client/data-contracts/File.ts")).toContain(
+      expect(await $.read("api/types/File.ts")).toContain(
         "export type File = { size: number };",
       );
       expect(await $.read("api/client/data-contracts.ts")).toContain(
-        'export * from "./data-contracts/File.js";',
+        'export * from "../types/File.js";',
       );
 
       await $.add(
@@ -535,7 +528,7 @@ describe("standalone API client", () => {
         { httpClient: true },
       );
 
-      expect(await $.read("api/client/data-contracts/Users2.ts")).toContain(
+      expect(await $.read("api/types/Users2.ts")).toContain(
         "export type Users2 = Array<string>;",
       );
       expect(await $.read("api/client/Users.ts")).toContain(
