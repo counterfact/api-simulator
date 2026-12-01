@@ -198,7 +198,9 @@ interface StaApiConstructor<
   Unwrap extends boolean,
 > {
   new <SecurityData = unknown>(
-    configOrHttp?: ApiConfig<SecurityData> | HttpProvider<SecurityData>,
+    configOrHttp?:
+      | (ApiConfig<SecurityData> & { request?: never })
+      | HttpProvider<SecurityData>,
   ): Omit<
     StaApi<SecurityData, Unwrap>,
     keyof StaCalls<Operations, Names, Unwrap>
