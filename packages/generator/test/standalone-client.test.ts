@@ -163,10 +163,10 @@ describe("standalone API client", () => {
       const written = await generate($);
 
       expect(written.sort()).toEqual([
-        "client/AccountsClient.ts",
-        "client/data-contracts.ts",
-        "client/http-client.ts",
-        "client/index.ts",
+        "http-client/AccountsClient.ts",
+        "http-client/data-contracts.ts",
+        "http-client/http-client.ts",
+        "http-client/index.ts",
         "types/AccountDto.ts",
         "types/HttpClientDto.ts",
         "types/NewAccountDto.ts",
@@ -180,7 +180,7 @@ describe("standalone API client", () => {
       await expect($.read("api/routes/_.context.ts")).rejects.toThrow();
       await expect($.read("api/.cache/openapi.yaml")).rejects.toThrow();
 
-      expect(await $.read("api/client/data-contracts.ts")).toContain(
+      expect(await $.read("api/http-client/data-contracts.ts")).toContain(
         'export * from "../types/AccountDto.js";\nexport * from "../types/HttpClientDto.js";',
       );
       const account = await $.read("api/types/AccountDto.ts");
@@ -192,7 +192,7 @@ describe("standalone API client", () => {
         "export enum StatusDto {",
       );
 
-      const module = await $.read("api/client/AccountsClient.ts");
+      const module = await $.read("api/http-client/AccountsClient.ts");
       expect(module).toContain(
         'import type { AccountDto } from "../types/AccountDto.js";',
       );
@@ -200,7 +200,7 @@ describe("standalone API client", () => {
         "createAccount = (data: NewAccountDto, params: RequestParams = {}) =>",
       );
       expect(module).toContain("this.http.request<AccountDto, ProblemDto>({");
-      expect(await $.read("api/client/index.ts")).toContain(
+      expect(await $.read("api/http-client/index.ts")).toContain(
         'export * from "./data-contracts.js";',
       );
     });
@@ -218,7 +218,7 @@ describe("standalone API client", () => {
           type AccountDto,
           type ProblemDto,
           type UnusedDto,
-        } from "./api/client/index.js";
+        } from "./api/http-client/index.js";
 
         export async function consume(api: Api): Promise<void> {
           const accounts: AccountDto[] = (
@@ -289,13 +289,13 @@ describe("standalone API client", () => {
         { httpClient: true },
       );
 
-      expect(await $.read("api/client/Pets.ts")).toContain(
+      expect(await $.read("api/http-client/Pets.ts")).toContain(
         "updatePet = (\n    petId: string,\n    data: Pet,\n    query?: { notify?: boolean },",
       );
       await $.add(
         "consumer.ts",
         `
-        import { Api, type Pet } from "./api/client/index.js";
+        import { Api, type Pet } from "./api/http-client/index.js";
 
         export async function consume(api: Api): Promise<Pet> {
           return (await api.pets.updatePet("1", { name: "Rex" })).data;
@@ -316,7 +316,7 @@ describe("standalone API client", () => {
 
       await expect($.read("api/types/UnusedDto.ts")).rejects.toThrow();
       expect(await $.read("api/types/Mine.ts")).toBe("export {};\n");
-      expect(await $.read("api/client/data-contracts.ts")).not.toContain(
+      expect(await $.read("api/http-client/data-contracts.ts")).not.toContain(
         "Unused",
       );
     });
@@ -332,16 +332,16 @@ describe("standalone API client", () => {
       }).generate();
 
       await expect($.read("api/types/AccountDto.ts")).rejects.toThrow();
-      expect(await $.read("api/client/AccountsClient.ts")).toContain(
+      expect(await $.read("api/http-client/AccountsClient.ts")).toContain(
         'import type { Routes } from "../types/index.js";',
       );
-      expect(await $.read("api/client/data-contracts.ts")).toContain(
+      expect(await $.read("api/http-client/data-contracts.ts")).toContain(
         'export type AccountDto = Schemas["Account"];',
       );
 
       await generate($);
 
-      const module = await $.read("api/client/AccountsClient.ts");
+      const module = await $.read("api/http-client/AccountsClient.ts");
       expect(module).not.toContain("../types/index.js");
       expect(module).not.toContain("../counterfact-types/");
       expect(await $.read("api/types/AccountDto.ts")).toContain(
@@ -372,7 +372,7 @@ describe("standalone API client", () => {
       await $.add(
         "consumer.ts",
         `
-        import { Status, type Account } from "./api/client/index.js";
+        import { Status, type Account } from "./api/http-client/index.js";
 
         export const account: Account = {
           id: 1,
@@ -395,13 +395,13 @@ describe("standalone API client", () => {
         },
       });
 
-      expect(await $.read("api/client/index.ts")).toContain(
+      expect(await $.read("api/http-client/index.ts")).toContain(
         "export class AccountsApi {",
       );
       await $.add(
         "consumer.ts",
         `
-        import { AccountsApi, type IAccount } from "./api/client/index.js";
+        import { AccountsApi, type IAccount } from "./api/http-client/index.js";
 
         export async function consume(api: AccountsApi): Promise<IAccount> {
           return api.accounts.createAccount({ owner: { name: "Ada" } });
@@ -466,7 +466,7 @@ describe("standalone API client", () => {
         { httpClient: true },
       );
 
-      const module = await $.read("api/client/Files.ts");
+      const module = await $.read("api/http-client/Files.ts");
       expect(module).toContain(
         'import { ContentType } from "./http-client.js";',
       );
@@ -478,14 +478,14 @@ describe("standalone API client", () => {
       expect(await $.read("api/types/File.ts")).toContain(
         "export type File = { size: number };",
       );
-      expect(await $.read("api/client/data-contracts.ts")).toContain(
+      expect(await $.read("api/http-client/data-contracts.ts")).toContain(
         'export * from "../types/File.js";',
       );
 
       await $.add(
         "consumer.ts",
         `
-        import { Api, type File } from "./api/client/index.js";
+        import { Api, type File } from "./api/http-client/index.js";
 
         export async function consume(api: Api): Promise<number> {
           const file: File = (await api.files.upload({ name: "a.txt" })).data;
@@ -531,10 +531,10 @@ describe("standalone API client", () => {
       expect(await $.read("api/types/Users2.ts")).toContain(
         "export type Users2 = Array<string>;",
       );
-      expect(await $.read("api/client/Users.ts")).toContain(
+      expect(await $.read("api/http-client/Users.ts")).toContain(
         "this.http.request<Users2, unknown>({",
       );
-      expect(diagnostics($.path("api/client/index.ts"))).toEqual([]);
+      expect(diagnostics($.path("api/http-client/index.ts"))).toEqual([]);
     });
   });
 
@@ -565,14 +565,14 @@ describe("standalone API client", () => {
       );
 
       expect(written.sort()).toEqual([
-        "client/Health.ts",
-        "client/http-client.ts",
-        "client/index.ts",
+        "http-client/Health.ts",
+        "http-client/http-client.ts",
+        "http-client/index.ts",
       ]);
-      expect(await $.read("api/client/index.ts")).not.toContain(
+      expect(await $.read("api/http-client/index.ts")).not.toContain(
         "data-contracts",
       );
-      expect(diagnostics($.path("api/client/index.ts"))).toEqual([]);
+      expect(diagnostics($.path("api/http-client/index.ts"))).toEqual([]);
     });
   });
 
@@ -617,11 +617,11 @@ describe("standalone API client", () => {
         { httpClient: true },
       );
 
-      const module = await $.read("api/client/Login.ts");
+      const module = await $.read("api/http-client/Login.ts");
 
       expect(module).toContain("this.http.request<void, Problem>(");
       expect(module).not.toContain("Problem | Problem");
-      expect(diagnostics($.path("api/client/index.ts"))).toEqual([]);
+      expect(diagnostics($.path("api/http-client/index.ts"))).toEqual([]);
     });
   });
 
@@ -684,7 +684,7 @@ describe("standalone API client", () => {
       await $.add(
         "consumer.ts",
         `
-        import { Api, type Avatar } from "./api/client/index.js";
+        import { Api, type Avatar } from "./api/http-client/index.js";
 
         export async function consume(): Promise<void> {
           const api = new Api();

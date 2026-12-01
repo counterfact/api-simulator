@@ -21,7 +21,7 @@ function contractsFor(
     reserved: [],
     ...naming,
   });
-  const script = new Repository().get("client/Module.ts");
+  const script = new Repository().get("http-client/Module.ts");
   return { contracts, script, specification };
 }
 

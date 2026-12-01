@@ -116,7 +116,7 @@ describe("schema type options", () => {
       expect(payment).toContain("memo?: string | null;");
       expect(payment).toContain("note?: string | null;");
       expect(payment).not.toContain("@minLength");
-      expect(await $.read("api/client/index.ts")).toContain(
+      expect(await $.read("api/http-client/index.ts")).toContain(
         'export type * from "./data-contracts.js";',
       );
     });
@@ -137,19 +137,19 @@ describe("schema type options", () => {
         'export type Plain = "a" | "b";',
       );
 
-      const contracts = await $.read("api/client/data-contracts.ts");
+      const contracts = await $.read("api/http-client/data-contracts.ts");
       expect(contracts).toContain(
         'export { Method as MethodDto } from "../types/components/schemas/Method.js";',
       );
       expect(contracts).toContain('export type PlainDto = Schemas["Plain"];');
-      expect(await $.read("api/client/index.ts")).toContain(
+      expect(await $.read("api/http-client/index.ts")).toContain(
         'export * from "./data-contracts.js";',
       );
 
       await $.add(
         "consumer.ts",
         `
-        import { Api, MethodDto, StatusDto } from "./api/client/index.js";
+        import { Api, MethodDto, StatusDto } from "./api/http-client/index.js";
 
         export async function consume(api: Api): Promise<boolean> {
           const payment = (
@@ -178,7 +178,7 @@ describe("schema type options", () => {
       await $.add(
         "consumer.ts",
         `
-        import { StatusDto, type PaymentDto } from "./api/client/index.js";
+        import { StatusDto, type PaymentDto } from "./api/http-client/index.js";
 
         export const payment: PaymentDto = {
           code: "A1",

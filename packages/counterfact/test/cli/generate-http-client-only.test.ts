@@ -51,7 +51,7 @@ describe("validateHttpClientOnlyOptions", () => {
           { source: "b.yaml", group: "catalog/" },
         ],
       }),
-    ).toThrow('each client gets its own directory ("catalog/client")');
+    ).toThrow('each client gets its own directory ("catalog/http-client")');
   });
 });
 
@@ -93,7 +93,7 @@ describe("generateHttpClientOnly", () => {
       });
 
       expect(written).toContain("pets/types/PetDto.ts");
-      expect(written).toContain("billing/client/Invoices.ts");
+      expect(written).toContain("billing/http-client/Invoices.ts");
       expect(await $.read("out/pets/types/PetDto.ts")).toContain(
         "export interface PetDto {",
       );

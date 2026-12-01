@@ -1,6 +1,6 @@
-# Generated API Client
+# Generated HTTP Client
 
-Counterfact can generate a strongly typed API client next to its routes and types. Pass `--generate-http-client` (or set `generateHttpClient: true` in `counterfact.yaml`):
+Counterfact can generate a strongly typed HTTP client, with one class per module, next to its routes and types. It is separate from the [generated Fetch client](../api/cli.md#generate-a-typed-fetch-client) in `client/`. Pass `--generate-http-client` (or set `generateHttpClient: true` in `counterfact.yaml`):
 
 ```sh
 npx counterfact@latest openapi.yaml ./api --generate-http-client
@@ -14,7 +14,7 @@ Like `--generate-types`, `--generate-http-client` is an action flag: on its own 
 
 ```
 <output-directory>/
-├── client/
+├── http-client/
 │   ├── http-client.ts      # the default, fetch-based HTTP provider
 │   ├── data-contracts.ts   # a named type for every #/components/schemas entry
 │   ├── Users.ts            # one class per module (operations under /users)
@@ -30,12 +30,12 @@ Each method is named after its `operationId`, camel-cased (`Users_Search` become
 
 To generate only the client, without routes or the shared `types/`, see [standalone client](#standalone-client).
 
-Everything in `client/` is regenerated each time. Don't edit those files; Counterfact removes generated files that no longer apply and leaves any other files in the directory alone.
+Everything in `http-client/` is regenerated each time. Don't edit those files; Counterfact removes generated files that no longer apply and leaves any other files in the directory alone.
 
 ## Calling the API
 
 ```ts
-import { Api, HttpClient } from "./api/client/index.js";
+import { Api, HttpClient } from "./api/http-client/index.js";
 
 const api = new Api(new HttpClient({ baseUrl: "https://api.example.com" }));
 
@@ -80,7 +80,7 @@ import type {
   FullRequestParams,
   HttpProvider,
   HttpResponse,
-} from "./api/client/index.js";
+} from "./api/http-client/index.js";
 
 class MyProvider implements HttpProvider {
   async request<Data, Error>(
@@ -98,7 +98,7 @@ const api = new Api(new MyProvider());
 `FullRequestParams` is an interface, so you can augment it with options your HTTP stack understands. `HttpClient` passes any option it doesn't recognize to `customFetch` in its `init` argument:
 
 ```ts
-declare module "./api/client/http-client.js" {
+declare module "./api/http-client/http-client.js" {
   interface FullRequestParams {
     preferAsync?: boolean;
   }
@@ -135,7 +135,7 @@ npx counterfact@latest openapi.yaml ./api --generate-http-client-only --type-suf
 
 ```
 <output-directory>/
-├── client/
+├── http-client/
 │   ├── http-client.ts
 │   ├── data-contracts.ts   # export * from each file in ../types/
 │   ├── UsersClient.ts
@@ -145,7 +145,7 @@ npx counterfact@latest openapi.yaml ./api --generate-http-client-only --type-suf
     └── RoleDto.ts
 ```
 
-A standalone client imports only its own `types/` directory, not Counterfact's shared types or `counterfact-types/`, so you can copy `client/` and `types/` into another project together. Each method's request and response types are written into the module itself, referring to the named types in `types/`:
+A standalone client imports only its own `types/` directory, not Counterfact's shared types or `counterfact-types/`, so you can copy `http-client/` and `types/` into another project together. Each method's request and response types are written into the module itself, referring to the named types in `types/`:
 
 ```ts
 getUser = (id: number, params: RequestParams = {}) =>

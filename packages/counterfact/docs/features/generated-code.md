@@ -10,7 +10,7 @@ See the [FAQ](../faq.md) for common questions about source control, editing, and
 
 No OpenAPI document? See [using Counterfact without OpenAPI](./without-openapi.md).
 
-Pass `--generate-http-client` to also generate a typed API client in `client/` that reuses these types. See [generated API client](./generated-client.md).
+Pass `--generate-http-client` to also generate a typed HTTP client in `http-client/` that reuses these types. See [generated HTTP client](./generated-client.md).
 
 ## Generated file structure
 
