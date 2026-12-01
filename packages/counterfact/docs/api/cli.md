@@ -295,12 +295,12 @@ arguments.
 
 ### Migrating from swagger-typescript-api
 
-Install `swagger-typescript-api-adapter` and apply it to the generated SDK
-factory:
+Install `@counterfact/swagger-typescript-api-adapter` and apply it to the
+generated SDK factory:
 
 ```ts
 import { createSdk } from "./api/client/index.js";
-import { wrapSta } from "swagger-typescript-api-adapter";
+import { wrapSta } from "@counterfact/swagger-typescript-api-adapter";
 
 const Api = wrapSta(createSdk);
 const api = new Api({ baseUrl: "https://api.example.com" });

@@ -145,7 +145,7 @@ future generated-client work, but generating an SDK is outside this migration.
 The generated Fetch client uses a browser-compatible entry point and imports
 its TypeScript contracts from `@counterfact/types/client-route`.
 
-#### `swagger-typescript-api-adapter`
+#### `@counterfact/swagger-typescript-api-adapter`
 
 Provides an STA Fetch migration path for generated Counterfact SDK factories.
 It uses the generated client and its shared type contracts. Consumers import
@@ -171,18 +171,17 @@ reason to create a generic `core` package.
 
 ### Allowed dependency direction
 
-| Package                                  | Counterfact packages it may depend on     |
-| ---------------------------------------- | ----------------------------------------- |
-| `@counterfact/types`                     | none                                      |
-| `@counterfact/openapi`                   | `types`                                   |
-| `@counterfact/generator`                 | `types`, `openapi`                        |
-| `@counterfact/runtime`                   | `types`, `openapi`                        |
-| `@counterfact/client`                    | `openapi`, `types`                        |
-| `@counterfact/repl`                      | `client`, narrow contracts from `runtime` |
-| `swagger-typescript-api-adapter`         | `client`, `types`                         |
-| `counterfact`                            | all focused packages except adapters      |
-| `@counterfact/playwright`                | `swagger-typescript-api-adapter`          | `client`, `types` |
-| `counterfact` (public orchestration API) |
+| Package                                       | Counterfact packages it may depend on     |
+| --------------------------------------------- | ----------------------------------------- |
+| `@counterfact/types`                          | none                                      |
+| `@counterfact/openapi`                        | `types`                                   |
+| `@counterfact/generator`                      | `types`, `openapi`                        |
+| `@counterfact/runtime`                        | `types`, `openapi`                        |
+| `@counterfact/client`                         | `openapi`, `types`                        |
+| `@counterfact/repl`                           | `client`, narrow contracts from `runtime` |
+| `@counterfact/swagger-typescript-api-adapter` | `client`, `types`                         |
+| `counterfact`                                 | all focused packages except adapters      |
+| `@counterfact/playwright`                     | `counterfact` (public orchestration API)  |
 
 The important rules are that leaf packages do not import orchestration
 concerns and runtime does not depend on generator. Test-framework adapters sit

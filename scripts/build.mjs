@@ -24,7 +24,7 @@ const stages = [
   { label: "Client", workspace: "@counterfact/client", commands: [["build"]] },
   {
     label: "STA adapter",
-    workspace: "swagger-typescript-api-adapter",
+    workspace: "@counterfact/swagger-typescript-api-adapter",
     commands: [["build"]],
   },
   { label: "REPL", workspace: "@counterfact/repl", commands: [["build"]] },
