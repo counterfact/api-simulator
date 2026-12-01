@@ -20,6 +20,7 @@ import {
   type CancelToken,
   type FullRequestParams,
   type HttpProvider,
+  type HttpRequestProvider,
   type HttpResponse,
   type QueryParamsType,
   type RequestParams,
@@ -30,8 +31,10 @@ export { ContentType, HttpClient } from "./http-client.js";
 export type {
   ApiConfig,
   CancelToken,
+  FetchRequestInit,
   FullRequestParams,
   HttpProvider,
+  HttpRequestProvider,
   HttpResponse,
   QueryParamsType,
   RequestParams,
@@ -175,8 +178,12 @@ type StaCalls<
   >;
 } & ("" extends keyof Names ? StaGroup<Operations, Names[""], Unwrap> : object);
 
-interface StaApi<SecurityData, Unwrap extends boolean> {
-  http: HttpProvider<SecurityData>;
+interface StaApi<
+  SecurityData,
+  Unwrap extends boolean,
+  Provider extends HttpRequestProvider<SecurityData> = HttpProvider<SecurityData>,
+> {
+  http: Provider;
   baseUrl: string;
   request<Data = unknown, Error = unknown>(
     params: FullRequestParams,
@@ -194,6 +201,13 @@ interface StaApiConstructor<
     configOrHttp?: ApiConfig<SecurityData> | HttpProvider<SecurityData>,
   ): Omit<
     StaApi<SecurityData, Unwrap>,
+    keyof StaCalls<Operations, Names, Unwrap>
+  > &
+    StaCalls<Operations, Names, Unwrap>;
+  new <SecurityData = unknown>(
+    provider: HttpRequestProvider<SecurityData>,
+  ): Omit<
+    StaApi<SecurityData, Unwrap, HttpRequestProvider<SecurityData>>,
     keyof StaCalls<Operations, Names, Unwrap>
   > &
     StaCalls<Operations, Names, Unwrap>;
@@ -269,10 +283,12 @@ export function wrapSta<
   > = definition.operations;
 
   class Api<SecurityData = unknown> {
-    #transport: HttpProvider<SecurityData>;
+    #transport: HttpRequestProvider<SecurityData>;
 
     public constructor(
-      configOrHttp: ApiConfig<SecurityData> | HttpProvider<SecurityData> = {},
+      configOrHttp:
+        | ApiConfig<SecurityData>
+        | HttpRequestProvider<SecurityData> = {},
     ) {
       this.#transport = resolveHttpClient(configOrHttp, definition.baseUrl);
 
@@ -310,24 +326,35 @@ export function wrapSta<
       }
     }
 
-    public get http(): HttpProvider<SecurityData> {
+    public get http(): HttpRequestProvider<SecurityData> {
       return this.#transport;
     }
-    public set http(value: HttpProvider<SecurityData>) {
+    public set http(value: HttpRequestProvider<SecurityData>) {
       this.#transport = value;
     }
 
     public get baseUrl(): string {
-      return this.#transport.baseUrl;
+      const baseUrl = this.#transport.baseUrl;
+      if (baseUrl === undefined)
+        throw new TypeError("HTTP provider does not expose baseUrl");
+      return baseUrl;
     }
     public set baseUrl(value: string) {
+      if (this.#transport.baseUrl === undefined)
+        throw new TypeError("HTTP provider does not expose baseUrl");
       this.#transport.baseUrl = value;
     }
 
-    public setSecurityData = (data: SecurityData | null): void =>
+    public setSecurityData = (data: SecurityData | null): void => {
+      if (!this.#transport.setSecurityData)
+        throw new TypeError("HTTP provider does not support setSecurityData");
       this.#transport.setSecurityData(data);
-    public abortRequest = (token: CancelToken): void =>
+    };
+    public abortRequest = (token: CancelToken): void => {
+      if (!this.#transport.abortRequest)
+        throw new TypeError("HTTP provider does not support abortRequest");
       this.#transport.abortRequest(token);
+    };
 
     public request = <Data = unknown, Error = unknown>(
       params: FullRequestParams,
