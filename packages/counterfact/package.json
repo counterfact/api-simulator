@@ -1,6 +1,6 @@
 {
   "name": "counterfact",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Turn an OpenAPI document into a useful local API for frontend development in one command.",
   "type": "module",
   "main": "./dist/app.js",
@@ -81,11 +81,11 @@
     "test:jest": "node --experimental-vm-modules ../../node_modules/jest-cli/bin/jest.js --config ../../jest.config.js --testPathIgnorePatterns=black-box --testPathIgnorePatterns=examples"
   },
   "dependencies": {
-    "@counterfact/client": "0.3.0",
-    "@counterfact/generator": "2.0.0",
+    "@counterfact/client": "0.4.0",
+    "@counterfact/generator": "2.1.0",
     "@counterfact/openapi": "0.1.7",
-    "@counterfact/repl": "0.1.14",
-    "@counterfact/runtime": "1.0.0",
+    "@counterfact/repl": "0.1.15",
+    "@counterfact/runtime": "1.0.1",
     "commander": "15.0.0",
     "debug": "4.4.3",
     "http-terminator": "3.2.0",
