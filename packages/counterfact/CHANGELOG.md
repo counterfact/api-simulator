@@ -1,5 +1,33 @@
 # counterfact
 
+## 4.1.0
+
+### Minor Changes
+
+- 6accacc: Add `--generate-http-client`, which writes a strongly typed HTTP client to `http-client/` next to the generated types, separate from the Fetch client in `client/`. It has one class per module (grouped by path segment, or by first tag with `--module-name-first-tag`), a `data-contracts.ts` with a type for every schema, and an `index.ts` that combines the modules into an `Api` class. Request arguments and response data come from the generated `Routes` types.
+
+  All transport configuration lives in an HTTP provider. The default `HttpClient` uses `fetch` and supports `baseUrl`, `baseApiParams`, `securityWorker`, and `customFetch`. Any object implementing `HttpProvider` can replace it. New options: `--module-name-index`, `--module-name-first-tag`, `--module-class-suffix`, `--type-prefix`, `--type-suffix`, `--api-class-name`, and `--unwrap-response-data`, also available as `counterfact.yaml` keys.
+
+  `@counterfact/generator` exports `generateHttpClient()` and accepts an `httpClient` option in `CodeGenerator`. `@counterfact/types` exports the `Operation*` helper types the client uses.
+
+- 6accacc: Add options that change how schema types are declared in `types/` and the generated client's data contracts: `--enum-style <union|enum|const>` declares enums that name their members with `x-enumNames` or `x-enum-varnames` as TypeScript enums or const objects, `--ignore-nullable` omits `| null`, `--prefer-interfaces` declares named object schemas as interfaces, and `--validation-jsdoc` documents constraints such as `minLength` and `pattern` in JSDoc. They are also available as `counterfact.yaml` keys and as the `typeOptions` option of `CodeGenerator`. The defaults keep the current output.
+- 6accacc: Add `--generate-http-client-only` (`generateHttpClientOnly` in `counterfact.yaml`), which writes a standalone HTTP client to `http-client/` and its types to `types/`, and nothing else: no routes, scenarios, shared types, `counterfact-types/` or `.cache`. The client declares its own request and response types, and every schema gets its own file under `types/`, beside the client, re-exported by `http-client/data-contracts.ts`. The client naming options and schema type options apply. Programmatically, use `CodeGenerator#generateHttpClientOnly()` or the `standalone` client option.
+- bf83959: Add a separate adapter package for swagger-typescript-api Fetch consumers.
+  Apply `wrapSta(createSdk)` to a generated Counterfact SDK factory to obtain an
+  STA-style `Api` constructor. The adapter accepts either a config object or a
+  shared `HttpClient` and supports `unwrapResponseData` as an adapter option.
+
+### Patch Changes
+
+- Updated dependencies [6accacc]
+- Updated dependencies [6accacc]
+- Updated dependencies [6accacc]
+- Updated dependencies [bf83959]
+  - @counterfact/generator@2.1.0
+  - @counterfact/client@0.4.0
+  - @counterfact/runtime@1.0.1
+  - @counterfact/repl@0.1.15
+
 ## 4.0.0
 
 ### Major Changes
