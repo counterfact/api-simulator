@@ -1,6 +1,6 @@
 {
   "name": "@counterfact/swagger-typescript-api-adapter",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Adapt a generated Counterfact SDK factory to swagger-typescript-api's Fetch interface.",
   "type": "module",
   "main": "./dist/index.js",
@@ -36,7 +36,7 @@
     "swagger-typescript-api": "13.13.0"
   },
   "dependencies": {
-    "@counterfact/client": "0.3.0",
-    "@counterfact/types": "0.4.0"
+    "@counterfact/client": "0.4.0",
+    "@counterfact/types": "0.5.0"
   }
 }
