@@ -1,5 +1,12 @@
 # @counterfact/runtime
 
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [6accacc]
+  - @counterfact/types@0.5.0
+
 ## 1.0.0
 
 ### Major Changes

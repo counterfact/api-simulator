@@ -9,6 +9,10 @@ import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
 
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import { centralTypes } from "./central-types.js";
+import {
+  type ClientGenerationOptions,
+  generateHttpClient,
+} from "./client-generator.js";
 import { OperationCoder } from "./operation-coder.js";
 import {
   assertNoNormalizedPathCollisions,
@@ -21,10 +25,25 @@ import { pathOperations } from "./path-operations.js";
 import { Requirement } from "./requirement.js";
 import { Repository } from "./repository.js";
 import { Specification } from "./specification.js";
+import type { SchemaTypeOptions } from "./type-options.js";
 import { waitForEvent } from "./wait-for-event.js";
 import { CHOKIDAR_OPTIONS } from "./watch-options.js";
 
 const debug = createDebug("counterfact:typescript-generator:generate");
+
+/** Which artifacts {@link CodeGenerator.generate} writes. */
+export interface GenerateOptions extends ClientGroupingOptions {
+  /**
+   * Generate a typed HTTP client in `http-client/`. `true` uses the default
+   * options. Requires `types`.
+   */
+  httpClient?: ClientGenerationOptions | boolean;
+  prune?: boolean;
+  routes?: boolean;
+  types?: boolean;
+  /** How schema types are declared in `types/` (and the client's data contracts). */
+  typeOptions?: SchemaTypeOptions;
+}
 
 /**
  * Orchestrates the code-generation pipeline and optional file-system watching.
@@ -42,22 +61,14 @@ export class CodeGenerator extends EventTarget {
 
   private readonly overlays: readonly string[];
 
-  private readonly generateOptions: ClientGroupingOptions & {
-    prune?: boolean;
-    routes?: boolean;
-    types?: boolean;
-  };
+  private readonly generateOptions: GenerateOptions;
 
   private watcher: FSWatcher | undefined;
 
   public constructor(
     openApiPath: string,
     destination: string,
-    generateOptions: ClientGroupingOptions & {
-      prune?: boolean;
-      routes?: boolean;
-      types?: boolean;
-    },
+    generateOptions: GenerateOptions,
     version = "",
     overlays: readonly string[] = [],
   ) {
@@ -155,6 +166,7 @@ export class CodeGenerator extends EventTarget {
       this.openapiPath,
       this.overlays,
     );
+    specification.typeOptions = this.generateOptions.typeOptions ?? {};
 
     debug("created specification: $o", specification);
 
@@ -212,6 +224,28 @@ export class CodeGenerator extends EventTarget {
     }
 
     debug("finished writing the files");
+
+    const { httpClient: client } = this.generateOptions;
+
+    if (client && this.generateOptions.types) {
+      if (this.version === "") {
+        debug("generating the API client");
+        // The generated types import the root context, which normally comes
+        // with the routes. Create it (only if missing) so a client-only
+        // generation still compiles.
+        await repository.createDefaultContextFile(destination);
+        await generateHttpClient(
+          specification,
+          destination,
+          client === true ? {} : client,
+        );
+        debug("finished generating the API client");
+      } else {
+        process.stderr.write(
+          `Skipping client generation for version ${JSON.stringify(this.version)}: generated clients do not support versioned APIs yet.\n`,
+        );
+      }
+    }
   }
 
   /** Write the complete shared route layout once all versions have registered. */
@@ -239,6 +273,7 @@ export class CodeGenerator extends EventTarget {
       this.openapiPath,
       this.overlays,
     );
+    specification.typeOptions = this.generateOptions.typeOptions ?? {};
 
     if (specification.getRequirement("#/swagger") !== undefined) {
       throw new Error(
@@ -265,6 +300,37 @@ export class CodeGenerator extends EventTarget {
       this.version,
       this.generateOptions,
     );
+  }
+
+  /**
+   * Writes only a standalone API client into `destination/client`, and
+   * nothing else.
+   *
+   * Unlike {@link generate}, this creates no `.cache`, routes, scenarios or
+   * shared types: the client declares its own request, response and schema
+   * types (see {@link ClientGenerationOptions.standalone}).
+   *
+   * @returns The written file paths, relative to `destination`.
+   */
+  public async generateHttpClientOnly(): Promise<string[]> {
+    if (this.version !== "") {
+      throw new Error(
+        "Client-only generation does not support versioned APIs yet.",
+      );
+    }
+
+    const specification = await Specification.fromFile(
+      this.openapiPath,
+      this.overlays,
+    );
+    specification.typeOptions = this.generateOptions.typeOptions ?? {};
+
+    const { httpClient: client } = this.generateOptions;
+
+    return generateHttpClient(specification, this.destination, {
+      ...(typeof client === "object" ? client : {}),
+      standalone: true,
+    });
   }
 
   /**
