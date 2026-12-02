@@ -3,6 +3,7 @@ import {
   generateConsolidatedClient,
   generateVersionedClient,
   type ClientVersion,
+  type SchemaTypeOptions,
 } from "@counterfact/generator";
 
 import type { SpecConfig } from "../app.js";
@@ -14,6 +15,8 @@ import { pathJoin } from "../util/forward-slash-path.js";
  */
 export const STANDALONE_CONFLICTING_OPTIONS = [
   "generate",
+  "generateHttpClient",
+  "generateHttpClientOnly",
   "generateRoutes",
   "generateTypes",
   "watch",
@@ -114,6 +117,7 @@ export interface StandaloneRunInput {
   moduleNameIndex?: number | undefined;
   source: string;
   specs?: SpecConfig[] | undefined;
+  typeOptions?: SchemaTypeOptions;
 }
 
 /**
@@ -128,6 +132,7 @@ export async function generateStandalone({
   moduleNameIndex,
   source,
   specs,
+  typeOptions = {},
 }: StandaloneRunInput): Promise<number> {
   let count = 0;
   const clientsByGroup = new Map<string, ClientVersion[]>();
@@ -139,7 +144,7 @@ export async function generateStandalone({
     const generator = new CodeGenerator(
       spec.source,
       destination,
-      { moduleNameFirstTag, moduleNameIndex },
+      { moduleNameFirstTag, moduleNameIndex, typeOptions },
       version,
       spec.overlays ?? overlays,
     );
