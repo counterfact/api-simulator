@@ -86,8 +86,10 @@ type CounterfactResponseObject = {
   content?: {
     body: unknown;
     type: MediaType;
+    streamFormat?: "sse";
   }[];
   contentType?: string;
+  streamFormat?: "sse";
   // Negotiated JSON strings and nulls need explicit encoding at the HTTP boundary.
   encodeJsonBody?: true;
   headers?: { [key: string]: number | string | string[] };
