@@ -84,7 +84,6 @@ def configured_portfolio(journey):
             "spec": specs,
             "destination": str(journey.output),
             "generateHttpClientOnly": True,
-            "typeSuffix": "Dto",
             "serve": True,
             "watch": True,
         },
@@ -100,30 +99,32 @@ def generate_only_clients(journey):
 @then("only a standalone client is written for each group")
 def only_clients_are_written(journey):
     assert written_files(journey.output) == [
-        "billing/http-client/Invoices.ts",
-        "billing/http-client/data-contracts.ts",
-        "billing/http-client/http-client.ts",
-        "billing/http-client/index.ts",
-        "billing/types/InvoiceDto.ts",
-        "billing/types/PaymentDto.ts",
-        "catalog/http-client/Items.ts",
-        "catalog/http-client/data-contracts.ts",
-        "catalog/http-client/http-client.ts",
-        "catalog/http-client/index.ts",
-        "catalog/types/ItemDto.ts",
+        "billing/clients/Invoices.ts",
+        "billing/clients/index.ts",
+        "billing/http-client.ts",
+        "billing/types/Invoice.ts",
+        "billing/types/Payment.ts",
+        "catalog/clients/Items.ts",
+        "catalog/clients/index.ts",
+        "catalog/http-client.ts",
+        "catalog/types/Item.ts",
     ]
-    module = (journey.output / "billing/http-client/Invoices.ts").read_text()
+    module = (journey.output / "billing/clients/Invoices.ts").read_text()
     assert "../types/index.js" not in module
-    assert "this.http.request<InvoiceDto, unknown>" in module
+    assert 'import type { Invoice } from "../types/Invoice.js";' in module
+    assert "this.http.request<Invoice, unknown>" in module
+    index = (journey.output / "billing/clients/index.ts").read_text()
+    assert 'export * from "../http-client.js";' in index
 
 
-@then("each schema has its own data contract re-exported by the barrel")
-def contracts_are_split(journey):
-    barrel = (journey.output / "billing/http-client/data-contracts.ts").read_text()
-    assert 'export * from "../types/InvoiceDto.js";' in barrel
-    assert 'export * from "../types/PaymentDto.js";' in barrel
-    index = (journey.output / "billing/http-client/index.ts").read_text()
-    assert 'export * from "./data-contracts.js";' in index
+@then("each schema has its own type file, named as in the contract")
+def schema_types_are_split(journey):
+    assert "export type Invoice = {" in (
+        journey.output / "billing/types/Invoice.ts"
+    ).read_text()
+    assert "export type Payment = {" in (
+        journey.output / "billing/types/Payment.ts"
+    ).read_text()
 
 
 @then("the config file's serving options are reported as ignored for the client")

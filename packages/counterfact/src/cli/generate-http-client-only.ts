@@ -69,7 +69,7 @@ export function validateHttpClientOnlyOptions({
   const directories = new Set<string>();
 
   for (const { group } of entries) {
-    const directory = pathJoin(group, "http-client");
+    const directory = pathJoin(group, "clients");
     if (directories.has(directory)) {
       throw new Error(
         `--generate-http-client-only found more than one spec for group ${JSON.stringify(group)}; each spec needs its own group so each client gets its own directory (${JSON.stringify(directory)}).`,
@@ -89,9 +89,10 @@ export interface HttpClientOnlyRunInput {
 }
 
 /**
- * Writes only a standalone client for every configured spec, in
- * `<basePath>/<group>/http-client` with its types in `<basePath>/<group>/types`,
- * and returns the written paths relative to `basePath`. Specs run one at a time so output is deterministic.
+ * Writes only a standalone client for every configured spec into
+ * `<basePath>/<group>`: `http-client.ts`, one class per module in `clients/`,
+ * and the schema types in `types/`. Returns the written paths relative to
+ * `basePath`. Specs run one at a time so output is deterministic.
  */
 export async function generateHttpClientOnly({
   basePath,

@@ -430,15 +430,18 @@ export class Repository {
    *
    * @param destination - Absolute path to the output directory.
    * @param version - Version label of the schemas to write (`""` when unversioned).
+   * @param collection - Directory of the schemas under `types/<version>/`
+   *   (`definitions` for Swagger 2.0).
    * @returns The output paths written, relative to `destination`.
    */
   public async writeSchemas(
     destination: string,
     version = "",
+    collection = "components/schemas",
   ): Promise<string[]> {
     await this.finished();
 
-    const schemaPrefix = `${pathJoin("types", version, "components", "schemas")}/`;
+    const schemaPrefix = `${pathJoin("types", version, collection)}/`;
     const outputPrefix = version === "" ? "" : `${version}/`;
     const schemaScripts = Array.from(this.scripts).filter(([path]) =>
       path.startsWith(schemaPrefix),
