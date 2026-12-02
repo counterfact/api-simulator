@@ -4,37 +4,66 @@
 npx counterfact@latest [spec] [output] [options]
 ```
 
-| Flag                        | Default            | Description                                                           |
-| --------------------------- | ------------------ | --------------------------------------------------------------------- |
-| `-p, --port <number>`       | `3100`             | HTTP server port                                                      |
-| `-o, --open`                | `false`            | Open browser on start                                                 |
-| `-g, --generate`            | `false`            | Generate all code (routes and types)                                  |
-| `-w, --watch`               | `false`            | Generate and watch all code for changes                               |
-| `-s, --serve`               | `false`            | Start the server                                                      |
-| `-r, --repl`                | `false`            | Start the REPL                                                        |
-| `-b, --build-cache`         | `false`            | Build the cache of compiled routes and types                          |
-| `--spec <path>`             | _(positional arg)_ | Path or URL to the OpenAPI document                                   |
-| `--overlay <path>`          | _(none)_           | Path or URL to an OpenAPI overlay file (repeatable; applied in order) |
-| `--proxy-url <url>`         | _(none)_           | Default upstream for the proxy                                        |
-| `--prefix <path>`           | _(none)_           | Global path prefix (e.g. `/api/v1`)                                   |
-| `--no-validate-request`     | —                  | Disable OpenAPI request validation                                    |
-| `--no-validate-response`    | —                  | Disable OpenAPI response validation                                   |
-| `--generate-types`          | `false`            | Generate types only                                                   |
-| `--generate-routes`         | `false`            | Generate routes only                                                  |
-| `--generate-client`         | `false`            | Generate only a Fetch client into `[output]`                          |
-| `--generate-schemas-only`   | `false`            | Write only the schema types into `[output]` (see below)               |
-| `--watch-types`             | `false`            | Watch and regenerate types only                                       |
-| `--watch-routes`            | `false`            | Watch and regenerate routes only                                      |
-| `--always-fake-optionals`   | `false`            | Include optional fields in random responses                           |
-| `--prune`                   | `false`            | Remove route files that no longer exist in the spec                   |
-| `--admin-api`               | `false`            | Enable the Admin API at `/_counterfact/api/*`                         |
-| `--admin-api-token <token>` | _(none)_           | Bearer token required for Admin API endpoints                         |
-| `--no-update-check`         | —                  | Disable the npm update check on startup                               |
-| `--config <path>`           | `counterfact.yaml` | Path to a config file                                                 |
+| Flag                          | Default            | Description                                                                 |
+| ----------------------------- | ------------------ | --------------------------------------------------------------------------- |
+| `-p, --port <number>`         | `3100`             | HTTP server port                                                            |
+| `-o, --open`                  | `false`            | Open browser on start                                                       |
+| `-g, --generate`              | `false`            | Generate all code (routes and types)                                        |
+| `-w, --watch`                 | `false`            | Generate and watch all code for changes                                     |
+| `-s, --serve`                 | `false`            | Start the server                                                            |
+| `-r, --repl`                  | `false`            | Start the REPL                                                              |
+| `-b, --build-cache`           | `false`            | Build the cache of compiled routes and types                                |
+| `--spec <path>`               | _(positional arg)_ | Path or URL to the OpenAPI document                                         |
+| `--overlay <path>`            | _(none)_           | Path or URL to an OpenAPI overlay file (repeatable; applied in order)       |
+| `--proxy-url <url>`           | _(none)_           | Default upstream for the proxy                                              |
+| `--prefix <path>`             | _(none)_           | Global path prefix (e.g. `/api/v1`)                                         |
+| `--no-validate-request`       | —                  | Disable OpenAPI request validation                                          |
+| `--no-validate-response`      | —                  | Disable OpenAPI response validation                                         |
+| `--generate-types`            | `false`            | Generate types only                                                         |
+| `--generate-routes`           | `false`            | Generate routes only                                                        |
+| `--generate-client`           | `false`            | Generate only a Fetch client into `[output]`                                |
+| `--generate-schemas-only`     | `false`            | Write only the schema types into `[output]` (see below)                     |
+| `--generate-http-client`      | `false`            | Generate an HTTP client in `http-client/` (and types)                       |
+| `--generate-http-client-only` | `false`            | Write only a standalone HTTP client into `[output]/http-client` (see below) |
+| `--watch-types`               | `false`            | Watch and regenerate types only                                             |
+| `--watch-routes`              | `false`            | Watch and regenerate routes only                                            |
+| `--always-fake-optionals`     | `false`            | Include optional fields in random responses                                 |
+| `--prune`                     | `false`            | Remove route files that no longer exist in the spec                         |
+| `--admin-api`                 | `false`            | Enable the Admin API at `/_counterfact/api/*`                               |
+| `--admin-api-token <token>`   | _(none)_           | Bearer token required for Admin API endpoints                               |
+| `--no-update-check`           | —                  | Disable the npm update check on startup                                     |
+| `--config <path>`             | `counterfact.yaml` | Path to a config file                                                       |
 
 The action flags above default to false individually. When no action flag is supplied, the CLI enables generation, watching, serving, the REPL, and cache building together. Supplying an action flag selects the requested actions. CLI values override values loaded from `counterfact.yaml` or `--config`.
 
 Run `npx counterfact@latest --help` for the full list.
+
+## Generated client options
+
+These options shape the client written by `--generate-http-client` and `--generate-http-client-only`. See [generated HTTP client](../features/generated-client.md).
+
+| Flag                             | Default  | Description                                                    |
+| -------------------------------- | -------- | -------------------------------------------------------------- |
+| `--module-name-index <number>`   | `0`      | Path segment used to group operations into modules             |
+| `--module-name-first-tag`        | `false`  | Group operations into modules by their first tag               |
+| `--module-class-suffix <suffix>` | _(none)_ | Appended to every module class name (`Client` → `UsersClient`) |
+| `--type-prefix <prefix>`         | _(none)_ | Prepended to every data contract type name                     |
+| `--type-suffix <suffix>`         | _(none)_ | Appended to every data contract type name (`Dto` → `UserDto`)  |
+| `--api-class-name <name>`        | `Api`    | Name of the class that combines every module                   |
+| `--unwrap-response-data`         | `false`  | Methods resolve with the response body instead of the response |
+
+## Schema type options
+
+These options change how schema types are declared in `types/`, and therefore in the client's data contracts. They also apply to `--generate-schemas-only` and `--generate-http-client-only`. See [customize schema declarations](../features/generated-code.md#customize-schema-declarations).
+
+| Flag                   | Default | Description                                                                                        |
+| ---------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `--enum-style <style>` | `union` | `union`, `enum`, or `const` for enums that name their members with `x-enumNames`/`x-enum-varnames` |
+| `--ignore-nullable`    | `false` | Omit `\| null` from nullable schema types                                                          |
+| `--prefer-interfaces`  | `false` | Declare named object schemas as interfaces instead of type aliases                                 |
+| `--validation-jsdoc`   | `false` | Document `minLength`, `pattern`, `minimum`, and other constraints in JSDoc                         |
+
+In `counterfact.yaml`, use `enumStyle`, `ignoreNullable`, `preferInterfaces`, and `validationJsdoc`.
 
 ## Generate only the schema types
 
@@ -292,6 +321,34 @@ It is required when the operation has required inputs in those locations.
 Responses use the same validated result contract as fluent `send()`. Named
 methods that declare byte responses also expose `.stream()` with the same
 arguments.
+
+### Migrating from swagger-typescript-api
+
+Install `@counterfact/swagger-typescript-api-adapter` and apply it to the
+generated SDK factory:
+
+```ts
+import { createSdk } from "./api/client/index.js";
+import { wrapSta } from "@counterfact/swagger-typescript-api-adapter";
+
+const Api = wrapSta(createSdk);
+const api = new Api({ baseUrl: "https://api.example.com" });
+const { data } = await api.users.getUser(42);
+```
+
+If your STA Fetch client used `--single-http-client`, import `HttpClient` from
+the adapter package and continue passing the instance to `new Api(http)`.
+To keep body-only responses, use `wrapSta(createSdk, { unwrapResponseData: true })`.
+
+## Generate only the HTTP client
+
+```sh
+npx counterfact@latest openapi.yaml ./api --generate-http-client-only --type-suffix Dto
+```
+
+`--generate-http-client-only` writes a [standalone HTTP client](../features/generated-client.md#standalone-client) to `[output]/http-client` and its types to `[output]/types`, and nothing else: no routes, scenarios, shared types, `counterfact-types/`, `.cache`, or server. The client declares its own types, one file per schema in `[output]/types/`. In `counterfact.yaml`, set `generateHttpClientOnly: true`.
+
+It cannot be combined with `--generate`, `--generate-routes`, `--generate-types`, `--generate-client`, `--generate-http-client`, `--generate-schemas-only`, `--watch*`, `--serve`, `--repl`, `--build-cache`, or `--prune`. If your config file sets any of these, they are ignored with a notice. Versioned specs are not supported yet. In a multi-spec configuration, each spec's client goes in `<output>/<group>/http-client`.
 
 ## YAML configuration
 
