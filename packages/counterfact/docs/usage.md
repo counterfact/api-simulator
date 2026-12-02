@@ -17,6 +17,7 @@ For feature explanations, use the [user manual](./manual.md). For exact options 
 - [Generated code](./features/generated-code.md) — understand editable routes and generated types.
 - [React and Vite example](./examples/react-vite.md) — run a frontend against a local API.
 - [Generated API client](./api/cli.md#generate-a-typed-fetch-client) — call your API from the frontend with a typed, fetch-based client.
+- [Generated HTTP client](./features/generated-client.md) — call your API from the frontend with a typed client that has one class per module.
 - [Failures, latency, and edge cases](./manual/edge-cases.md) — exercise error, empty, loading, and retry states.
 
 ## Team and test workflows
@@ -66,7 +67,7 @@ session identifier.
 API file locations are HMAC-SHA-256 hashed with a private installation key. Counterfact never sends raw paths, OpenAPI
 documents or URLs, request paths or data, headers, tokens, error messages,
 project names, or command arguments. Telemetry is disabled in CI and when
-`COUNTERFACT_TELEMETRY_DISABLED=true`. 
+`COUNTERFACT_TELEMETRY_DISABLED=true`.
 
 To disable Counterfact telemetry, set `COUNTERFACT_TELEMETRY_DISABLED=true`
 before starting the process. For example, in a POSIX shell:
@@ -83,4 +84,3 @@ analytics on this website.
 
 See [Feedback, Telemetry, and Privacy](https://github.com/counterfact/api-simulator/discussions/1527)
 for the project discussion.
-

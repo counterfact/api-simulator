@@ -27,6 +27,7 @@ export type StartupTelemetryProperties = {
   apiFileLocationHashes: string[];
   buildCache: boolean;
   generateClient: boolean;
+  generateHttpClient: boolean;
   generateRoutes: boolean;
   generateTypes: boolean;
   mode: "multi-spec" | "single-spec" | "without-openapi";
@@ -221,6 +222,7 @@ function sanitizeStartupProperties(
     ),
     buildCache: properties.buildCache,
     generateClient: properties.generateClient,
+    generateHttpClient: properties.generateHttpClient,
     generateRoutes: properties.generateRoutes,
     generateTypes: properties.generateTypes,
     mode: properties.mode,

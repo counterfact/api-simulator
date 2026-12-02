@@ -3,6 +3,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /* eslint-disable security/detect-non-literal-fs-filename -- CLI migration cleanup operates on known child directories under config.basePath. */
 
+import type {
+  ClientGenerationOptions,
+  SchemaTypeOptions,
+} from "@counterfact/generator";
 import { Command, InvalidArgumentError } from "commander";
 import createDebug from "debug";
 import open from "open";
@@ -13,6 +17,12 @@ import { updateRouteTypes } from "../migrate/update-route-types.js";
 import { pathResolve } from "../util/forward-slash-path.js";
 import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
+import { resolveClientOptions, resolveTypeOptions } from "./client-options.js";
+import {
+  generateHttpClientOnly,
+  HTTP_CLIENT_ONLY_CONFLICTING_OPTIONS,
+  validateHttpClientOnlyOptions,
+} from "./generate-http-client-only.js";
 import {
   generateStandalone,
   STANDALONE_CONFLICTING_OPTIONS,
@@ -109,6 +119,7 @@ type StartupTelemetryOptions = {
   buildCache?: boolean;
   generate?: boolean;
   generateClient?: boolean;
+  generateHttpClient?: boolean;
   generateRoutes?: boolean;
   generateTypes?: boolean;
   open?: boolean;
@@ -141,9 +152,13 @@ export function buildStartupTelemetryProperties(
     apiFileLocationHashes,
     buildCache: Boolean(options.buildCache),
     generateClient: Boolean(options.generateClient),
+    generateHttpClient: Boolean(options.generateHttpClient),
     generateRoutes:
       Boolean(options.generate) || Boolean(options.generateRoutes),
-    generateTypes: Boolean(options.generate) || Boolean(options.generateTypes),
+    generateTypes:
+      Boolean(options.generate) ||
+      Boolean(options.generateTypes) ||
+      Boolean(options.generateHttpClient),
     mode:
       specs !== undefined
         ? "multi-spec"
@@ -194,27 +209,38 @@ function buildProgram(
       adminApi: boolean;
       adminApiToken?: string;
       alwaysFakeOptionals?: boolean;
+      apiClassName?: string;
       buildCache?: boolean;
       config?: string;
+      enumStyle?: string;
       generate?: boolean;
-      generateRoutes?: boolean;
       generateClient?: boolean;
+      generateHttpClient?: boolean;
+      generateHttpClientOnly?: boolean;
+      generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
+      ignoreNullable?: boolean;
+      moduleClassSuffix?: string;
       moduleNameFirstTag?: boolean;
       moduleNameIndex?: number;
       open?: boolean;
       overlay?: string[];
       port: number;
+      preferInterfaces?: boolean;
       prefix: string;
       prune?: boolean;
       proxyUrl?: string;
       repl?: boolean;
       serve?: boolean;
       spec?: SpecOption;
+      typePrefix?: string;
+      typeSuffix?: string;
       updateCheck: boolean;
       validateRequest: boolean;
+      unwrapResponseData?: boolean;
       validateResponse: boolean;
+      validationJsdoc?: boolean;
       watch?: boolean;
       watchRoutes?: boolean;
       watchTypes?: boolean;
@@ -243,9 +269,15 @@ function buildProgram(
       true;
     const clientOnly =
       (options.generateClient ?? fileConfig["generateClient"]) === true;
+    const httpClientOnly =
+      (options.generateHttpClientOnly ??
+        fileConfig["generateHttpClientOnly"]) === true;
 
     const updateCheckPromise =
-      options.updateCheck === false || schemasOnly || clientOnly
+      options.updateCheck === false ||
+      schemasOnly ||
+      clientOnly ||
+      httpClientOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -297,28 +329,53 @@ function buildProgram(
     const destinationPath = pathResolve(destination);
     const basePath = pathResolve(destinationPath);
 
-    if (schemasOnly || clientOnly) {
-      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
-      const startupOutput = createStartupOutput(
-        shouldUseColor({
-          isTTY: process.stdout.isTTY,
-          noColor: process.env["NO_COLOR"],
-        }),
+    let typeOptions: SchemaTypeOptions;
+
+    try {
+      typeOptions = resolveTypeOptions(options);
+    } catch (error) {
+      process.stderr.write(
+        `\n❌ ${error instanceof Error ? error.message : String(error)}\n\n`,
       );
+      process.exit(1);
+    }
+
+    const startupOutput = createStartupOutput(
+      shouldUseColor({
+        isTTY: process.stdout.isTTY,
+        noColor: process.env["NO_COLOR"],
+      }),
+    );
+
+    /**
+     * Splits the enabled options in `candidates` into flags typed on the
+     * command line, which contradict a one-shot run, and config-file defaults
+     * for the normal workflow, which simply do not apply to it.
+     */
+    function partitionOneShotConflicts(candidates: readonly string[]): {
+      conflictingOptions: string[];
+      ignoredConfigOptions: string[];
+    } {
       const conflictingOptions: string[] = [];
       const ignoredConfigOptions: string[] = [];
 
-      for (const option of STANDALONE_CONFLICTING_OPTIONS) {
-        // eslint-disable-next-line security/detect-object-injection -- option names come from the local allowlist above.
+      for (const option of candidates) {
+        // eslint-disable-next-line security/detect-object-injection -- option names come from a local allowlist.
         if (!(options as Record<string, unknown>)[option]) continue;
 
-        // Flags typed on the command line are contradictory; config-file
-        // defaults for the normal workflow are simply not applicable here.
         (program.getOptionValueSource(option) === "cli"
           ? conflictingOptions
           : ignoredConfigOptions
         ).push(option);
       }
+
+      return { conflictingOptions, ignoredConfigOptions };
+    }
+
+    if (schemasOnly || clientOnly) {
+      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
+      const { conflictingOptions, ignoredConfigOptions } =
+        partitionOneShotConflicts(STANDALONE_CONFLICTING_OPTIONS);
 
       try {
         if (schemasOnly && clientOnly) {
@@ -350,6 +407,7 @@ function buildProgram(
           moduleNameIndex: options.moduleNameIndex,
           source,
           specs,
+          typeOptions,
         });
 
         process.stdout.write(
@@ -362,6 +420,43 @@ function buildProgram(
                     `Generated ${count} schema file${count === 1 ? "" : "s"}`,
                   )
           }\n`,
+        );
+      } catch (error) {
+        process.stderr.write(
+          `\n${startupOutput.error(`❌ ${error instanceof Error ? error.message : String(error)}`)}\n\n`,
+        );
+        process.exit(1);
+      }
+
+      return;
+    }
+
+    if (httpClientOnly) {
+      const { conflictingOptions, ignoredConfigOptions } =
+        partitionOneShotConflicts(HTTP_CLIENT_ONLY_CONFLICTING_OPTIONS);
+
+      try {
+        validateHttpClientOnlyOptions({ conflictingOptions, source, specs });
+
+        if (ignoredConfigOptions.length > 0) {
+          process.stderr.write(
+            `ℹ️  Ignoring config file options that do not apply to --generate-http-client-only: ${ignoredConfigOptions.join(", ")}\n`,
+          );
+        }
+
+        const written = await generateHttpClientOnly({
+          basePath,
+          clientOptions: resolveClientOptions(options),
+          overlays: options.overlay ?? [],
+          source,
+          specs,
+          typeOptions,
+        });
+
+        process.stdout.write(
+          `${startupOutput.success(
+            `Generated a standalone HTTP client (${written.length} files)`,
+          )}\n`,
         );
       } catch (error) {
         process.stderr.write(
@@ -401,6 +496,19 @@ function buildProgram(
         )
       : undefined;
 
+    let clientOptions: ClientGenerationOptions | false = false;
+
+    if (options.generateHttpClient) {
+      try {
+        clientOptions = resolveClientOptions(options);
+      } catch (error) {
+        process.stderr.write(
+          `\n❌ ${error instanceof Error ? error.message : String(error)}\n\n`,
+        );
+        process.exit(1);
+      }
+    }
+
     const openBrowser = options.open;
     const origin = `http://localhost:${options.port}`;
     const url = `${origin}${options.prefix}`;
@@ -427,11 +535,16 @@ function buildProgram(
         types:
           Boolean(options.generate) ||
           Boolean(options.generateTypes) ||
+          Boolean(options.generateHttpClient) ||
           Boolean(options.watch) ||
           Boolean(options.watchTypes) ||
           Boolean(options.buildCache),
 
         prune: Boolean(options.prune),
+
+        httpClient: clientOptions,
+
+        typeOptions,
       },
 
       openApiPath: source,
@@ -460,12 +573,6 @@ function buildProgram(
 
     debug("loading counterfact (%o)", configForLogging);
 
-    const startupOutput = createStartupOutput(
-      shouldUseColor({
-        isTTY: process.stdout.isTTY,
-        noColor: process.env["NO_COLOR"],
-      }),
-    );
     const startupReporter = createStartupReporter(
       startupOutput,
       process.stdout,
@@ -726,8 +833,49 @@ function buildProgram(
         return Number(value);
       },
     )
+    .option(
+      "--generate-http-client-only",
+      "write only a standalone HTTP client to [destination]/http-client, with its own types in [destination]/types (no routes, shared types, scenarios, or server)",
+    )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")
+    .option(
+      "--generate-http-client",
+      "generate an HTTP client with one class per module in http-client/ (also generates types)",
+    )
+    .option(
+      "--unwrap-response-data",
+      "client methods resolve with the response body instead of the response",
+    )
+    .option(
+      "--api-class-name <name>",
+      "name of the class that combines every client module (default Api)",
+    )
+    .option(
+      "--module-class-suffix <suffix>",
+      "appended to every client module class name (e.g. Client for UsersClient)",
+    )
+    .option(
+      "--type-prefix <prefix>",
+      "prepended to every client data contract type name",
+    )
+    .option(
+      "--type-suffix <suffix>",
+      "appended to every client data contract type name (e.g. Dto for UserDto)",
+    )
+    .option(
+      "--enum-style <style>",
+      "declare enums that name their members (x-enumNames) as a union (default), enum, or const",
+    )
+    .option("--ignore-nullable", "omit | null from nullable schema types")
+    .option(
+      "--prefer-interfaces",
+      "declare named object schemas as interfaces instead of type aliases",
+    )
+    .option(
+      "--validation-jsdoc",
+      "document schema constraints such as minLength and pattern in JSDoc",
+    )
     .option("-w, --watch", "generate + watch all code for changes")
     .option("--watch-types", "generate + watch types for changes")
     .option("--watch-routes", "generate + watch routes for changes")

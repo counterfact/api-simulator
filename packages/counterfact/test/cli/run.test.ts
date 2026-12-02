@@ -239,4 +239,22 @@ describe("buildStartupTelemetryProperties", () => {
     expect(properties["generateClient"]).toBe(true);
     expect(properties["generateTypes"]).toBe(false);
   });
+
+  it("tracks HTTP client generation and its generated types", () => {
+    const properties = buildStartupTelemetryProperties(
+      {
+        generateHttpClient: true,
+        port: 3100,
+        updateCheck: true,
+        validateRequest: true,
+        validateResponse: true,
+      },
+      "api.yaml",
+      "1.2.3",
+      LOCATION_HASH_KEY,
+    );
+
+    expect(properties["generateHttpClient"]).toBe(true);
+    expect(properties["generateTypes"]).toBe(true);
+  });
 });

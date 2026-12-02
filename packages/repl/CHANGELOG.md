@@ -1,5 +1,13 @@
 # @counterfact/repl
 
+## 0.1.15
+
+### Patch Changes
+
+- Updated dependencies [bf83959]
+  - @counterfact/client@0.4.0
+  - @counterfact/runtime@1.0.1
+
 ## 0.1.14
 
 ### Patch Changes
