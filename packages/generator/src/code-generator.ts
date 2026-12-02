@@ -303,12 +303,12 @@ export class CodeGenerator extends EventTarget {
   }
 
   /**
-   * Writes only a standalone API client into `destination/client`, and
-   * nothing else.
+   * Writes only a standalone API client into `destination`, and nothing
+   * else: `http-client.ts`, one class per module in `clients/`, and the
+   * schema types in `types/`, written as {@link generateSchemas} writes them.
    *
    * Unlike {@link generate}, this creates no `.cache`, routes, scenarios or
-   * shared types: the client declares its own request, response and schema
-   * types (see {@link ClientGenerationOptions.standalone}).
+   * shared types (see {@link ClientGenerationOptions.standalone}).
    *
    * @returns The written file paths, relative to `destination`.
    */

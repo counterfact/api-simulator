@@ -791,7 +791,7 @@ function buildProgram(
     )
     .option(
       "--generate-http-client-only",
-      "write only a standalone HTTP client to [destination]/http-client, with its own types in [destination]/types (no routes, shared types, scenarios, or server)",
+      "write only a standalone HTTP client: [destination]/http-client.ts, one class per module in [destination]/clients, and the schema types in [destination]/types, as --generate-schemas-only writes them (no routes, shared types, scenarios, or server)",
     )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")
