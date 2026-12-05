@@ -5,9 +5,11 @@ import { expect, it } from "@jest/globals";
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
-import { generateFetchClient } from "../src/fluent-fetch-plugin.js";
-import { generateSchemas } from "../src/generate-schemas.js";
-import { Specification } from "../src/specification.js";
+import { generateSchemas } from "@counterfact/generator";
+import { Specification } from "@counterfact/generator/typescript";
+
+import { generateFetchClient } from "../src/generate-fetch-client.js";
+import { generateFluentClient } from "../src/index.js";
 
 const string = { type: "string" };
 const integer = { type: "integer" };
@@ -18,6 +20,33 @@ const parameter = (
   schema = string,
   required = true,
 ) => ({ name, in: placement, required, schema });
+
+function clientDiagnostics(consumer: string): string[] {
+  const program = ts.createProgram([consumer], {
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    types: [],
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    paths: {
+      "@counterfact/client/fetch": [
+        fileURLToPath(new URL("../../client/src/fetch.ts", import.meta.url)),
+      ],
+      "@counterfact/types/client-route": [
+        fileURLToPath(
+          new URL("../../types/src/client-route.ts", import.meta.url),
+        ),
+      ],
+    },
+  });
+  return ts
+    .getPreEmitDiagnostics(program)
+    .map((diagnostic) =>
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+    );
+}
 
 it("generates and type-checks a reusable route prefix against inherited and operation inputs", async () => {
   await usingTemporaryFiles(async ($) => {
@@ -299,32 +328,129 @@ it("generates and type-checks a reusable route prefix against inherited and oper
     `,
     );
 
-    const program = ts.createProgram([$.path("consumer.ts")], {
-      strict: true,
-      noEmit: true,
-      skipLibCheck: true,
-      types: [],
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      paths: {
-        "@counterfact/client/fetch": [
-          fileURLToPath(new URL("../../client/src/fetch.ts", import.meta.url)),
-        ],
-        "@counterfact/types/client-route": [
-          fileURLToPath(
-            new URL("../../types/src/client-route.ts", import.meta.url),
-          ),
-        ],
-      },
+    expect(clientDiagnostics($.path("consumer.ts"))).toEqual([]);
+  });
+});
+
+it("shares canonical module spelling and exports with standalone schema generation", async () => {
+  await usingTemporaryFiles(async ($) => {
+    const schemaRef = (name: string) => ({
+      $ref: `#/components/schemas/${name}`,
     });
+    const responses = { 204: { description: "Accepted" } };
+    const post = (content: object) => ({
+      post: { requestBody: { required: true, content }, responses },
+    });
+    await $.add(
+      "api.json",
+      JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Canonical models", version: "1" },
+        paths: {
+          "/lower": post(json(schemaRef("record"))),
+          "/alias": post(json(schemaRef("RecordAlias"))),
+          "/fragment": post(
+            json({ $ref: "#/components/parameters/Limit/schema" }),
+          ),
+          "/upload": post({
+            "multipart/form-data": {
+              schema: schemaRef("Upload"),
+              encoding: { payload: { contentType: "application/json" } },
+            },
+          }),
+        },
+        components: {
+          parameters: { Limit: parameter("limit", "query", integer) },
+          schemas: {
+            Metadata: {
+              type: "object",
+              required: ["encoded"],
+              properties: { encoded: { type: "string", format: "binary" } },
+            },
+            record: string,
+            Record: integer,
+            RecordAlias: schemaRef("record"),
+            Unused: {
+              type: "object",
+              properties: { active: { type: "boolean" } },
+            },
+            Upload: {
+              type: "object",
+              required: ["file", "payload", "raw"],
+              properties: {
+                file: { type: "string", format: "binary" },
+                payload: schemaRef("Metadata"),
+                raw: {},
+              },
+            },
+          },
+        },
+      }),
+    );
+    const source = $.path("api.json");
+    const typeOptions = { preferInterfaces: true };
+    const standalone = await generateSchemas({
+      source,
+      destination: $.path("standalone"),
+      typeOptions,
+    });
+    expect([...standalone].sort()).toEqual([
+      "Metadata.ts",
+      "Record.ts",
+      "RecordAlias.ts",
+      "Unused.ts",
+      "Upload.ts",
+    ]);
+    const files = await generateFluentClient({
+      spec: source,
+      destination: $.path("client"),
+      typeOptions,
+    });
+
+    const schemaDirectory = "types/components/schemas/";
     expect(
-      ts
-        .getPreEmitDiagnostics(program)
-        .map((diagnostic) =>
-          ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
-        ),
-    ).toEqual([]);
+      files.filter((path) => path.startsWith(schemaDirectory)).sort(),
+    ).toEqual(standalone.map((path) => schemaDirectory + path).sort());
+    for (const path of standalone) {
+      expect(await $.read(`client/${schemaDirectory}${path}`)).toBe(
+        await $.read(`standalone/${path}`),
+      );
+    }
+    const client = await $.read("client/index.ts");
+    expect(client).toContain("./types/components/schemas/Record.js");
+    expect(client).not.toContain("adapterBody");
+
+    await $.add(
+      "consumer.ts",
+      `
+      import { createClient } from "./client/index.js";
+      const route = createClient({ baseUrl: "https://example.test" });
+      const lower = route("/lower").method("post");
+      await lower.body("lower-case model").send();
+      // @ts-expect-error the upper-case model is a different declaration
+      lower.body(1);
+      const alias = route("/alias").method("post");
+      await alias.body("alias model").send();
+      // @ts-expect-error alias targets the string declaration
+      alias.body(1);
+      const fragment = route("/fragment").method("post");
+      await fragment.body(1).send();
+      // @ts-expect-error the operation-only reference targets an integer
+      fragment.body("1");
+      const upload = route("/upload").method("post");
+      const file = new Blob();
+      const raw = new Uint8Array();
+      const payload = { encoded: "encoded bytes" };
+      await upload.body({ file, raw, payload }).send();
+      await upload.body({ file: raw, raw, payload }).send();
+      await upload.body(new FormData()).send();
+      // @ts-expect-error the JSON part retains its canonical binary-string type
+      upload.body({ file, raw, payload: { encoded: new Blob() } });
+      // @ts-expect-error file parts accept binary input
+      upload.body({ file: "plain string", raw, payload });
+      `,
+    );
+    expect(clientDiagnostics($.path("consumer.ts"))).toEqual([]);
   });
 });
 

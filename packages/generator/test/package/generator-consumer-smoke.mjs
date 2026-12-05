@@ -16,7 +16,6 @@ import { spawn } from "node:child_process";
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(testDirectory, "../..");
 const openApiPackageRoot = path.resolve(packageRoot, "../openapi");
-const typesPackageRoot = path.resolve(packageRoot, "../types");
 
 function executable(name) {
   return name === "node" ? process.execPath : name;
@@ -105,11 +104,6 @@ try {
     tarballDirectory,
     cacheDirectory,
   );
-  const typesTarball = await pack(
-    typesPackageRoot,
-    tarballDirectory,
-    cacheDirectory,
-  );
 
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test intentionally reads/writes fixtures beneath its generated temporary consumer/cache directories.
   await writeFile(
@@ -127,7 +121,6 @@ try {
       "--cache",
       cacheDirectory,
       openApiTarball,
-      typesTarball,
       generatorTarball,
     ],
     consumerDirectory,

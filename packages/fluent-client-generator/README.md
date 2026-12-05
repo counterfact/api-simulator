@@ -14,6 +14,9 @@ Declare `@counterfact/client` as a runtime dependency of the project that import
 the generated code. This also works with package managers that enforce direct
 dependencies without hoisting.
 
+The output includes every named schema. Use the same schema presentation options
+as standalone schema generation to get identical canonical declarations.
+
 ```ts
 import { createClient } from "./client/index.js";
 

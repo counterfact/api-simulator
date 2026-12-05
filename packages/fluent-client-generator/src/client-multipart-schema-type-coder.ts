@@ -1,10 +1,12 @@
 import type ts from "typescript";
 
-import { typeReference, unionType } from "./ast.js";
-import { SchemaTypeCoder } from "./schema-type-coder.js";
-
-import type { Requirement } from "./requirement.js";
-import type { Script } from "./script.js";
+import {
+  SchemaTypeCoder,
+  typeReference,
+  unionType,
+  type Requirement,
+  type Script,
+} from "@counterfact/generator/typescript";
 
 /** Model file inputs directly without changing the JSON representation of a shared schema. */
 export class ClientMultipartSchemaTypeCoder extends SchemaTypeCoder {
@@ -12,7 +14,6 @@ export class ClientMultipartSchemaTypeCoder extends SchemaTypeCoder {
     requirement: Requirement,
     version = "",
     private readonly position: "root" | "part" | "nested" = "root",
-    private readonly legacyStrings = false,
     private readonly encoding?: Requirement,
   ) {
     super(requirement, version);
@@ -45,13 +46,12 @@ export class ClientMultipartSchemaTypeCoder extends SchemaTypeCoder {
       requirement,
       this.version,
       position,
-      this.legacyStrings,
       position === "root" ? this.encoding : undefined,
     );
   }
 
   public override get id(): string {
-    return `${super.id}:${this.position}:${this.legacyStrings}:${this.encoding?.url ?? ""}`;
+    return `${super.id}:${this.position}:${this.encoding?.url ?? ""}`;
   }
 
   public override async delegate(): Promise<ClientMultipartSchemaTypeCoder> {
@@ -60,7 +60,6 @@ export class ClientMultipartSchemaTypeCoder extends SchemaTypeCoder {
           this.requirement.reference(),
           this.version,
           this.position,
-          this.legacyStrings,
           this.encoding,
         )
       : this;
@@ -114,9 +113,6 @@ export class ClientMultipartSchemaTypeCoder extends SchemaTypeCoder {
     return unionType([
       typeReference("Blob"),
       typeReference("Uint8Array"),
-      ...(this.legacyStrings && (binaryString || types.includes("file"))
-        ? [this.writeType(script, "string")]
-        : []),
       ...alternatives.map((type) => this.writeType(script, type)),
     ]);
   }

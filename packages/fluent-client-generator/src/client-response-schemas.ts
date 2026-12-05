@@ -1,7 +1,10 @@
-import { isSwagger2 } from "./swagger2-client.js";
+import type {
+  Requirement,
+  RequirementData,
+  Specification,
+} from "@counterfact/generator/typescript";
 
-import type { Requirement, RequirementData } from "./requirement.js";
-import type { Specification } from "./specification.js";
+import { isSwagger2 } from "./swagger2-client.js";
 
 const schemaMaps = new Set([
   "$defs",

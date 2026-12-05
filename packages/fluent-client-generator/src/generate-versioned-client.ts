@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import ts from "typescript";
 
 import {
@@ -5,14 +7,13 @@ import {
   literalType,
   objectExpression,
   parameter,
+  ScriptRegistry,
   typeLiteral,
   typeProperty,
   typeReference,
-} from "./ast.js";
-import { pathJoin, pathRelative } from "./forward-slash-path.js";
-import { ScriptRegistry } from "./script-registry.js";
-import { writeGeneratedFiles } from "./write-generated-files.js";
-import type { Script } from "./script.js";
+  writeGeneratedFiles,
+  type Script,
+} from "@counterfact/generator/typescript";
 
 const runtime = "@counterfact/client/fetch";
 
@@ -98,7 +99,7 @@ export async function generateVersionedClient(
     );
     const overrides: ts.TypeElement[] = [];
     const mounts = versions.map(({ version, prefix }) => {
-      const module = `./${pathJoin(version, "index.js")}`;
+      const module = `./${posix.join(version, "index.js")}`;
       const createClient = ts.factory.createIdentifier(
         script.importExternalType("createClient", module),
       );
@@ -146,27 +147,16 @@ export async function generateVersionedClient(
 export async function generateConsolidatedClient(
   destination: string,
   sources: readonly ClientSource[],
-  clientDirectory: "client" | "" = "client",
 ): Promise<string[]> {
-  const root = pathJoin(destination, clientDirectory);
-  if (
-    sources.length === 0 ||
-    sources.some(
-      ({ group }) => pathJoin(destination, group, clientDirectory) === root,
-    )
-  ) {
+  if (sources.length === 0 || sources.some(({ group }) => group === "")) {
     // The unnamed API already has an entry point here.
     return [];
   }
 
-  return writeClientEntry(root, (script, options, optionsType) => ({
+  return writeClientEntry(destination, (script, options, optionsType) => ({
     optionsType,
     mounts: sources.map(({ group, version, prefix }) => {
-      const file = pathRelative(
-        root,
-        pathJoin(destination, group, clientDirectory, version, "index.js"),
-      );
-      const module = file.startsWith("../") ? file : `./${file}`;
+      const module = `./${posix.join(group, version, "index.js")}`;
       return mountedRoute(script, module, prefix, options);
     }),
   }));

@@ -5,6 +5,10 @@ import {
   literalType,
   neverType,
   objectExpression,
+  pathOperations,
+  registerCanonicalSchemas,
+  SchemaTypeCoder,
+  ScriptRegistry,
   stringType,
   typeAlias,
   typeLiteral,
@@ -13,18 +17,18 @@ import {
   unionType,
   unknownType,
   valueExpression,
-} from "./ast.js";
+  writeGeneratedFiles,
+  type Requirement,
+  type Script,
+  type Specification,
+} from "@counterfact/generator/typescript";
 import {
   clientSecurityRequirements,
   clientSecuritySchemes,
 } from "./client-security.js";
 import { ClientMultipartSchemaTypeCoder } from "./client-multipart-schema-type-coder.js";
 import { ClientResponseSchemas } from "./client-response-schemas.js";
-import { pathOperations } from "./path-operations.js";
-import { ScriptRegistry } from "./script-registry.js";
-import { writeGeneratedFiles } from "./write-generated-files.js";
 import { standaloneClientValidators } from "./standalone-client-validators.js";
-import { SchemaTypeCoder } from "./schema-type-coder.js";
 import {
   isSwagger2,
   swaggerBody,
@@ -33,9 +37,6 @@ import {
   swaggerResponse,
   swaggerServer,
 } from "./swagger2-client.js";
-import type { Requirement } from "./requirement.js";
-import type { Script } from "./script.js";
-import type { Specification } from "./specification.js";
 
 const locations = new Map([
   ["path", "path"],
@@ -325,7 +326,6 @@ function describe(
         multipartSchema,
         "",
         "root",
-        false,
         multipartEncoding,
       ).write(script)
     : undefined;
@@ -388,24 +388,6 @@ function describe(
         "body",
         structuredBody ? unionType([structuredBody, bodyType]) : bodyType,
       ),
-      ...(selected &&
-      ["multipart/form-data", formMediaType].includes(selected.type)
-        ? [
-            typeProperty(
-              "adapterBody",
-              formType ??
-                (multipartSchema
-                  ? new ClientMultipartSchemaTypeCoder(
-                      multipartSchema,
-                      "",
-                      "root",
-                      true,
-                      multipartEncoding,
-                    ).write(script)
-                  : schemaType(selected.schema, script)),
-            ),
-          ]
-        : []),
       typeProperty("responses", typeLiteral(responseTypes)),
     ]),
     metadata: {
@@ -446,6 +428,15 @@ export async function generateFetchClient(
     : undefined;
   const scripts = new ScriptRegistry("types/");
   const script = scripts.get("index.ts");
+  // Allocate canonical module paths and export names before rendering operations.
+  registerCanonicalSchemas(
+    specification,
+    "",
+    scripts,
+    swagger ? "definitions" : "components/schemas",
+  );
+  await scripts.finished();
+
   for (const name of ["Operations", "createClient", "routeDefinition"]) {
     script.reservedNames.add(name);
   }

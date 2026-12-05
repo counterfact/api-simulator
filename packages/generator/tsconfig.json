@@ -8,5 +8,5 @@
     "tsBuildInfoFile": "../../node_modules/.cache/counterfact/generator.tsbuildinfo"
   },
   "include": ["src"],
-  "references": [{ "path": "../openapi" }, { "path": "../types" }]
+  "references": [{ "path": "../openapi" }]
 }

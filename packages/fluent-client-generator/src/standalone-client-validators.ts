@@ -13,7 +13,7 @@ import {
   stringType,
   typeReference,
   unknownType,
-} from "./ast.js";
+} from "@counterfact/generator/typescript";
 import type { ClientResponseSchemas } from "./client-response-schemas.js";
 
 const helpers = new Map([

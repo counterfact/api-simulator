@@ -1,5 +1,7 @@
-import type { Requirement } from "./requirement.js";
-import type { Specification } from "./specification.js";
+import type {
+  Requirement,
+  Specification,
+} from "@counterfact/generator/typescript";
 
 const multipart = "multipart/form-data";
 const urlEncoded = "application/x-www-form-urlencoded";

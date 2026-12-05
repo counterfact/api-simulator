@@ -17,10 +17,11 @@ published, build the monorepo and run `node
 packages/fluent-client-generator/bin/fluent-client-generator.js openapi.yaml
 ./client` from the checkout.
 
-The output contains `index.ts`, `response-validators.ts`, and the schema files
-referenced by the client. Use the [schema presentation options](./generated-code.md#customize-schema-declarations)
-to control enum, interface, and nullable declarations. Put custom client code
-outside the generated output.
+The output contains `index.ts`, `response-validators.ts`, and declarations for
+every named schema, including schemas no operation uses. With matching
+[schema presentation options](./generated-code.md#customize-schema-declarations),
+canonical schema files use the same names and contents as standalone schema
+generation. Put custom client code outside the generated output.
 
 Install the Fetch runtime package in the project that consumes the generated code.
 
@@ -105,6 +106,10 @@ Move the old flags or top-level YAML keys for `moduleNameIndex`,
 level of `sdk.yaml` alongside the schema presentation options. For projects that used `typePrefix` or
 `typeSuffix`, apply any local alias at the import site, such as
 `import type { User as UserDto } from "./generated/types/User.js"`.
+
+For code that used the generated `adapterBody` field, regenerate the client
+and use the fluent route builder's `body()` contract. It accepts `FormData` or
+the typed fields for a multipart operation, including binary and JSON parts.
 
 Replace imports through a generated `data-contracts.ts` barrel with direct
 schema imports. After updating your imports, remove obsolete generated files

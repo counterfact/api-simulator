@@ -5,8 +5,9 @@ import { expect, it } from "@jest/globals";
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
-import { generateFetchClient } from "../src/fluent-fetch-plugin.js";
-import { Specification } from "../src/specification.js";
+import { Specification } from "@counterfact/generator/typescript";
+
+import { generateFetchClient } from "../src/generate-fetch-client.js";
 
 const string = { type: "string" };
 const integer = { type: "integer" };

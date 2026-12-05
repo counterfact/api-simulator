@@ -152,7 +152,6 @@ async function verifyStaCli(project, installedWorkspaces) {
     "@counterfact/generator",
     "@counterfact/openapi",
     "@counterfact/sta-client-generator",
-    "@counterfact/types",
   ]);
   const source = path.join(project, "openapi.json");
   const destination = path.join(project, "sdk");

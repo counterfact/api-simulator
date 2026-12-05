@@ -9,6 +9,7 @@ export {
   literalType,
   neverType,
   numberType,
+  objectExpression,
   parameter,
   printNode,
   printStatements,
@@ -26,6 +27,7 @@ export {
 } from "./ast.js";
 export {
   prepareCanonicalSchemas,
+  registerCanonicalSchemas,
   type CanonicalSchemas,
 } from "./canonical-schemas.js";
 export { adoptSpellings } from "./adopt-spellings.js";

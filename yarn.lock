@@ -1068,6 +1068,8 @@ __metadata:
     "@counterfact/client": "npm:0.4.0"
     "@counterfact/generator": "npm:2.2.0"
     "@counterfact/openapi": "npm:0.1.7"
+    "@counterfact/types": "npm:0.5.0"
+    ajv: "npm:8.20.0"
     chokidar: "npm:6.0.0"
     commander: "npm:15.0.0"
     js-yaml: "npm:5.5.0"
@@ -1083,8 +1085,6 @@ __metadata:
   resolution: "@counterfact/generator@workspace:packages/generator"
   dependencies:
     "@counterfact/openapi": "npm:0.1.7"
-    "@counterfact/types": "npm:0.5.0"
-    ajv: "npm:8.20.0"
     debug: "npm:4.4.3"
     prettier: "npm:3.9.10"
     typescript: "npm:6.0.3"

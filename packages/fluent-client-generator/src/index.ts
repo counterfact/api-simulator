@@ -2,16 +2,17 @@ import { once } from "node:events";
 import { lstat } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import {
-  generateConsolidatedClient,
-  generateFetchClient,
-  generateVersionedClient,
-  type ClientVersion,
-  type SchemaTypeOptions,
-} from "@counterfact/generator";
+import type { SchemaTypeOptions } from "@counterfact/generator";
 import { Specification } from "@counterfact/generator/typescript";
 import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
 import { watch } from "chokidar";
+
+import { generateFetchClient } from "./generate-fetch-client.js";
+import {
+  generateConsolidatedClient,
+  generateVersionedClient,
+  type ClientVersion,
+} from "./generate-versioned-client.js";
 
 export interface FluentClientSpec {
   source: string;
@@ -273,7 +274,7 @@ async function generate(
     );
   }
   if (consolidate) {
-    files.push(...(await generateConsolidatedClient(destination, entries, "")));
+    files.push(...(await generateConsolidatedClient(destination, entries)));
   }
   return files;
 }

@@ -1,9 +1,10 @@
+import type {
+  Requirement,
+  Specification,
+} from "@counterfact/generator/typescript";
 import type { ClientSecurityScheme } from "@counterfact/types/client-route";
 
 import { isSwagger2 } from "./swagger2-client.js";
-
-import type { Requirement } from "./requirement.js";
-import type { Specification } from "./specification.js";
 
 export function clientSecuritySchemes(specification: Specification) {
   return (
