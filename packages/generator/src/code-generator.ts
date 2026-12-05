@@ -2,13 +2,13 @@ import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
 import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
 
-import { centralTypes } from "./central-types.js";
 import {
   mockServerPlugin,
   type MockServerOptions,
 } from "./mock-server-plugin.js";
 import { Repository } from "./repository.js";
 import { Specification } from "./specification.js";
+import { standaloneSchemaPlugin } from "./standalone-schema-plugin.js";
 import { waitForEvent } from "./wait-for-event.js";
 import { CHOKIDAR_OPTIONS } from "./watch-options.js";
 
@@ -114,15 +114,7 @@ export class CodeGenerator extends EventTarget {
       this.overlays,
     );
 
-    if (specification.getRequirement("#/swagger") !== undefined) {
-      throw new Error(
-        "Schema-only generation does not support Swagger 2.0 documents because their schemas live under #/definitions. Convert the document to OpenAPI 3.x first.",
-      );
-    }
-
-    centralTypes(repository).addComponents(specification, this.version, [
-      "schemas",
-    ]);
+    standaloneSchemaPlugin.register(specification, repository, this.version);
 
     return repository.writeSchemas(this.destination, this.version);
   }

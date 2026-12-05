@@ -61,6 +61,10 @@ to regenerate owned types and append new handlers to authored routes.
 `path-operations.ts` resolves Path Item references and enumerates operations
 while retaining the logical endpoint and path parameters.
 
+The internal standalone schema plugin uses the same named schema coders as the
+mock plugin's central type map. It writes the canonical modules directly to the
+requested output directory, with a subdirectory for each API version.
+
 ### AST assembly
 
 Type coders compose `TypeNode`s, and runtime coders compose `Expression`s through

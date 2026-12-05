@@ -22,7 +22,6 @@ import { adoptSpellings } from "./adopt-spellings.js";
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import {
   toForwardSlashPath,
-  pathJoin,
   pathRelative,
   pathDirname,
 } from "./forward-slash-path.js";
@@ -42,52 +41,17 @@ import {
   migrateLegacyRoutes,
   ROUTE_MIGRATION_RECORD,
 } from "./migrate-route-layout.js";
-import { escapePathForWindows } from "./windows-escape.js";
+import {
+  assertSafeRepositoryPath,
+  resolveDestinationPath,
+} from "./output-path.js";
+import { standaloneSchemaPlugin } from "./standalone-schema-plugin.js";
 
 const debug = createDebug("counterfact:server:repository");
 
 const __dirname = toForwardSlashPath(dirname(fileURLToPath(import.meta.url)));
 
 debug("dirname is %s", __dirname);
-
-function assertSafeRepositoryPath(path: string): void {
-  const segments = path.split("/");
-
-  if (
-    path === "" ||
-    path.includes("\0") ||
-    path.includes("\\") ||
-    nodePath.posix.isAbsolute(path) ||
-    nodePath.win32.isAbsolute(path) ||
-    segments.some(
-      (segment) => segment === "" || segment === "." || segment === "..",
-    )
-  ) {
-    throw new Error(
-      `Repository path ${JSON.stringify(path)} must be a safe, relative, forward-slash path.`,
-    );
-  }
-}
-
-function resolveDestinationPath(destination: string, path: string): string {
-  const destinationRoot = nodePath.resolve(destination);
-  const candidatePath = nodePath.resolve(destinationRoot, path);
-  const relativePath = nodePath.relative(destinationRoot, candidatePath);
-
-  if (
-    relativePath === ".." ||
-    relativePath.startsWith(`..${nodePath.sep}`) ||
-    nodePath.isAbsolute(relativePath)
-  ) {
-    throw new Error(
-      `Repository path ${JSON.stringify(path)} escapes destination ${JSON.stringify(destinationRoot)}.`,
-    );
-  }
-
-  assertSafeRepositoryPath(path);
-
-  return escapePathForWindows(candidatePath);
-}
 
 interface WriteFilesOptions {
   routes?: boolean;
@@ -436,51 +400,7 @@ export class Repository {
     destination: string,
     version = "",
   ): Promise<string[]> {
-    await this.finished();
-
-    const schemaPrefix = `${pathJoin("types", version, "components", "schemas")}/`;
-    const outputPrefix = version === "" ? "" : `${version}/`;
-    const schemaScripts = Array.from(this.scripts).filter(([path]) =>
-      path.startsWith(schemaPrefix),
-    );
-
-    for (const [path, script] of schemaScripts) {
-      const unsupportedImport =
-        [...script.externalImport.values()].map((entry) =>
-          typeof entry.modulePath === "string" ? entry.modulePath : "context",
-        )[0] ??
-        [...script.imports.values()]
-          .map((entry) => entry.script.path)
-          .find((importedPath) => !importedPath.startsWith(schemaPrefix));
-
-      if (unsupportedImport !== undefined) {
-        throw new Error(
-          `Cannot generate schema ${JSON.stringify(path.slice(schemaPrefix.length).replace(/\.ts$/u, ""))} on its own: it depends on ${JSON.stringify(unsupportedImport)}, which is not a schema.`,
-        );
-      }
-    }
-
-    const outputs = schemaScripts.map(([path, script]) => ({
-      outputPath:
-        outputPrefix + this.outputPath(path).slice(schemaPrefix.length),
-      script,
-    }));
-
-    await adoptSpellings(
-      destination,
-      outputs.map(({ outputPath }) => outputPath),
-    );
-
-    await Promise.all(
-      outputs.map(async ({ outputPath, script }) => {
-        const fullPath = resolveDestinationPath(destination, outputPath);
-
-        await ensureDirectoryExists(fullPath);
-        await fs.writeFile(fullPath, await script.contents());
-      }),
-    );
-
-    return outputs.map(({ outputPath }) => outputPath);
+    return standaloneSchemaPlugin.write(this, destination, version);
   }
 
   /**

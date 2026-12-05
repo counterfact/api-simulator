@@ -9,6 +9,7 @@ import {
   unionType,
   unknownType,
 } from "./ast.js";
+import { componentReferences, namedSchemaCoders } from "./component-coders.js";
 import { pathJoin } from "./forward-slash-path.js";
 import { routesType } from "./route-type-tree.js";
 import { helperTypeExports } from "./scenario-file-generator.js";
@@ -16,9 +17,9 @@ import { READ_ONLY_COMMENTS } from "./read-only-comments.js";
 import { SchemaTypeCoder } from "./schema-type-coder.js";
 import { ResponseTypeCoder } from "./response-type-coder.js";
 import { TypeCoder } from "./type-coder.js";
-import { Requirement } from "./requirement.js";
 import type { OperationTypeCoder } from "./operation-type-coder.js";
 import type { Repository } from "./repository.js";
+import type { Requirement } from "./requirement.js";
 import type { Script } from "./script.js";
 import type { Specification } from "./specification.js";
 
@@ -170,44 +171,26 @@ class CentralTypes {
     );
   }
 
-  public addComponents(
-    specification: Specification,
-    version: string,
-    categories: readonly (typeof CATEGORIES)[number][] = CATEGORIES,
-  ): void {
-    for (const category of categories) {
-      specification
-        .getRequirement(`#/components/${category}`)
-        ?.forEach((component, name) => {
-          const components =
-            this.components.get(category) ??
-            new Map<string, Map<string, ts.TypeNode>>();
-          this.components.set(category, components);
-          const versions =
-            components.get(name) ?? new Map<string, ts.TypeNode>();
-          components.set(name, versions);
-          // Import by reference so the existing coder chooses the canonical module
-          // and resolves component aliases without duplicating their definitions.
-          const reference = new Requirement(
-            {
-              $ref: `#/components/${category}/${name.replaceAll("~", "~0").replaceAll("/", "~1")}`,
-            },
-            component.url,
-            specification,
-          );
-          const Coder =
-            category === "schemas"
-              ? SchemaTypeCoder
-              : category === "responses"
-                ? ResponseTypeCoder
-                : ComponentTypeCoder;
-          versions.set(
-            version,
-            typeReference(
-              this.script.importType(new Coder(reference, version)),
-            ),
-          );
-        });
+  public addComponents(specification: Specification, version: string): void {
+    for (const category of CATEGORIES) {
+      const Coder =
+        category === "responses" ? ResponseTypeCoder : ComponentTypeCoder;
+      const declarations =
+        category === "schemas"
+          ? namedSchemaCoders(specification, version)
+          : componentReferences(specification, category).map(
+              ([name, reference]) =>
+                [name, new Coder(reference, version)] as const,
+            );
+      for (const [name, coder] of declarations) {
+        const components =
+          this.components.get(category) ??
+          new Map<string, Map<string, ts.TypeNode>>();
+        this.components.set(category, components);
+        const versions = components.get(name) ?? new Map<string, ts.TypeNode>();
+        components.set(name, versions);
+        versions.set(version, typeReference(this.script.importType(coder)));
+      }
     }
   }
 }
