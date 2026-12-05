@@ -9,6 +9,7 @@ Counterfact can serve several versions of the same API simultaneously from a sin
 - [YAML config syntax](#yaml-config-syntax)
 - [URL layout](#url-layout)
 - [Generated code layout](#generated-code-layout)
+- [Calling a versioned API](#calling-a-versioned-api)
 - [Writing versioned route handlers](#writing-versioned-route-handlers)
 - [REPL usage](#repl-usage)
 - [TypeScript narrowing with `Versioned`](#typescript-narrowing-with-versioned)
@@ -112,6 +113,34 @@ Key points:
 - **`types/versions.ts`** exports `Versions`, `VersionsGTE`, and `Versioned`. It is generated once per group and re-generated whenever the set of versions changes.
 
 > **Never edit files under `types/`** — they are regenerated automatically when the spec changes.
+
+---
+
+## Calling a versioned API
+
+Import the root generated Fetch client and configure the base URL once. Include
+the configured prefix in the route path. Each path and method determines the
+request inputs and response type. If versions declare the same full path and
+method, the first matching contract in config order takes precedence.
+
+```ts
+import { createClient } from "./api/client/index.js";
+
+const route = createClient({ baseUrl: "http://localhost:3100" });
+const v1 = await route("/api/v1/items").method("get").send();
+const v2 = await route("/api/v2/items").method("get").send();
+```
+
+Import from `./api/catalog/client/index.js` to include only the catalog group,
+or from `./api/catalog/client/v2/index.js` for a single version. The group
+factory accepts a `versions` option for per-version credentials and base URLs.
+When you supply a base URL for a mounted version, keep the configured prefix in
+the path passed to `route()`. When you import the leaf for a single version,
+put the prefix in its base URL and call the path as declared in that spec.
+
+For standalone `--generate-client` output, import the root entry point from
+`<destination>/index.ts`. See the [generated Fetch client guide](./generated-client.md)
+for the group and version entry points in standalone output.
 
 ---
 

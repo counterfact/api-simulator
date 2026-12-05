@@ -46,7 +46,7 @@ Run `npx counterfact@latest --help` for the full list.
 | `--prefer-interfaces`  | `false` | Declare named object schemas as interfaces   |
 | `--validation-jsdoc`   | `false` | Document schema constraints in JSDoc         |
 
-These options apply when generating simulator types, standalone schemas, or regenerating during a watch run.
+These options apply to simulator types, standalone Fetch clients and schemas, and plugins that request canonical schema types. Watch runs use the same settings as initial generation.
 See [Customize schema declarations](../features/generated-code.md#customize-schema-declarations) for YAML settings and examples.
 
 ## Generate a typed Fetch client
@@ -76,7 +76,7 @@ plugins:
 counterfact --config counterfact.yaml --generate-plugins
 ```
 
-Use an installed ESM package name or a relative ESM module path. Counterfact resolves either from the config file’s directory. The module exports a default generation function and defines its own `options`. A single plugin can use the selected destination. When configuring multiple plugins, give each entry a distinct relative `output` subdirectory. Each API group and version adds a directory under its plugin’s output root. See the [standalone class client guide](../features/generated-client.md#generate-a-standalone-class-client).
+Use an installed ESM package name or a relative ESM module path. Counterfact resolves either from the config file’s directory. The module exports a default generation function and defines its own `options`. A single plugin can use the selected destination. When configuring multiple plugins, give each entry a distinct relative `output` subdirectory. Each API group and version adds a directory under its plugin’s output root. See the [standalone class client guide](../features/generated-client.md#generate-a-standalone-class-client) and [migration from published client generators](../features/generated-client.md#migrate-from-the-published-client-generators).
 
 ## Generate only the schema types
 

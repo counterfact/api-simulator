@@ -1,5 +1,38 @@
 # @counterfact/types
 
+## 0.5.0
+
+### Minor Changes
+
+- 6accacc: Add `--generate-http-client`, which writes a strongly typed HTTP client to `http-client/` next to the generated types, separate from the Fetch client in `client/`. It has one class per module (grouped by path segment, or by first tag with `--module-name-first-tag`), a `data-contracts.ts` with a type for every schema, and an `index.ts` that combines the modules into an `Api` class. Request arguments and response data come from the generated `Routes` types.
+
+  All transport configuration lives in an HTTP provider. The default `HttpClient` uses `fetch` and supports `baseUrl`, `baseApiParams`, `securityWorker`, and `customFetch`. Any object implementing `HttpProvider` can replace it. New options: `--module-name-index`, `--module-name-first-tag`, `--module-class-suffix`, `--type-prefix`, `--type-suffix`, `--api-class-name`, and `--unwrap-response-data`, also available as `counterfact.yaml` keys.
+
+  `@counterfact/generator` exports `generateHttpClient()` and accepts an `httpClient` option in `CodeGenerator`. `@counterfact/types` exports the `Operation*` helper types the client uses.
+
+## 0.4.0
+
+### Minor Changes
+
+- 0bc24a0: Generate Fetch clients for Swagger 2.0 in normal and client-only generation.
+  The fluent client and named SDK use Swagger response schemas for validation
+  and support legacy array encodings, form fields, file bodies, and Basic
+  authentication.
+- 6ea99b0: OpenAPI 3.x type generation now includes a Fetch client under `client/`. Use
+  `--generate-client` to generate only the client. Reuse route prefixes with
+  `segment()` and send requests once all required inputs are present. Validated
+  responses narrow by matched status. Responses outside the contract reject with
+  an error. Response validators are compiled during generation.
+
+  Generated clients apply OpenAPI security requirements and support per-request
+  authentication, credentials, redirect handling, and cancellation.
+
+  Completed fluent requests can call `stream()` to read declared byte responses
+  as they arrive.
+
+  Use `createSdk()` for named operations grouped by path segment or OpenAPI tag.
+  The named SDK shares request handling and validated response types with the fluent client.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -137,13 +137,17 @@ configuration likewise stops coming from the runtime.
 
 #### `@counterfact/client`
 
-The raw HTTP client and OpenAPI-aware immutable request builder currently used
-by the REPL and scenarios. It accepts a narrow route-catalog interface instead
-of importing the runtime dispatcher. This package becomes the natural home for
-future generated-client work, but generating an SDK is outside this migration.
+The raw HTTP client and OpenAPI-aware immutable request builder used by the
+REPL and scenarios consume a narrow route-catalog interface. The browser-compatible
+Fetch entry point supplies the runtime for generated fluent clients using
+operation contracts from `@counterfact/types/client-route`.
 
-The browser-compatible Fetch entry point uses operation contracts from
-`@counterfact/types/client-route`.
+#### `@counterfact/swagger-typescript-api-adapter`
+
+A generation-time plugin that consumes the generator's experimental contract
+and canonical schema artifacts. It owns the standalone class layout and emits
+a transport module that runs against web platform APIs. The CLI loads the
+adapter through the same configuration mechanism as other external plugins.
 
 #### `@counterfact/repl`
 
@@ -165,15 +169,16 @@ reason to create a generic `core` package.
 
 ### Allowed dependency direction
 
-| Package                  | Counterfact packages it may depend on     |
-| ------------------------ | ----------------------------------------- |
-| `@counterfact/types`     | none                                      |
-| `@counterfact/openapi`   | `types`                                   |
-| `@counterfact/generator` | `types`, `openapi`                        |
-| `@counterfact/runtime`   | `types`, `openapi`                        |
-| `@counterfact/client`    | `openapi`, `types`                        |
-| `@counterfact/repl`      | `client`, narrow contracts from `runtime` |
-| `counterfact`            | all focused packages                      |
+| Package                                      | Counterfact packages it may depend on     |
+| -------------------------------------------- | ----------------------------------------- |
+| `@counterfact/types`                         | none                                      |
+| `@counterfact/openapi`                       | `types`                                   |
+| `@counterfact/generator`                     | `types`, `openapi`                        |
+| `@counterfact/runtime`                       | `types`, `openapi`                        |
+| `@counterfact/client`                        | `openapi`, `types`                        |
+| `@counterfact/repl`                          | `client`, narrow contracts from `runtime` |
+| `@counterfact/swagger-typescript-api-adapter` | `generator`                               |
+| `counterfact`                                | built-in focused packages                 |
 
 The important rules are that leaf packages do not import orchestration
 concerns, runtime does not depend on generator, and no package depends on the

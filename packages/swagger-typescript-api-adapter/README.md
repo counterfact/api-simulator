@@ -27,7 +27,9 @@ counterfact --config counterfact.yaml --generate-plugins
 
 This configuration replaces `--generate-http-client-only` for class client
 generation. To generate both a simulator and a class client, run the simulator
-generation action and then the plugin action with separate destinations.
+generation action and then the plugin action with separate destinations. The
+[migration guide](https://github.com/counterfact/api-simulator/blob/experiment/generator-plugins/packages/counterfact/docs/features/generated-client.md#migrate-from-the-published-client-generators)
+covers the published runtime adapter, named SDK, and older output layouts.
 
 ## Generate programmatically
 

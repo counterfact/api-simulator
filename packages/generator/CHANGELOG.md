@@ -1,5 +1,72 @@
 # @counterfact/generator
 
+## 2.2.0
+
+### Minor Changes
+
+- 37a45dd: `--generate-http-client-only` now writes straight into the destination: `http-client.ts`, one class per module in `clients/` (with the `Api` class in `clients/index.ts`), and the schema types in `types/`. `types/` is written exactly as `--generate-schemas-only` writes it, so each type keeps its name from the OpenAPI document, and a package that publishes those types gets the same files either way. The `http-client/` directory and `data-contracts.ts` are no longer written; delete `http-client/` left by 4.1.0. Because the types keep their schema names, `--type-prefix` and `--type-suffix` are rejected with a standalone client. `--generate-http-client` is unchanged.
+
+## 2.1.0
+
+### Minor Changes
+
+- 6accacc: Add `--generate-http-client`, which writes a strongly typed HTTP client to `http-client/` next to the generated types, separate from the Fetch client in `client/`. It has one class per module (grouped by path segment, or by first tag with `--module-name-first-tag`), a `data-contracts.ts` with a type for every schema, and an `index.ts` that combines the modules into an `Api` class. Request arguments and response data come from the generated `Routes` types.
+
+  All transport configuration lives in an HTTP provider. The default `HttpClient` uses `fetch` and supports `baseUrl`, `baseApiParams`, `securityWorker`, and `customFetch`. Any object implementing `HttpProvider` can replace it. New options: `--module-name-index`, `--module-name-first-tag`, `--module-class-suffix`, `--type-prefix`, `--type-suffix`, `--api-class-name`, and `--unwrap-response-data`, also available as `counterfact.yaml` keys.
+
+  `@counterfact/generator` exports `generateHttpClient()` and accepts an `httpClient` option in `CodeGenerator`. `@counterfact/types` exports the `Operation*` helper types the client uses.
+
+- 6accacc: Add options that change how schema types are declared in `types/` and the generated client's data contracts: `--enum-style <union|enum|const>` declares enums that name their members with `x-enumNames` or `x-enum-varnames` as TypeScript enums or const objects, `--ignore-nullable` omits `| null`, `--prefer-interfaces` declares named object schemas as interfaces, and `--validation-jsdoc` documents constraints such as `minLength` and `pattern` in JSDoc. They are also available as `counterfact.yaml` keys and as the `typeOptions` option of `CodeGenerator`. The defaults keep the current output.
+- 6accacc: Add `--generate-http-client-only` (`generateHttpClientOnly` in `counterfact.yaml`), which writes a standalone HTTP client to `http-client/` and its types to `types/`, and nothing else: no routes, scenarios, shared types, `counterfact-types/` or `.cache`. The client declares its own request and response types, and every schema gets its own file under `types/`, beside the client, re-exported by `http-client/data-contracts.ts`. The client naming options and schema type options apply. Programmatically, use `CodeGenerator#generateHttpClientOnly()` or the `standalone` client option.
+- bf83959: Add a separate adapter package for swagger-typescript-api Fetch consumers.
+  Apply `wrapSta(createSdk)` to a generated Counterfact SDK factory to obtain an
+  STA-style `Api` constructor. The adapter accepts either a config object or a
+  shared `HttpClient` and supports `unwrapResponseData` as an adapter option.
+
+### Patch Changes
+
+- Updated dependencies [6accacc]
+  - @counterfact/types@0.5.0
+
+## 2.0.0
+
+### Major Changes
+
+- 7cf6324: Coalesce case-variant generated paths using the spelling that sorts first, independent of declaration order, while preserving CamelCase and exact OpenAPI URLs. Only routes that share a file use case-keyed method exports and route metadata; other routes keep the ordinary layout, and generated types share the canonical module. Generation migrates supported authored handlers and middleware with a backup and rejects ambiguous migrations.
+
+### Minor Changes
+
+- 0bc24a0: Generate Fetch clients for Swagger 2.0 in normal and client-only generation.
+  The fluent client and named SDK use Swagger response schemas for validation
+  and support legacy array encodings, form fields, file bodies, and Basic
+  authentication.
+- 6ea99b0: OpenAPI 3.x type generation now includes a Fetch client under `client/`. Use
+  `--generate-client` to generate only the client. Reuse route prefixes with
+  `segment()` and send requests once all required inputs are present. Validated
+  responses narrow by matched status. Responses outside the contract reject with
+  an error. Response validators are compiled during generation.
+
+  Generated clients apply OpenAPI security requirements and support per-request
+  authentication, credentials, redirect handling, and cancellation.
+
+  Completed fluent requests can call `stream()` to read declared byte responses
+  as they arrive.
+
+  Use `createSdk()` for named operations grouped by path segment or OpenAPI tag.
+  The named SDK shares request handling and validated response types with the fluent client.
+
+- de2bd09: Accept typed OpenAPI 3.x multipart objects in the fluent client and named SDK.
+  File fields accept File, Blob, or Uint8Array.
+- 31b46b0: Generate one Fetch client entry point per versioned API group. Fluent clients select the request and response types from the configured URL prefix in the route path, such as `route("/v2/greeting")`. Named SDKs select the contract with `version()`.
+
+  Import the root fluent client to call every configured API from one route function. Import a specific group or version to include only its contracts in your application.
+
+### Patch Changes
+
+- Updated dependencies [0bc24a0]
+- Updated dependencies [6ea99b0]
+  - @counterfact/types@0.4.0
+
 ## 1.3.0
 
 ### Minor Changes
