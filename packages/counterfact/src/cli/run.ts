@@ -171,6 +171,7 @@ function buildProgram(
   version: string,
   tagline: string,
   noArguments: boolean,
+  onServerReady?: (port: number) => Promise<void>,
 ): Command {
   const program = new Command();
 
@@ -543,7 +544,7 @@ function buildProgram(
       writeStartupLine(startupOutput.success("Legacy project layout updated"));
     }
 
-    const { start, startRepl } = await (async () => {
+    const { start, startRepl, status } = await (async () => {
       try {
         return await startupReporter.step(
           hasOpenApi
@@ -620,6 +621,7 @@ function buildProgram(
       for (const swaggerUrl of swaggerUrls) {
         writeStartupLine(startupOutput.success("Swagger UI", swaggerUrl));
       }
+      await onServerReady?.(status().address?.port ?? options.port);
     }
 
     const watchSummary = createWatchSummary(config, hasOpenApi);
@@ -790,8 +792,12 @@ function buildProgram(
  * invoke the action handler.
  *
  * @param argv - Raw argument vector, typically `process.argv`.
+ * @param onServerReady - Optional callback for development tools that share the mock server.
  */
-export async function runCli(argv: string[]): Promise<void> {
+export async function runCli(
+  argv: string[],
+  onServerReady?: (port: number) => Promise<void>,
+): Promise<void> {
   // Read version from package.json.
   // src/cli/ and dist/cli/ are both two levels below the project root,
   // so "../../package.json" resolves correctly in both environments.
@@ -821,6 +827,11 @@ export async function runCli(argv: string[]): Promise<void> {
 
   debug("running counterfact CLI v%s", version);
 
-  const program = buildProgram(version, tagline, argv.length === 2);
+  const program = buildProgram(
+    version,
+    tagline,
+    argv.length === 2,
+    onServerReady,
+  );
   await program.parseAsync(argv);
 }
