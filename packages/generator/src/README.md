@@ -33,7 +33,7 @@ Both writers serialize helper updates without rewriting each other's exports.
 
 | File                             | Description                                                                                                                                                                                                                                                                      |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code-generator.ts`              | Top-level `CodeGenerator` class; orchestrates the full generate pipeline (reads the OpenAPI spec, iterates over paths/operations, drives the `Repository` to write output files; `generateSchemas()` writes only the component schema types) and file watching via `EventTarget` |
+| `code-generator.ts`              | The `CodeGenerator` class loads the spec, coordinates generation, and optionally watches inputs with `EventTarget`.                                                                                                                                                              |
 | `specification.ts`               | `Specification` class: loads and parses an OpenAPI document and provides cached `Requirement` lookup via JSON Pointer                                                                                                                                                            |
 | `requirement.ts`                 | `Requirement` class: wraps a single OpenAPI schema object with its URL and resolves `$ref` pointers                                                                                                                                                                              |
 | `repository.ts`                  | `Repository` class: manages all output `Script` instances, deduplicates them, and coordinates async export resolution, and coalesces case-variant generated type scripts before export resolution                                                                                                         |
@@ -54,6 +54,12 @@ Both writers serialize helper updates without rewriting each other's exports.
 | `read-only-comments.ts`          | Standard warning comments inserted into generated type files to discourage manual edits                                                                                                                                                                                          |
 
 ## Architecture
+
+`CodeGenerator` loads and watches OpenAPI inputs. The internal mock server
+plugin prepares `.cache` and registers types and routes. It uses `Repository`
+to regenerate owned types and append new handlers to authored routes.
+`path-operations.ts` resolves Path Item references and enumerates operations
+while retaining the logical endpoint and path parameters.
 
 ### AST assembly
 
@@ -161,9 +167,9 @@ Our goal is to produce `routes/hello-world.ts`, exporting a `GET` handler typed
 as `Routes["/hello-world"]["GET"]`, and a reusable model available as
 `Schemas["Message"]`.
 
-1. `CodeGenerator` registers every declared component with the central index,
-   including unused schemas. It traverses path operations and exports each
-   `OperationCoder` to its route script.
+1. The mock server plugin registers every declared component with the central
+   index, including unused schemas. It traverses path operations and exports
+   each `OperationCoder` to its route script.
 2. `OperationCoder.typeDeclaration()` registers its `OperationTypeCoder` with
    the central index and imports `Routes` into the route. The index imports the
    handler contract from its existing operation module. Versioned operations
