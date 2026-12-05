@@ -2,6 +2,7 @@ import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
 import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
 
+import { generateFetchClient } from "./fluent-fetch-plugin.js";
 import {
   mockServerPlugin,
   type MockServerOptions,
@@ -129,6 +130,19 @@ export class CodeGenerator extends EventTarget {
     return repository
       ? repository.writeSchemas(this.destination, this.version)
       : standaloneSchemaPlugin.write(scripts, this.destination, this.version);
+  }
+
+  /**
+   * Writes an independent fluent Fetch client to the destination.
+   * Versioned clients are written under their version subdirectory.
+   * @returns The written file paths, relative to the destination.
+   */
+  public async generateClient(): Promise<string[]> {
+    return generateFetchClient(
+      await this.loadSpecification(),
+      this.destination,
+      this.version,
+    );
   }
 
   /**

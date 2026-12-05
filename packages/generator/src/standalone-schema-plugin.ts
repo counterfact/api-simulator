@@ -1,11 +1,7 @@
-import fs from "node:fs/promises";
-
-import { adoptSpellings } from "./adopt-spellings.js";
 import { namedSchemaCoders } from "./component-coders.js";
-import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import { pathJoin } from "./forward-slash-path.js";
-import { resolveDestinationPath } from "./output-path.js";
 import { ScriptRegistry } from "./script-registry.js";
+import { writeGeneratedFiles } from "./write-generated-files.js";
 import type { Specification } from "./specification.js";
 
 /** Generates standalone copies of the canonical schema modules. */
@@ -56,27 +52,13 @@ export const standaloneSchemaPlugin = {
       }
     }
 
-    const outputs = schemaScripts.map(([path, script]) => ({
-      outputPath:
-        outputPrefix + repository.outputPath(path).slice(schemaPrefix.length),
-      script,
-    }));
-
-    await adoptSpellings(
+    return writeGeneratedFiles(
       destination,
-      outputs.map(({ outputPath }) => outputPath),
+      schemaScripts.map(([path, script]) => ({
+        outputPath:
+          outputPrefix + repository.outputPath(path).slice(schemaPrefix.length),
+        contents: () => script.contents(),
+      })),
     );
-
-    await Promise.all(
-      outputs.map(async ({ outputPath, script }) => {
-        const fullPath = resolveDestinationPath(destination, outputPath);
-
-        await ensureDirectoryExists(fullPath);
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- The destination path has already been checked.
-        await fs.writeFile(fullPath, await script.contents());
-      }),
-    );
-
-    return outputs.map(({ outputPath }) => outputPath);
   },
 };
