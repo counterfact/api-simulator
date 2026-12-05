@@ -20,6 +20,7 @@ npx counterfact@latest [spec] [output] [options]
 | `--no-validate-request`     | —                  | Disable OpenAPI request validation                                    |
 | `--no-validate-response`    | —                  | Disable OpenAPI response validation                                   |
 | `--generate-types`          | `false`            | Generate types only                                                   |
+| `--generate-client`         | `false`            | Generate a [standalone Fetch client](#generate-a-typed-fetch-client)   |
 | `--generate-routes`         | `false`            | Generate routes only                                                  |
 | `--generate-schemas-only`   | `false`            | Write only the schema types into `[output]` (see below)               |
 | `--watch-types`             | `false`            | Watch and regenerate types only                                       |
@@ -46,6 +47,14 @@ Run `npx counterfact@latest --help` for the full list.
 
 These options apply when generating simulator types, standalone schemas, or regenerating during a watch run.
 See [Customize schema declarations](../features/generated-code.md#customize-schema-declarations) for YAML settings and examples.
+
+## Generate a typed Fetch client
+
+```sh
+npx counterfact@latest openapi.yaml ./client --generate-client
+```
+
+This one-shot action requires an explicit output directory. It writes client files and exits. It accepts the same spec configuration and schema presentation options as simulator type generation. See [the generated Fetch client guide](../features/generated-client.md) for entry points, authentication, and version overrides.
 
 ## Generate only the schema types
 
