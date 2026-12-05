@@ -16,11 +16,11 @@
     "paths": {
       "@counterfact/client": ["./packages/client/src/index.ts"],
       "@counterfact/generator": ["./packages/generator/src/index.ts"],
-      "@counterfact/generator/experimental": [
-        "./packages/generator/src/experimental.ts"
+      "@counterfact/generator/typescript": [
+        "./packages/generator/src/typescript.ts"
       ],
-      "@counterfact/swagger-typescript-api-adapter": [
-        "./packages/swagger-typescript-api-adapter/src/index.ts"
+      "@counterfact/sta-client-generator": [
+        "./packages/sta-client-generator/src/index.ts"
       ],
       "@counterfact/openapi": ["./packages/openapi/src/index.ts"],
       "@counterfact/runtime": ["./packages/runtime/src/index.ts"],

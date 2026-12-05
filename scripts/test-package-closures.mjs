@@ -36,56 +36,56 @@ const examples = new Map([
   ["@counterfact/openapi", "examples/load-local-spec.mjs"],
   ["@counterfact/repl", "examples/complete-routes.mjs"],
   ["@counterfact/runtime", "examples/registries.mjs"],
-  ["@counterfact/swagger-typescript-api-adapter", "examples/verify-client.mjs"],
+  ["@counterfact/sta-client-generator", "examples/verify-client.mjs"],
   ["@counterfact/types", "examples/middleware.ts"],
 ]);
 
-async function verifyPluginCli(temporaryRoot) {
-  const consumers = path.join(temporaryRoot, "consumers");
-  const cli = path.join(
-    consumers,
-    "counterfact",
-    "node_modules",
-    "counterfact",
-    "bin",
-    "counterfact.js",
-  );
-  const project = path.join(
-    consumers,
-    "counterfact-swagger-typescript-api-adapter",
-  );
-  const source = path.join(project, "cli-plugin-spec.json");
-  const config = path.join(project, "counterfact.yaml");
-  const destination = path.join(project, "cli-plugin-output");
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Both fixtures live in the isolated adapter consumer.
+async function verifyStaCli(project, installedWorkspaces) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/generator",
+    "@counterfact/openapi",
+    "@counterfact/sta-client-generator",
+    "@counterfact/types",
+  ]);
+  const source = path.join(project, "openapi.json");
+  const destination = path.join(project, "sdk");
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The contract is written inside this isolated consumer.
   await writeFile(
     source,
     JSON.stringify({
       openapi: "3.1.0",
-      info: { title: "Packed plugin", version: "1" },
+      info: { title: "Packed SDK", version: "1" },
       paths: {},
       components: { schemas: { Pet: { type: "string" } } },
     }),
   );
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The explicit config locates a package installed away from the CLI and working directory.
-  await writeFile(
-    config,
-    JSON.stringify({
-      destination,
-      plugins: [{ module: "@counterfact/swagger-typescript-api-adapter" }],
-    }),
-  );
   await run(
-    executable("node"),
-    [cli, source, "--config", config, "--generate-plugins"],
-    temporaryRoot,
+    executable("npm"),
+    ["exec", "--offline", "--", "sta-client-generator", source, destination],
+    project,
   );
-  for (const file of ["http-client.ts", "clients/index.ts", "types/Pet.ts"]) {
+  const files = ["http-client.ts", "clients/index.ts", "types/Pet.ts"];
+  for (const file of files) {
     assert(
       await pathExists(path.join(destination, file)),
-      `Plugin CLI output is missing ${file}`,
+      `STA CLI output is missing ${file}`,
     );
   }
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--noEmit",
+      ...files.map((file) => path.join(destination, file)),
+    ],
+    project,
+  );
 }
 
 function executable(name) {
@@ -465,6 +465,9 @@ async function verifyConsumer({
     : undefined;
   await verifyDeclarations(consumerDirectory, manifest, examplePath);
   await runExample(consumerDirectory, examplePath);
+  if (name === "@counterfact/sta-client-generator") {
+    await verifyStaCli(consumerDirectory, installedWorkspaces);
+  }
   if (name === "counterfact") {
     await verifyPackedConsumer({
       consumerDirectory,
@@ -516,10 +519,10 @@ try {
       true,
     ),
   );
-  // The external plugin is not part of Counterfact's runtime closure.
+  // Build the separate STA application after the shared libraries.
   await run(
     "yarn",
-    ["workspace", "@counterfact/swagger-typescript-api-adapter", "build"],
+    ["workspace", "@counterfact/sta-client-generator", "build"],
     repositoryRoot,
   );
   for (const name of topologicalOrder) {
@@ -558,8 +561,6 @@ try {
       failures.map((result) => result.reason),
       "Package consumers failed",
     );
-
-  await verifyPluginCli(temporaryRoot);
 
   process.stdout.write(
     `All isolated package closures and packed-consumer checks passed (${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).\n`,

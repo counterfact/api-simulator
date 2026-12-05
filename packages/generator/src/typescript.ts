@@ -1,17 +1,5 @@
-/** Generation-time building blocks for external plugins. This API is experimental. */
+/** Building blocks for generating TypeScript from an OpenAPI document. */
 import { RESERVED_WORDS } from "./reserved-words.js";
-import type { Specification } from "./specification.js";
-
-export interface GenerationInput {
-  readonly specification: Specification;
-  readonly destination: string;
-  readonly version: string;
-}
-
-export type GenerationPlugin = (
-  inputs: readonly GenerationInput[],
-  options?: unknown,
-) => Promise<number>;
 
 export {
   formatStatements,

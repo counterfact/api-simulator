@@ -4,7 +4,7 @@ import {
   isReservedWord,
   type Requirement,
   type Specification,
-} from "@counterfact/generator/experimental";
+} from "@counterfact/generator/typescript";
 
 /** Options that control how generated client operations are grouped. */
 export interface ClientGroupingOptions {

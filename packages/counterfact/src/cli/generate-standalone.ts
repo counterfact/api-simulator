@@ -34,8 +34,7 @@ const outputDirectory = (...segments: string[]): string =>
     .replace(/\/+$/u, "")
     .replace(/^\.$/u, "");
 
-export type StandaloneFlag =
-  "--generate-schemas-only" | "--generate-client" | "--generate-plugins";
+export type StandaloneFlag = "--generate-schemas-only" | "--generate-client";
 
 export interface StandaloneValidationInput {
   flag?: StandaloneFlag;

@@ -3,9 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-// eslint-disable-next-line import/no-unresolved -- The isolated package consumer verifies the generator’s ESM subpath export.
-import { Specification } from "@counterfact/generator/experimental";
-import generate from "@counterfact/swagger-typescript-api-adapter";
+import { generateStaClient } from "@counterfact/sta-client-generator";
 import ts from "typescript";
 
 const scratch = await mkdtemp(
@@ -51,9 +49,8 @@ try {
       },
     }),
   );
-  const specification = await Specification.fromFile(specPath);
-  const count = await generate([{ destination, specification, version: "" }]);
-  assert.equal(count, 5);
+  const files = await generateStaClient({ destination, spec: specPath });
+  assert.equal(files.length, 5);
 
   const program = ts.createProgram(
     [path.join(destination, "clients/index.ts")],

@@ -2,10 +2,10 @@
 "counterfact": major
 "@counterfact/client": major
 "@counterfact/generator": major
-"@counterfact/swagger-typescript-api-adapter": major
+"@counterfact/sta-client-generator": minor
 "@counterfact/types": major
 ---
 
-Run configured generation plugins with `--generate-plugins`. The HTTP client adapter generates standalone classes and a transport module using the same canonical schema files as standalone schema generation. Move the old HTTP client flags and options to the plugin configuration.
+Generate a self-contained, class-based TypeScript SDK with `npx @counterfact/sta-client-generator openapi.yaml ./sdk`. Move the former HTTP client flags and options to the SDK generator. The SDK shares the canonical schema files with standalone schema generation and retains the 4.2 standalone layout.
 
 Regenerate named Fetch SDKs and use `createClient()` with fluent routes. Use the generated class client and transport in place of `wrapSta(createSdk)`. See the generated-client migration guide for previous CLI, generator, runtime, and type interfaces.

@@ -12,7 +12,7 @@ export default {
     "packages/openapi/src/**/*.{js,jsx,ts,tsx}",
     "packages/runtime/src/**/*.{js,jsx,ts,tsx}",
     "packages/repl/src/**/*.{js,jsx,ts,tsx}",
-    "packages/swagger-typescript-api-adapter/src/**/*.{js,jsx,ts,tsx}",
+    "packages/sta-client-generator/src/**/*.{js,jsx,ts,tsx}",
     "!**/node_modules/**",
     "!**/*.d.ts",
     // Native Node coverage enforces the module/application integration boundary.
@@ -44,8 +44,8 @@ export default {
   extensionsToTreatAsEsm: [".ts", ".mts"],
 
   moduleNameMapper: {
-    "^@counterfact/generator/experimental$":
-      "<rootDir>/packages/generator/src/experimental.ts",
+    "^@counterfact/generator/typescript$":
+      "<rootDir>/packages/generator/src/typescript.ts",
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },
 
@@ -56,7 +56,7 @@ export default {
     "<rootDir>/packages/openapi/test",
     "<rootDir>/packages/runtime/test",
     "<rootDir>/packages/repl/test",
-    "<rootDir>/packages/swagger-typescript-api-adapter/test",
+    "<rootDir>/packages/sta-client-generator/test",
   ],
 
   testEnvironment: "node",

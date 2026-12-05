@@ -14,7 +14,7 @@ Use dynamic ports, deterministic named examples, bounded polling with complete p
 
 Allowed observation and control surfaces are:
 
-- The shipped `counterfact` CLI's arguments, stdin, stdout, stderr, and exit status.
+- A shipped Counterfact application CLI's arguments, stdin, stdout, stderr, and exit status.
 - HTTP requests to a server started through that CLI.
 - Files generated or changed by that CLI.
 - Keystrokes and terminal output from a CLI process attached to a real pseudo-terminal.

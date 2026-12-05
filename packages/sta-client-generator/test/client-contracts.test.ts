@@ -7,7 +7,7 @@ import {
   printNode,
   Requirement,
   Specification,
-} from "@counterfact/generator/experimental";
+} from "@counterfact/generator/typescript";
 
 import { DataContracts } from "../src/client-contracts.js";
 

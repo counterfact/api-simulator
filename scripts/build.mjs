@@ -24,8 +24,8 @@ const stages = [
   { label: "Client", workspace: "@counterfact/client", commands: [["build"]] },
   { label: "REPL", workspace: "@counterfact/repl", commands: [["build"]] },
   {
-    label: "Standalone HTTP client plugin",
-    workspace: "@counterfact/swagger-typescript-api-adapter",
+    label: "STA client generator",
+    workspace: "@counterfact/sta-client-generator",
     commands: [["build"]],
   },
   {

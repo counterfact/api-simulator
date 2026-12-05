@@ -3,9 +3,13 @@ import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
 import { CodeGenerator, type SchemaTypeOptions } from "@counterfact/generator";
-import { Specification } from "@counterfact/generator/experimental";
+import { Specification } from "@counterfact/generator/typescript";
 
-import generatePlugin from "../src/index.js";
+import {
+  generateStaClient,
+  type GenerateStaClientOptions,
+  type StaClientOptions,
+} from "../src/index.js";
 import { generateClient } from "../src/client-generator.js";
 import { resolveOptions } from "../src/options.js";
 
@@ -134,13 +138,12 @@ async function generate(
   },
 ): Promise<string[]> {
   await $.add("spec.json", JSON.stringify(spec));
-  const specification = await Specification.fromFile($.path("spec.json"));
-  specification.typeOptions = options.typeOptions ?? {};
-  return generateClient(
-    specification,
-    $.path("api"),
-    resolveOptions(options.httpClient),
-  );
+  return generateStaClient({
+    ...(options.httpClient as StaClientOptions),
+    spec: $.path("spec.json"),
+    destination: $.path("api"),
+    typeOptions: options.typeOptions,
+  });
 }
 
 /** Strictly compiles `files` with the DOM library, as a browser app would. */
@@ -643,14 +646,19 @@ describe("standalone API client", () => {
   it("rejects versioned APIs", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("spec.json", JSON.stringify(SPEC));
-      const specification = await Specification.fromFile($.path("spec.json"));
+      const first = { source: $.path("spec.json"), group: "first" };
+      const second = {
+        source: $.path("spec.json"),
+        group: "preview",
+        version: "v1",
+      };
       await expect(
-        generatePlugin([
-          { specification, destination: $.path("first"), version: "" },
-          { specification, destination: $.path("api"), version: "v1" },
-        ]),
+        generateStaClient({
+          spec: [first, second],
+          destination: $.path("api"),
+        }),
       ).rejects.toThrow("does not support versioned APIs");
-      await expect($.read("first/http-client.ts")).rejects.toThrow();
+      await expect($.read("api/first/http-client.ts")).rejects.toThrow();
     });
   });
 
@@ -832,8 +840,13 @@ it("keeps the settled schema paths and symbols when rendering aliased operation 
   });
 });
 
+it("rejects an API input that is not an options object", async () => {
+  await expect(
+    generateStaClient([] as unknown as GenerateStaClientOptions),
+  ).rejects.toThrow("must be an object");
+});
+
 it.each([
-  ["not an object", [], "must be an object"],
   ["reserved API class", { apiClassName: "HttpClient" }, "reserved by"],
   [
     "invalid API class",
@@ -852,26 +865,34 @@ it.each([
   async (_description, options, message) => {
     await usingTemporaryFiles(async ($) => {
       await $.add("spec.json", JSON.stringify(SPEC));
-      const specification = await Specification.fromFile($.path("spec.json"));
-      await expect(
-        generatePlugin(
-          [{ specification, destination: $.path("api"), version: "" }],
-          options,
-        ),
-      ).rejects.toThrow(message);
+      const input = {
+        ...options,
+        spec: $.path("spec.json"),
+        destination: $.path("api"),
+      } as StaClientOptions & { spec: string; destination: string };
+      await expect(generateStaClient(input)).rejects.toThrow(message);
       await expect($.read("api/http-client.ts")).rejects.toThrow();
     });
   },
 );
 
-it("rejects duplicate destinations before writing any files", async () => {
+it.each([
+  [["store", "Store"], "must be distinct"],
+  [["store", "Store/v2"], "cannot be nested"],
+  [["store", ""], "non-empty group"],
+  [["store", "../escape"], "portable relative directory"],
+  [["store", "C:/escape"], "portable relative directory"],
+  [["store", "nul"], "portable relative directory"],
+])("preflights groups %j before writing", async (groups, message) => {
   await usingTemporaryFiles(async ($) => {
     await $.add("spec.json", JSON.stringify(SPEC));
-    const specification = await Specification.fromFile($.path("spec.json"));
-    const input = { specification, destination: $.path("api"), version: "" };
-    await expect(generatePlugin([input, input])).rejects.toThrow(
-      "distinct destination",
-    );
-    await expect($.read("api/http-client.ts")).rejects.toThrow();
+    const spec = groups.map((group) => ({
+      source: $.path("spec.json"),
+      group,
+    }));
+    await expect(
+      generateStaClient({ spec, destination: $.path("api") }),
+    ).rejects.toThrow(message);
+    await expect($.read("api/store/http-client.ts")).rejects.toThrow();
   });
 });

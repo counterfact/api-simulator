@@ -4,6 +4,14 @@ import {
   type ClientGroupingOptions,
 } from "./client-operations.js";
 
+export interface StaClientOptions {
+  apiClassName?: string;
+  moduleClassSuffix?: string;
+  moduleNameFirstTag?: boolean;
+  moduleNameIndex?: number;
+  unwrapResponseData?: boolean;
+}
+
 export interface ClientGenerationOptions extends ClientGroupingOptions {
   apiClassName: string;
   unwrapResponseData?: boolean;
@@ -46,7 +54,7 @@ export function resolveOptions(raw: unknown): ClientGenerationOptions {
   const moduleNameIndex = options["moduleNameIndex"] ?? 0;
   if (
     typeof moduleNameIndex !== "number" ||
-    !Number.isInteger(moduleNameIndex) ||
+    !Number.isSafeInteger(moduleNameIndex) ||
     moduleNameIndex < 0
   ) {
     throw new Error(

@@ -14,7 +14,6 @@ import { updateRouteTypes } from "../migrate/update-route-types.js";
 import { pathResolve } from "../util/forward-slash-path.js";
 import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
-import { generatePlugins } from "./generate-plugins.js";
 import {
   generateStandalone,
   STANDALONE_CONFLICTING_OPTIONS,
@@ -42,6 +41,35 @@ const debug = createDebug("counterfact:cli:run");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_PORT = 3100;
+
+const RETIRED_GENERATION_FLAGS = [
+  "--generate-plugins",
+  "--generate-http-client",
+  "--generate-http-client-only",
+  "--module-name-first-tag",
+  "--module-name-index",
+  "--unwrap-response-data",
+  "--api-class-name",
+  "--module-class-suffix",
+  "--type-prefix",
+  "--type-suffix",
+];
+
+const RETIRED_GENERATION_CONFIG_KEYS = new Set([
+  ...RETIRED_GENERATION_FLAGS.map((flag) =>
+    flag
+      .slice(2)
+      .replaceAll(/-(?<letter>[a-z])/gu, (_, letter: string) =>
+        letter.toUpperCase(),
+      ),
+  ),
+  "plugins",
+  "httpClient",
+]);
+
+function retiredGenerationMessage(option: string): string {
+  return `${option} is no longer supported by counterfact. Generate class-based SDKs separately with npx @counterfact/sta-client-generator openapi.yaml ./sdk. See counterfact.dev/features/generated-client/ for migration details.`;
+}
 
 type SpecOptionEntry = {
   source: string;
@@ -173,7 +201,21 @@ function buildProgram(
   noArguments: boolean,
   onServerReady?: (port: number) => Promise<void>,
 ): Command {
-  const program = new Command();
+  const program = new Command().configureOutput({
+    outputError(message, write) {
+      const unknownFlag = /^error: unknown option '(?<flag>[^'=]+)/u.exec(
+        message,
+      )?.groups?.["flag"];
+      if (
+        unknownFlag !== undefined &&
+        RETIRED_GENERATION_FLAGS.includes(unknownFlag)
+      ) {
+        write(`${retiredGenerationMessage(unknownFlag)}\n`);
+      } else {
+        write(message);
+      }
+    },
+  });
 
   async function main(source: string, destination: string): Promise<void> {
     debug("executing the main function");
@@ -187,7 +229,6 @@ function buildProgram(
       enumStyle?: unknown;
       generate?: boolean;
       generateClient?: boolean;
-      generatePlugins?: boolean;
       generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
@@ -219,6 +260,11 @@ function buildProgram(
       options.config !== undefined,
     );
     debug("config keys: %o", Object.keys(fileConfig));
+    const retiredKey = Object.keys(fileConfig).find((key) =>
+      RETIRED_GENERATION_CONFIG_KEYS.has(key),
+    );
+    if (retiredKey !== undefined)
+      program.error(retiredGenerationMessage(retiredKey));
     // Even an empty config file signals an existing project. Only a truly
     // argument-free, unconfigured invocation enters the first-run flow.
     if (noArguments && !fs.existsSync(configFilePath)) {
@@ -234,12 +280,9 @@ function buildProgram(
       fileConfig["generateSchemasOnly"] === true;
     const clientOnly =
       options.generateClient === true || fileConfig["generateClient"] === true;
-    const pluginsOnly =
-      options.generatePlugins === true ||
-      fileConfig["generatePlugins"] === true;
 
     const updateCheckPromise =
-      options.updateCheck === false || schemasOnly || clientOnly || pluginsOnly
+      options.updateCheck === false || schemasOnly || clientOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -250,7 +293,6 @@ function buildProgram(
     // Apply config file values for any option that was not explicitly set on
     // the command line (i.e. its source is "default" or it was never defined).
     for (const [key, value] of Object.entries(fileConfig)) {
-      if (key === "plugins") continue;
       if (!knownOptionKeys.has(key)) {
         debug("ignoring unknown config key %s", key);
         continue;
@@ -302,12 +344,8 @@ function buildProgram(
       process.exit(1);
     }
 
-    if (schemasOnly || clientOnly || pluginsOnly) {
-      const flag = pluginsOnly
-        ? "--generate-plugins"
-        : clientOnly
-          ? "--generate-client"
-          : "--generate-schemas-only";
+    if (schemasOnly || clientOnly) {
+      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
       const startupOutput = createStartupOutput(
         shouldUseColor({
           isTTY: process.stdout.isTTY,
@@ -330,11 +368,6 @@ function buildProgram(
       }
 
       try {
-        if (pluginsOnly && (schemasOnly || clientOnly)) {
-          throw new Error(
-            "--generate-plugins cannot be combined with --generate-client or --generate-schemas-only.",
-          );
-        }
         if (schemasOnly && clientOnly) {
           throw new Error(
             "--generate-client cannot be combined with --generate-schemas-only.",
@@ -356,41 +389,24 @@ function buildProgram(
           );
         }
 
-        const input = {
+        const count = await generateStandalone({
           basePath,
           overlays: options.overlay ?? [],
           source,
           specs,
           typeOptions,
-        };
-        const count = pluginsOnly
-          ? await generatePlugins({
-              ...input,
-              configPath: configFilePath,
-              plugins: fileConfig["plugins"],
-            })
-          : await generateStandalone({
-              ...input,
-              target: clientOnly ? "client" : "schemas",
-            });
+          target: clientOnly ? "client" : "schemas",
+        });
 
         process.stdout.write(
           `${
-            pluginsOnly
-              ? startupOutput.success(
-                  `Generated plugin output (${count} files)`,
-                )
-              : clientOnly
-                ? startupOutput.success(
-                    `Generated Fetch client (${count} files)`,
+            clientOnly
+              ? startupOutput.success(`Generated Fetch client (${count} files)`)
+              : count === 0
+                ? startupOutput.warning("No schemas found; nothing was written")
+                : startupOutput.success(
+                    `Generated ${count} schema file${count === 1 ? "" : "s"}`,
                   )
-                : count === 0
-                  ? startupOutput.warning(
-                      "No schemas found; nothing was written",
-                    )
-                  : startupOutput.success(
-                      `Generated ${count} schema file${count === 1 ? "" : "s"}`,
-                    )
           }\n`,
         );
       } catch (error) {
@@ -709,10 +725,6 @@ function buildProgram(
     .option(
       "--generate-client",
       "generate a standalone Fetch client (requires a destination)",
-    )
-    .option(
-      "--generate-plugins",
-      "run the generation plugins listed in the config file (requires a destination)",
     )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")

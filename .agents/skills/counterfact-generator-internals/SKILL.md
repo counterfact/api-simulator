@@ -30,7 +30,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 
 ## Existing conventions to follow
 
-- Keep TypeScript module registration and case-aware naming in `ScriptRegistry`. Plugins choose how to write those modules. The mock `Repository` owns route grouping and updates to authored files.
+- Keep TypeScript module registration and case-aware naming in `ScriptRegistry`. Applications choose how to write those modules. The mock `Repository` owns route grouping and updates to authored files.
 - Generate the default Context class with `[key: string]: any` and an instruction to remove it for strict typing. Preserve existing authored context files, including classes where that signature was removed. Compiler-check both the flexible default and the strict opt-in.
 - Preserve regeneration contract: existing route files are not overwritten; generated types are overwritten.
 - Support OpenAPI features through typed coders and requirement traversal rather than ad-hoc string logic.
@@ -57,7 +57,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 - Resolve both `types/paths/` and `types/<version>/paths/` context references against the authored `routes/` tree. Generated `types/_.context.ts` exports helper interfaces, not the context class.
 - Keep context import aliases unique and valid even when path names sanitize to the same identifier or start with a digit. Build parameterized path types with template literal nodes.
 - Keep TypeScript's compiler API dependency explicit and pinned in `@counterfact/generator`; a sibling package's dependency does not satisfy the packed generator.
-- Package verbatim templates with the plugin that emits them. The class client adapter resolves its shipped `templates/http-client.ts` relative to its own module. Run `yarn test:package-closures` to check the installed plugin generates a client that compiles under `strict`.
+- Package verbatim templates with the application that emits them. The class client generator resolves its shipped `templates/http-client.ts` relative to its own module. Run `yarn test:package-closures` to check its installed CLI generates a client that compiles under `strict`.
 - Use the AST helpers for literal names, comments, and grouping. Preserve compact type-literal printing so Prettier does not introduce avoidable snapshot churn.
 - Validate generated syntax and assignment behavior for escaping and union/intersection precedence; snapshots alone do not establish type correctness.
 - When extending generated-output fixtures on an older PR branch, validate with current main integrated: CI tests the merge result, and newer handler type names or response APIs can invalidate newly added snapshots and compiler consumers.

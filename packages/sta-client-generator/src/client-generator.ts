@@ -14,7 +14,7 @@ import {
   writeGeneratedFiles,
   type Specification,
   type TypeScriptModule,
-} from "@counterfact/generator/experimental";
+} from "@counterfact/generator/typescript";
 
 import { DataContracts } from "./client-contracts.js";
 import {

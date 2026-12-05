@@ -5,10 +5,7 @@ import {
   uniqueName,
   type ClientGroupingOptions,
 } from "../src/client-operations.js";
-import {
-  Requirement,
-  Specification,
-} from "@counterfact/generator/experimental";
+import { Requirement, Specification } from "@counterfact/generator/typescript";
 
 function specificationFor(document: Record<string, unknown>): Specification {
   const specification = new Specification();

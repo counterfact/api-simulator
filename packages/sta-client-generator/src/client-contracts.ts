@@ -9,7 +9,7 @@ import {
   type CanonicalSchemas,
   type Requirement,
   type TypeScriptModule,
-} from "@counterfact/generator/experimental";
+} from "@counterfact/generator/typescript";
 
 function isJsonMediaType(mediaType: string): boolean {
   const essence = mediaType.split(";")[0]!.trim().toLowerCase();

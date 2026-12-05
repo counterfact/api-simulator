@@ -1121,12 +1121,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@counterfact/swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter":
+"@counterfact/sta-client-generator@workspace:packages/sta-client-generator":
   version: 0.0.0-use.local
-  resolution: "@counterfact/swagger-typescript-api-adapter@workspace:packages/swagger-typescript-api-adapter"
+  resolution: "@counterfact/sta-client-generator@workspace:packages/sta-client-generator"
   dependencies:
     "@counterfact/generator": "npm:2.2.0"
+    commander: "npm:15.0.0"
+    js-yaml: "npm:5.5.0"
     typescript: "npm:6.0.3"
+  bin:
+    sta-client-generator: ./bin/sta-client-generator.js
   languageName: unknown
   linkType: soft
 
@@ -4396,7 +4400,6 @@ __metadata:
     commander: "npm:15.0.0"
     debug: "npm:4.4.3"
     http-terminator: "npm:3.2.0"
-    import-meta-resolve: "npm:4.2.0"
     js-yaml: "npm:5.5.0"
     open: "npm:11.0.4"
     posthog-node: "npm:5.57.2"
@@ -6497,7 +6500,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"import-meta-resolve@npm:4.2.0, import-meta-resolve@npm:^4.2.0":
+"import-meta-resolve@npm:^4.2.0":
   version: 4.2.0
   resolution: "import-meta-resolve@npm:4.2.0"
   checksum: 10c0/3ee8aeecb61d19b49d2703987f977e9d1c7d4ba47db615a570eaa02fe414f40dfa63f7b953e842cbe8470d26df6371332bfcf21b2fd92b0112f9fea80dde2c4c
