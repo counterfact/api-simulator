@@ -7,7 +7,7 @@ Use declared package entry points. Each package's README contains public-import 
 | `counterfact`                                | `counterfact()` and simulator configuration/lifecycle types; the CLI combines generation, runtime, and REPL. |
 | `@counterfact/client`                        | Raw HTTP client, route catalog, and immutable request builder.                                               |
 | `@counterfact/openapi`                       | OpenAPI loading, bundling, dereferencing, and overlays.                                                      |
-| `@counterfact/generator`                     | TypeScript contracts, editable route scaffolding, scenarios, and templates.                                  |
+| `@counterfact/generator`                     | Canonical schema contracts and shared TypeScript generation.                                                 |
 | `@counterfact/runtime`                       | Registries, dispatch contracts, validation, and module loading.                                              |
 | `@counterfact/runtime/koa`                   | Koa HTTP adapter.                                                                                            |
 | `@counterfact/runtime/msw`                   | MSW adapter interfaces.                                                                                      |

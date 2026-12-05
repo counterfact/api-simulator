@@ -349,6 +349,17 @@ assert.equal(typeof createMswHandlers, "function");
     assert(helpResult.stdout.includes(option), `Missing CLI option: ${option}`);
   }
 
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The packed simulator must ship its handler type templates.
+  await readFile(
+    path.join(
+      installedRoot,
+      "dist",
+      "templates",
+      "counterfact-types",
+      "index.ts",
+    ),
+  );
+
   const generatedDirectory = path.join(consumerDirectory, "generated");
   await run(
     installedBinary,
@@ -379,6 +390,50 @@ assert.equal(typeof createMswHandlers, "function");
   await compareOrUpdate(
     expectedGeneratedFilesPath,
     await fileHashes(generatedDirectory),
+  );
+
+  const nestedDirectory = path.join(consumerDirectory, "nested-generated");
+  await run(
+    installedBinary,
+    [
+      path.join(fixturesDirectory, "nested-openapi.yaml"),
+      nestedDirectory,
+      "--generate",
+      "--no-update-check",
+    ],
+    installedBinaryOptions,
+  );
+  assert.match(
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test reads its generated route.
+    await readFile(path.join(nestedDirectory, "routes", "health.ts"), "utf8"),
+    /export const GET/u,
+  );
+  assert.match(
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test reads its generated operation contract.
+    await readFile(
+      path.join(nestedDirectory, "types", "paths", "health.types.ts"),
+      "utf8",
+    ),
+    /export type HTTP_GET/u,
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- This consumer is written under the isolated package install.
+  await writeFile(
+    path.join(consumerDirectory, "nested-consumer.ts"),
+    `import type { Components, Routes, Schemas, Context$, Scenario, Scenario$, Middleware } from "./nested-generated/types/index.js";
+type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+const alias: Same<Schemas, Components["schemas"]> = true;
+const model: Schemas["HealthStatus"] = "healthy";
+const same: Components["schemas"]["HealthStatus"] = model;
+const handler: Routes["/health"]["GET"] = ($) => $.response.status(204).empty();
+const child: Routes["/health"]["/check"]["GET"] = ($) => $.response.status(204).empty();
+// @ts-expect-error Nested paths use one index per segment.
+type Flat = Routes["/health/check"];
+const startup: Scenario = ($) => { const arg: Scenario$ = $; void arg.context; };
+const middleware: Middleware["/"] = ($, next) => next($);
+function constructorHelper($: Context$) { const json: Promise<unknown> = $.readJson("seed.json"); }
+// @ts-expect-error HealthStatus is a string.
+const invalid: Schemas["HealthStatus"] = 123;
+`,
   );
 
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- The smoke harness intentionally accesses its temporary consumers, configured npm cache, and checked-in compatibility fixtures.
@@ -430,7 +485,12 @@ void runner;
           target: "ES2022",
           types: [],
         },
-        include: ["consumer.ts", "generated/**/*.ts"],
+        include: [
+          "consumer.ts",
+          "generated/**/*.ts",
+          "nested-consumer.ts",
+          "nested-generated/**/*.ts",
+        ],
       },
       undefined,
       2,

@@ -2,23 +2,40 @@
 import { RESERVED_WORDS } from "./reserved-words.js";
 
 export {
+  exportedConst,
   formatStatements,
+  functionType,
+  importDeclaration,
   literalType,
+  neverType,
+  numberType,
   parameter,
   printNode,
+  printStatements,
+  readonlyProperty,
+  stringType,
+  typeAlias,
   typeLiteral,
   typeProperty,
   typeReference,
   unionType,
   unknownType,
+  valueExpression,
   withComment,
+  withJsDoc,
 } from "./ast.js";
 export {
   prepareCanonicalSchemas,
   type CanonicalSchemas,
 } from "./canonical-schemas.js";
+export { adoptSpellings } from "./adopt-spellings.js";
+export { CaseLayout } from "./case-layout.js";
+export { Coder } from "./coder.js";
+export { componentReferences, namedSchemaCoders } from "./component-coders.js";
+export { buildJsDoc } from "./jsdoc.js";
+export { resolveDestinationPath } from "./output-path.js";
 export { operationParameters, pathOperations } from "./path-operations.js";
-export { Requirement } from "./requirement.js";
+export { Requirement, type RequirementData } from "./requirement.js";
 export function isReservedWord(name: string): boolean {
   return RESERVED_WORDS.has(name);
 }
@@ -28,3 +45,8 @@ export {
   type TypeScriptModule,
 } from "./typescript-module.js";
 export { writeGeneratedFiles } from "./write-generated-files.js";
+export { sanitizeIdentifier } from "./sanitize-identifier.js";
+export { SchemaTypeCoder } from "./schema-type-coder.js";
+export { Script } from "./script.js";
+export { ScriptRegistry } from "./script-registry.js";
+export { TypeCoder } from "./type-coder.js";

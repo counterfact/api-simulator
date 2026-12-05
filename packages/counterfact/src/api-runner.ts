@@ -1,11 +1,6 @@
 import { mkdir, rm } from "node:fs/promises";
 
 import {
-  CodeGenerator,
-  Repository,
-  ScenarioFileGenerator,
-} from "@counterfact/generator";
-import {
   ContextRegistry,
   Dispatcher,
   loadOpenApiDocument,
@@ -18,6 +13,9 @@ import {
 } from "@counterfact/runtime";
 import { sendTelemetry } from "./cli/telemetry.js";
 import type { Config } from "./config.js";
+import { CodeGenerator } from "./generation/code-generator.js";
+import { Repository } from "./generation/repository.js";
+import { ScenarioFileGenerator } from "./generation/scenario-file-generator.js";
 import { pathJoin } from "./util/forward-slash-path.js";
 
 /** Runtime state shared by every specification runner in one API group. */

@@ -70,7 +70,8 @@
   "scripts": {
     "test": "yarn --cwd ../.. test:native && yarn test:jest",
     "test:packed-consumer": "node test/package/counterfact-consumer-smoke.mjs",
-    "build": "yarn workspace @counterfact/generator build && yarn workspace @counterfact/runtime build && yarn workspace @counterfact/client build && yarn workspace @counterfact/repl build && rimraf dist && tsc --build --force",
+    "build": "yarn workspace @counterfact/generator build && yarn workspace @counterfact/runtime build && yarn workspace @counterfact/client build && yarn workspace @counterfact/repl build && yarn build:app",
+    "build:app": "rimraf dist && tsc --build --force && copyfiles -f \"../types/src/*.ts\" dist/templates/counterfact-types && rimraf dist/templates/counterfact-types/streaming-content-types.ts dist/templates/counterfact-types/client-route.ts",
     "prepack": "yarn build",
     "go:petstore": "yarn build && node ../../scripts/go.mjs https://petstore3.swagger.io/api/v3/openapi.json out",
     "go:petstore2": "yarn build && node ../../scripts/go.mjs https://petstore.swagger.io/v2/swagger.json out",
@@ -86,6 +87,8 @@
     "@counterfact/openapi": "0.1.7",
     "@counterfact/repl": "0.1.15",
     "@counterfact/runtime": "1.0.1",
+    "@counterfact/types": "0.5.0",
+    "chokidar": "6.0.0",
     "commander": "15.0.0",
     "debug": "4.4.3",
     "http-terminator": "3.2.0",

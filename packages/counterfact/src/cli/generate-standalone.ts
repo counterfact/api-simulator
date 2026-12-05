@@ -1,10 +1,12 @@
 import {
-  CodeGenerator,
+  generateFetchClient,
+  generateSchemas,
   generateConsolidatedClient,
   generateVersionedClient,
   type ClientVersion,
   type SchemaTypeOptions,
 } from "@counterfact/generator";
+import { Specification } from "@counterfact/generator/typescript";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
@@ -136,18 +138,26 @@ export async function generateStandalone({
   for (const spec of entries) {
     const destination = spec.group ? pathJoin(basePath, spec.group) : basePath;
     const version = spec.version?.trim() ?? "";
-    const generator = new CodeGenerator(
-      spec.source,
-      destination,
-      { typeOptions },
-      version,
-      spec.overlays ?? overlays,
-    );
+    const specOverlays = spec.overlays ?? overlays;
 
     if (target === "schemas") {
-      count += (await generator.generateSchemas()).length;
+      count += (
+        await generateSchemas({
+          source: spec.source,
+          destination,
+          overlays: specOverlays,
+          version,
+          typeOptions,
+        })
+      ).length;
     } else {
-      count += (await generator.generateClient()).length;
+      const specification = await Specification.fromFile(
+        spec.source,
+        specOverlays,
+      );
+      specification.typeOptions = typeOptions ?? {};
+      count += (await generateFetchClient(specification, destination, version))
+        .length;
       if (version !== "") {
         const versions = clientsByGroup.get(destination) ?? [];
         versions.push({ version, prefix: spec.prefix ?? "" });

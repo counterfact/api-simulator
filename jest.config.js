@@ -44,6 +44,7 @@ export default {
   extensionsToTreatAsEsm: [".ts", ".mts"],
 
   moduleNameMapper: {
+    "^@counterfact/generator$": "<rootDir>/packages/generator/src/index.ts",
     "^@counterfact/generator/typescript$":
       "<rootDir>/packages/generator/src/typescript.ts",
     "^(\\.{1,2}/.*)\\.js$": "$1",

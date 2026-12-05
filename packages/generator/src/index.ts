@@ -1,18 +1,15 @@
-export { CodeGenerator, type GenerateOptions } from "./code-generator.js";
+export { generateFetchClient } from "./fluent-fetch-plugin.js";
 export {
-  buildOperationTypeNameMapping,
-  type OperationTypeNameMapping,
-} from "./operation-type-name-mapping.js";
+  generateSchemas,
+  type GenerateSchemasOptions,
+} from "./generate-schemas.js";
 export {
   generateConsolidatedClient,
   generateVersionedClient,
   type ClientVersion,
 } from "./generate-versioned-client.js";
-export { Repository } from "./repository.js";
-export { ScenarioFileGenerator } from "./scenario-file-generator.js";
 export {
   ENUM_STYLES,
   type EnumStyle,
   type SchemaTypeOptions,
 } from "./type-options.js";
-export { generateVersionsTsContent } from "./versions-ts-generator.js";

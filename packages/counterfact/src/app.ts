@@ -13,8 +13,6 @@ import {
 import {
   generateConsolidatedClient,
   generateVersionedClient,
-  generateVersionsTsContent,
-  Repository,
 } from "@counterfact/generator";
 import {
   ContextRegistry,
@@ -28,6 +26,8 @@ import { startRepl as startReplServer } from "@counterfact/repl";
 import { ApiRunner } from "./api-runner.js";
 import { sendTelemetry } from "./cli/telemetry.js";
 import type { Config } from "./config.js";
+import { Repository } from "./generation/repository.js";
+import { generateVersionsTsContent } from "./generation/versions-ts-generator.js";
 import { ensureDirectoryExists } from "./util/ensure-directory-exists.js";
 
 export { loadOpenApiDocument } from "@counterfact/runtime";

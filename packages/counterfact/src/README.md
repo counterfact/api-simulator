@@ -4,14 +4,14 @@ This directory contains Counterfact's facade and orchestration source code. The 
 
 ## Subdirectories
 
-| Directory                                             | Description                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`@counterfact/repl`](../../repl/README.md)           | Interactive REPL for inspecting and controlling a running server                             |
-| [`@counterfact/generator`](../../generator/README.md) | Workspace package that reads an OpenAPI spec and produces typed TypeScript route scaffolding |
-| [`@counterfact/runtime`](../../runtime/README.md)     | Workspace package that dispatches routes and owns the HTTP, Koa, and MSW runtime             |
-| [`cli/`](./cli/README.md)                             | CLI configuration, startup output, and runtime bootstrap orchestration                       |
-| [`migrate/`](./migrate/README.md)                     | One-time migration utilities for upgrading the generated file structure                      |
-| [`util/`](./util/README.md)                           | Small, general-purpose helper functions shared across the codebase                           |
+| Directory                                             | Description                                                                      |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`@counterfact/repl`](../../repl/README.md)           | Interactive REPL for inspecting and controlling a running server                 |
+| [`@counterfact/generator`](../../generator/README.md) | Shared OpenAPI schema and TypeScript generation library                          |
+| [`@counterfact/runtime`](../../runtime/README.md)     | Workspace package that dispatches routes and owns the HTTP, Koa, and MSW runtime |
+| [`cli/`](./cli/README.md)                             | CLI configuration, startup output, and runtime bootstrap orchestration           |
+| [`migrate/`](./migrate/README.md)                     | One-time migration utilities for upgrading the generated file structure          |
+| [`util/`](./util/README.md)                           | Small, general-purpose helper functions shared across the codebase               |
 
 ## Files
 

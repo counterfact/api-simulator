@@ -31,10 +31,7 @@ const stages = [
   {
     label: "Counterfact CLI",
     workspace: "counterfact",
-    commands: [
-      ["exec", "rimraf", "dist"],
-      ["exec", "tsc", "--build", "--force"],
-    ],
+    commands: [["build:app"]],
   },
 ];
 

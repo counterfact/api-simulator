@@ -1,7 +1,7 @@
 {
   "name": "@counterfact/generator",
   "version": "2.2.0",
-  "description": "Generate Counterfact route scaffolds and OpenAPI-derived TypeScript contracts.",
+  "description": "Generate TypeScript contracts from OpenAPI schemas and assemble generated TypeScript modules.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,7 +39,6 @@
     "counterfact",
     "openapi",
     "code-generator",
-    "api-mocking",
     "typescript",
     "testing"
   ],
@@ -50,7 +49,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc --build --force && copyfiles -f \"../types/src/*.ts\" dist/templates/counterfact-types && rimraf dist/templates/counterfact-types/streaming-content-types.ts dist/templates/counterfact-types/client-route.ts",
+    "build": "rimraf dist && tsc --build --force",
     "prepack": "yarn build",
     "test": "node --experimental-vm-modules ../../node_modules/jest-cli/bin/jest.js --config ../../jest.config.js packages/generator/test",
     "test:packed-consumer": "node test/package/generator-consumer-smoke.mjs"
@@ -59,7 +58,6 @@
     "@counterfact/openapi": "0.1.7",
     "@counterfact/types": "0.5.0",
     "ajv": "8.20.0",
-    "chokidar": "6.0.0",
     "debug": "4.4.3",
     "prettier": "3.9.10",
     "typescript": "6.0.3"

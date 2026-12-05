@@ -5,7 +5,9 @@ import { expect, it } from "@jest/globals";
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
-import { CodeGenerator } from "../src/code-generator.js";
+import { generateFetchClient } from "../src/fluent-fetch-plugin.js";
+import { generateSchemas } from "../src/generate-schemas.js";
+import { Specification } from "../src/specification.js";
 
 const string = { type: "string" };
 const integer = { type: "integer" };
@@ -156,25 +158,23 @@ it("generates and type-checks a reusable route prefix against inherited and oper
       }),
     );
 
-    const options = { typeOptions: { preferInterfaces: true } };
-    const generator = new CodeGenerator(
-      $.path("api.json"),
-      $.path("generated"),
-      options,
-      "v1",
-    );
-    expect(await generator.generateClient()).toEqual([
+    const typeOptions = { preferInterfaces: true };
+    const specification = await Specification.fromFile($.path("api.json"));
+    specification.typeOptions = typeOptions;
+    expect(
+      await generateFetchClient(specification, $.path("generated"), "v1"),
+    ).toEqual([
       "v1/index.ts",
       "v1/types/components/schemas/Order.ts",
       "v1/response-validators.ts",
     ]);
 
-    await new CodeGenerator(
-      $.path("api.json"),
-      $.path("schemas"),
-      options,
-      "v1",
-    ).generateSchemas();
+    await generateSchemas({
+      source: $.path("api.json"),
+      destination: $.path("schemas"),
+      typeOptions,
+      version: "v1",
+    });
     const schema = await $.read(
       "generated/v1/types/components/schemas/Order.ts",
     );
@@ -436,12 +436,8 @@ it.each([
           },
         }),
       );
-      const generator = new CodeGenerator(
-        $.path("api.json"),
-        $.path("generated"),
-        {},
-      );
-      await generator.generateClient();
+      const specification = await Specification.fromFile($.path("api.json"));
+      await generateFetchClient(specification, $.path("generated"), "");
       const validators = await $.read("generated/response-validators.ts");
       expect(validators).toContain("@counterfact/client/validation-helpers");
       expect(validators).not.toContain("require(");

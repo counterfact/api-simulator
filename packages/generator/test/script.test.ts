@@ -10,20 +10,20 @@ import {
 import { describe, expect, it } from "@jest/globals";
 
 import { Coder } from "../src/coder.js";
-import { Repository } from "../src/repository.js";
+import { ScriptRegistry } from "../src/script-registry.js";
 
 describe("a Script", () => {
   it("responds to an import request with the name of the imported module", () => {
     const coder = new Coder({
       url: "openapi.yaml#/components/schemas/Account",
     });
-    const script = new Repository("/base/path").get("script.ts");
+    const script = new ScriptRegistry("types/").get("script.ts");
 
     expect(script.import(coder)).toBe("Account");
   });
 
   it("does not recreate an import if a match already exists", () => {
-    const script = new Repository("/base/path").get("script.ts");
+    const script = new ScriptRegistry("types/").get("script.ts");
 
     class AccountCoder extends Coder {}
 
@@ -50,7 +50,7 @@ describe("a Script", () => {
   });
 
   it("when asked to import, registers an export on the target script", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     class CoderThatWantsToImportAccount extends Coder {
       *names() {
@@ -79,7 +79,7 @@ describe("a Script", () => {
   });
 
   it("creates import statements", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     class CoderThatWantsToImportAccount extends Coder {
       *names() {
@@ -114,7 +114,7 @@ describe("a Script", () => {
   });
 
   it("escapes colons in import paths (routes with colons like /stuff:action)", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     class CoderWithColonPath extends Coder {
       *names() {
@@ -138,7 +138,7 @@ describe("a Script", () => {
   });
 
   it("creates external import statements", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     const script = repository.get("import-to-me.ts");
 
@@ -152,7 +152,7 @@ describe("a Script", () => {
   });
 
   it("creates import statements for shared types", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     const script1 = repository.get("paths/import-to-me.ts");
     const script2 = repository.get("paths/sub/sub/import-to-me.ts");
@@ -170,7 +170,7 @@ describe("a Script", () => {
   });
 
   it("handles relative import statements", () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     class CoderThatWantsToImportAccount extends Coder {
       *names() {
@@ -203,7 +203,7 @@ describe("a Script", () => {
   });
 
   it("creates export statements", async () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     class AccountCoder extends Coder {
       *names() {
@@ -239,7 +239,7 @@ describe("a Script", () => {
   });
 
   it("declares versioned code grouped by name and coder version", async () => {
-    const repository = new Repository();
+    const repository = new ScriptRegistry("types/");
 
     class V1AccountTypeCoder extends Coder {
       public version = "1.0.0";
@@ -281,7 +281,7 @@ describe("a Script", () => {
   });
 
   it("outputs the contents (import and export statements)", async () => {
-    const repository = new Repository("/base/path");
+    const repository = new ScriptRegistry("types/");
 
     const script = repository.get("script.ts");
 
@@ -318,7 +318,7 @@ describe("a Script", () => {
   });
 
   it("outputs the contents including Versions when versions are declared", async () => {
-    const repository = new Repository();
+    const repository = new ScriptRegistry("types/");
     const script = repository.get("script.ts");
 
     class UserCoder extends Coder {

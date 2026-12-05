@@ -2,7 +2,10 @@ import { describe, expect, it } from "@jest/globals";
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
-import { CodeGenerator, type SchemaTypeOptions } from "@counterfact/generator";
+import {
+  generateSchemas,
+  type SchemaTypeOptions,
+} from "@counterfact/generator";
 import { Specification } from "@counterfact/generator/typescript";
 
 import {
@@ -220,13 +223,11 @@ describe("standalone API client", () => {
   it("writes the same types as schema-only generation", async () => {
     await usingTemporaryFiles(async ($) => {
       const written = await generate($);
-      const schemaPaths = await new CodeGenerator(
-        $.path("spec.json"),
-        $.path("schemas"),
-        {
-          typeOptions: { enumStyle: "enum" },
-        },
-      ).generateSchemas();
+      const schemaPaths = await generateSchemas({
+        source: $.path("spec.json"),
+        destination: $.path("schemas"),
+        typeOptions: { enumStyle: "enum" },
+      });
 
       const types = written.filter((path) => path.startsWith("types/"));
       expect(types.map((path) => path.slice("types/".length)).sort()).toEqual(
@@ -810,13 +811,12 @@ it("keeps the settled schema paths and symbols when rendering aliased operation 
       $.path("api"),
       resolveOptions(undefined),
     );
-    const expected = await new CodeGenerator(
-      $.path("spec.json"),
-      $.path("schemas"),
-      { typeOptions },
-      "",
+    const expected = await generateSchemas({
+      source: $.path("spec.json"),
+      destination: $.path("schemas"),
+      typeOptions,
       overlays,
-    ).generateSchemas();
+    });
     const actual = written
       .filter((path) => path.startsWith("types/"))
       .map((path) => path.slice("types/".length));

@@ -5,11 +5,13 @@ description: >
   generated file writing behavior without regressing regeneration guarantees.
 applyTo:
   - "packages/generator/src/**/*.ts"
+  - "packages/counterfact/src/generation/**/*.ts"
   - "packages/openapi/src/**/*.ts"
   - "packages/openapi/test/**/*.test.ts"
   - "packages/runtime/src/server/openapi-document.ts"
   - "packages/runtime/src/server/load-openapi-document.ts"
   - "packages/generator/test/**/*.test.ts"
+  - "packages/counterfact/test/generation/**/*.test.ts"
 ---
 
 # Counterfact Generator Internals Skill
@@ -21,10 +23,10 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 ## Files to inspect first
 
 - `packages/generator/src/README.md`
-- `packages/generator/src/code-generator.ts`
+- `packages/counterfact/src/generation/code-generator.ts`
 - `packages/generator/src/specification.ts`
 - `packages/generator/src/requirement.ts`
-- `packages/generator/src/repository.ts`
+- `packages/counterfact/src/generation/repository.ts`
 - `packages/generator/src/schema-type-coder.ts`
 - `packages/openapi/src/load-openapi-document.ts` and `packages/openapi/src/openapi-source.ts` for loading, overlays, and source classification
 
@@ -76,7 +78,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 ## How to validate the change
 
 - Run: `yarn lint`, `yarn build`, `yarn test`.
-- After required workspace dependency builds finish, run focused generator tests before the full suite (affected coder + integration/snapshot tests in `packages/generator/test/`).
+- After required workspace dependency builds finish, run focused generator tests before the full suite (affected library coder tests in `packages/generator/test/` and simulator integration and snapshot tests in `packages/counterfact/test/generation/`).
 - If behavior changes for generated artifacts, verify snapshots and relevant docs (`packages/counterfact/docs/features/generated-code.md`, `packages/counterfact/docs/faq.md`).
 
 - External shared-type imports need collision-free aliases against reserved names, exports, and other imports. Binary multipart models must preserve the non-binary arms of type unions.

@@ -32,7 +32,7 @@ const dependencyFields = [
 ];
 const examples = new Map([
   ["@counterfact/client", "examples/reusable-request.mjs"],
-  ["@counterfact/generator", "examples/generate-routes.mjs"],
+  ["@counterfact/generator", "examples/generate-schemas.mjs"],
   ["@counterfact/openapi", "examples/load-local-spec.mjs"],
   ["@counterfact/repl", "examples/complete-routes.mjs"],
   ["@counterfact/runtime", "examples/registries.mjs"],

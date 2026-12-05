@@ -142,18 +142,7 @@ try {
 info:
   title: Installed generator
   version: 1.0.0
-paths:
-  /health:
-    get:
-      operationId: getHealth
-      responses:
-        "204":
-          description: Healthy
-  /health/check:
-    get:
-      responses:
-        "204":
-          description: Check complete
+paths: {}
 components:
   schemas:
     HealthStatus:
@@ -163,47 +152,28 @@ components:
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test intentionally reads/writes fixtures beneath its generated temporary consumer/cache directories.
   await writeFile(
     path.join(consumerDirectory, "generate.mjs"),
-    `import { CodeGenerator, ScenarioFileGenerator } from "@counterfact/generator";
-await new CodeGenerator(${JSON.stringify(openApiPath)}, ${JSON.stringify(outputPath)}, {
-  routes: true,
-  types: true,
-}).generate();
-await new ScenarioFileGenerator(${JSON.stringify(outputPath)}).generate();
+    `import { generateSchemas } from "@counterfact/generator";
+await generateSchemas({
+  source: ${JSON.stringify(openApiPath)},
+  destination: ${JSON.stringify(outputPath)},
+});
 `,
   );
   await run(executable("node"), ["generate.mjs"], consumerDirectory);
+  assert.match(
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test reads its generated schema.
+    await readFile(path.join(outputPath, "HealthStatus.ts"), "utf8"),
+    /export type HealthStatus = string;/u,
+  );
 
-  assert.match(
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test intentionally reads/writes fixtures beneath its generated temporary consumer/cache directories.
-    await readFile(path.join(outputPath, "routes", "health.ts"), "utf8"),
-    /export const GET/u,
-  );
-  assert.match(
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- This installed-consumer smoke test intentionally reads/writes fixtures beneath its generated temporary consumer/cache directories.
-    await readFile(
-      path.join(outputPath, "types", "paths", "health.types.ts"),
-      "utf8",
-    ),
-    /export type HTTP_GET/u,
-  );
   await usingTemporaryFiles(async ($) => {
     await $.add(
       "consumer.ts",
       `
-import type { Components, Routes, Schemas, Context$, Scenario, Scenario$, Middleware } from ${JSON.stringify(path.join(outputPath, "types/index.js"))};
-type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-const alias: Same<Schemas, Components["schemas"]> = true;
-const model: Schemas["HealthStatus"] = "healthy";
-const same: Components["schemas"]["HealthStatus"] = model;
-const handler: Routes["/health"]["GET"] = ($) => $.response.status(204).empty();
-const child: Routes["/health"]["/check"]["GET"] = ($) => $.response.status(204).empty();
-// @ts-expect-error Nested paths use one index per segment.
-type Flat = Routes["/health/check"];
-const startup: Scenario = ($) => { const arg: Scenario$ = $; void arg.context; };
-const middleware: Middleware["/"] = ($, next) => next($);
-function constructorHelper($: Context$) { const json: Promise<unknown> = $.readJson("seed.json"); }
+import type { HealthStatus } from ${JSON.stringify(path.join(outputPath, "HealthStatus.js"))};
+const status: HealthStatus = "healthy";
 // @ts-expect-error HealthStatus is a string.
-const invalid: Schemas["HealthStatus"] = 123;
+const invalid: HealthStatus = 123;
 `,
     );
     await run(
@@ -219,25 +189,11 @@ const invalid: Schemas["HealthStatus"] = 123;
         "esnext",
         "--moduleResolution",
         "bundler",
-        "--allowImportingTsExtensions",
         $.path("consumer.ts"),
       ],
       consumerDirectory,
     );
   });
-  await access(path.join(outputPath, "counterfact-types", "index.ts"));
-  await access(
-    path.join(
-      consumerDirectory,
-      "node_modules",
-      "@counterfact",
-      "generator",
-      "dist",
-      "templates",
-      "counterfact-types",
-      "index.ts",
-    ),
-  );
   await assert.rejects(
     access(path.join(consumerDirectory, "node_modules", "counterfact")),
   );

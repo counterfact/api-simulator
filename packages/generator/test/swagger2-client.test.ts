@@ -5,7 +5,8 @@ import { expect, it } from "@jest/globals";
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
-import { CodeGenerator } from "../src/code-generator.js";
+import { generateFetchClient } from "../src/fluent-fetch-plugin.js";
+import { Specification } from "../src/specification.js";
 
 const string = { type: "string" };
 const integer = { type: "integer" };
@@ -25,11 +26,8 @@ const normal = new URL(
 
 it("generates a Fetch client directly in the requested output for Swagger 2.0", async () => {
   await usingTemporaryFiles(async ($) => {
-    await new CodeGenerator(
-      fileURLToPath(normal),
-      $.path("out"),
-      {},
-    ).generateClient();
+    const specification = await Specification.fromFile(fileURLToPath(normal));
+    await generateFetchClient(specification, $.path("out"), "");
     const client = await $.read("out/index.ts");
     expect(client).toContain('"/submit"');
     expect(client).toContain("URLSearchParams");
@@ -166,12 +164,12 @@ it("compiles and runs generated Swagger 2.0 requests and response validators", a
       }),
     );
 
-    const generator = new CodeGenerator(
-      $.path("api.json"),
-      $.path("generated"),
-      {},
-    );
-    expect((await generator.generateClient()).sort()).toEqual([
+    const specification = await Specification.fromFile($.path("api.json"));
+    expect(
+      (
+        await generateFetchClient(specification, $.path("generated"), "")
+      ).sort(),
+    ).toEqual([
       "index.ts",
       "response-validators.ts",
       "types/definitions/Missing.ts",

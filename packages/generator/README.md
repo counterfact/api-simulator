@@ -1,18 +1,21 @@
 # `@counterfact/generator`
 
-Generate Counterfact route scaffolds, OpenAPI-derived TypeScript contracts,
-scenario types, and compatible local `counterfact-types` templates.
+Generate canonical TypeScript schema modules from an OpenAPI document.
 
-The public package boundary is intentionally small:
-`CodeGenerator`, `ScenarioFileGenerator`, and `Repository` support the
-`counterfact` facade, `generateVersionsTsContent` supports multi-version
-projects, and `buildOperationTypeNameMapping` supports legacy route migration.
-Concrete coders remain private implementation details.
+```ts
+import { generateSchemas } from "@counterfact/generator";
 
-The build carries the generated-handler-compatible portion of
-`@counterfact/types` under `dist/templates/counterfact-types`. Runtime-only
-shared values are excluded so generated projects retain their existing file
-contract.
+await generateSchemas({
+  source: "openapi.yaml",
+  destination: "./schemas",
+});
+```
 
-See [`examples/generate-routes.mjs`](./examples/generate-routes.mjs) for a
-complete public-import example.
+Set `overlays` to apply specification overlays and `typeOptions` to control
+enum style, interfaces, nullable types, and validation JSDoc. Set `version` to
+place the generated modules under a version subdirectory. The returned paths
+are relative to the destination.
+
+Use the [standalone schema example](./examples/generate-schemas.mjs) to see an
+installed consumer. The `@counterfact/generator/typescript` entry point provides
+shared TypeScript assembly and OpenAPI generation utilities.
