@@ -104,6 +104,133 @@ describe("generated case-sensitive routes", () => {
     });
   });
 
+  it("preserves an authored handler map and updates references to moved files", async () => {
+    await usingTemporaryFiles(async ($) => {
+      const authored = [
+        'import { answer } from "./reports/answer.js";',
+        'const fixture = new URL("./reports/answer.json", import.meta.url);',
+        'export const __counterfactPaths = ["/pet"];',
+        'export const GET = { "/pet"() { return { body: [answer, fixture] }; } };',
+        "",
+      ].join("\n");
+      const helper = 'export const answer = "authored";\n';
+      const asset = '{"answer":42}\n';
+      await $.add("out/routes/pet.ts", authored);
+      await $.add("out/routes/reports/answer.ts", helper);
+      await $.add("out/routes/reports/answer.json", asset);
+      await $.add(
+        "openapi.json",
+        contract({
+          "/Pet": ["get"],
+          "/pet": ["get"],
+          "/Reports/Status": ["get"],
+        }),
+      );
+
+      await new CodeGenerator($.path("openapi.json"), $.path("out"), {
+        routes: true,
+        types: true,
+      }).generate();
+
+      const wrapper = await $.read("out/routes/Pet.ts");
+      expect(wrapper).toContain('"/pet": legacy1.GET["/pet"]');
+      const archive = wrapper.match(
+        /\.\/(?<legacy>_\.counterfact-legacy-[a-f0-9]+)\.js/u,
+      );
+      expect(archive).not.toBeNull();
+      expect(await $.read(`out/routes/${archive!.groups!.legacy!}.ts`)).toBe(
+        authored.replaceAll("./reports/", "./Reports/"),
+      );
+      expect(await $.read("out/routes/Reports/answer.ts")).toBe(helper);
+      expect(await $.read("out/routes/Reports/answer.json")).toBe(asset);
+
+      const { backup } = JSON.parse(
+        await $.read("out/routes/.counterfact-migrated-routes.json"),
+      ) as { backup: string };
+      expect(await $.read(`out/${backup}/pet.ts`)).toBe(authored);
+    });
+  });
+
+  it.each([
+    {
+      scenario: "a non-TypeScript handler",
+      file: "pet.js",
+      authored: 'export const GET = () => ({ body: "authored" });\n',
+      diagnostic:
+        "automatic handler migration supports TypeScript route modules",
+    },
+    {
+      scenario: "a computed handler key",
+      file: "pet.ts",
+      authored: [
+        'const route = "/pet";',
+        'export const __counterfactPaths = ["/pet"];',
+        'export const GET = { [route]: () => ({ body: "authored" }) };',
+      ].join("\n"),
+      diagnostic: "Move computed handler maps",
+    },
+    {
+      scenario: "a function assigned to multiple exact paths",
+      file: "pet.ts",
+      authored: [
+        'export const __counterfactPaths = ["/Pet", "/pet"];',
+        'export function GET() { return { body: "authored" }; }',
+      ].join("\n"),
+      diagnostic: "Ambiguous handler",
+    },
+    {
+      scenario: "an unmatched HTTP method",
+      file: "pet.ts",
+      authored: 'export const DELETE = () => ({ body: "authored" });\n',
+      diagnostic: "Move unmatched authored handler DELETE /pet",
+    },
+    {
+      scenario: "a dynamic import in a handler that would move",
+      file: "pet.ts",
+      authored: [
+        'const helper = "./answer.js";',
+        "export async function GET() { return { body: (await import(helper)).answer }; }",
+      ].join("\n"),
+      diagnostic: "Move dynamic imports",
+    },
+  ])(
+    "leaves existing files intact when migration encounters $scenario",
+    async ({ file, authored, diagnostic }) => {
+      await usingTemporaryFiles(async ($) => {
+        const route = `out/routes/${file}`;
+        const generated = "out/types/paths/Pet.types.ts";
+        const obsoleteRoute = "out/routes/obsolete.ts";
+        await $.add(route, authored);
+        await $.add(generated, "// previous generated output\n");
+        await $.add(
+          obsoleteRoute,
+          "export const GET = () => ({ status: 204 });\n",
+        );
+        await $.add(
+          "openapi.json",
+          contract({ "/Pet": ["get"], "/pet": ["get"], "/pEt": ["get"] }),
+        );
+
+        await expect(
+          new CodeGenerator($.path("openapi.json"), $.path("out"), {
+            routes: true,
+            types: true,
+            prune: true,
+          }).generate(),
+        ).rejects.toThrow(diagnostic);
+
+        expect(await $.read(route)).toBe(authored);
+        expect(await $.read(generated)).toBe("// previous generated output\n");
+        expect(await $.read(obsoleteRoute)).toBe(
+          "export const GET = () => ({ status: 204 });\n",
+        );
+        await expect(
+          $.read("out/routes/.counterfact-migrated-routes.json"),
+        ).rejects.toThrow();
+      });
+    },
+  );
+
   it("fails before changing an authored module with a dynamic handler re-export", async () => {
     await usingTemporaryFiles(async ($) => {
       const authored = 'export { GET } from "./custom.js";\n';
