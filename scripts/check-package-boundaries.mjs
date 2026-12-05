@@ -10,6 +10,7 @@ export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
   "@counterfact/openapi": ["@counterfact/types"],
   "@counterfact/repl": ["@counterfact/client", "@counterfact/runtime"],
   "@counterfact/runtime": ["@counterfact/openapi", "@counterfact/types"],
+  "@counterfact/swagger-typescript-api-adapter": ["@counterfact/generator"],
   "@counterfact/types": [],
   counterfact: [
     "@counterfact/client",

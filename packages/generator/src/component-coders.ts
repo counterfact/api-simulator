@@ -7,7 +7,10 @@ export function componentReferences(
   specification: Specification,
   category: string,
 ) {
-  const prefix = `#/components/${category}`;
+  return references(specification, `#/components/${category}`);
+}
+
+function references(specification: Specification, prefix: string) {
   return (
     specification
       .getRequirement(prefix)
@@ -28,8 +31,9 @@ export function componentReferences(
 export function namedSchemaCoders(
   specification: Specification,
   version: string,
+  collection = "components/schemas",
 ) {
-  return componentReferences(specification, "schemas").map(
+  return references(specification, `#/${collection}`).map(
     ([name, reference]) =>
       [name, new SchemaTypeCoder(reference, version)] as const,
   );

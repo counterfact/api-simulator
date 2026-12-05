@@ -36,6 +36,7 @@ const examples = new Map([
   ["@counterfact/openapi", "examples/load-local-spec.mjs"],
   ["@counterfact/repl", "examples/complete-routes.mjs"],
   ["@counterfact/runtime", "examples/registries.mjs"],
+  ["@counterfact/swagger-typescript-api-adapter", "examples/verify-client.mjs"],
   ["@counterfact/types", "examples/middleware.ts"],
 ]);
 
@@ -454,7 +455,7 @@ try {
     recursive: true,
   });
   process.stdout.write(
-    "Packing counterfact with its prepack lifecycle (builds all workspaces)...\n",
+    "Packing counterfact with its prepack lifecycle (builds its workspace dependencies)...\n",
   );
 
   const tarballs = new Map();
@@ -466,6 +467,12 @@ try {
       cacheDirectory,
       true,
     ),
+  );
+  // The external plugin is not part of Counterfact's runtime closure.
+  await run(
+    "yarn",
+    ["workspace", "@counterfact/swagger-typescript-api-adapter", "build"],
+    repositoryRoot,
   );
   for (const name of topologicalOrder) {
     if (name === "counterfact") continue;

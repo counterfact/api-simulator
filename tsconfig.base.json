@@ -16,6 +16,12 @@
     "paths": {
       "@counterfact/client": ["./packages/client/src/index.ts"],
       "@counterfact/generator": ["./packages/generator/src/index.ts"],
+      "@counterfact/generator/experimental": [
+        "./packages/generator/src/experimental.ts"
+      ],
+      "@counterfact/swagger-typescript-api-adapter": [
+        "./packages/swagger-typescript-api-adapter/src/index.ts"
+      ],
       "@counterfact/openapi": ["./packages/openapi/src/index.ts"],
       "@counterfact/runtime": ["./packages/runtime/src/index.ts"],
       "@counterfact/runtime/koa": ["./packages/runtime/src/koa.ts"],

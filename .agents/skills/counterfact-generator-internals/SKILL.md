@@ -35,6 +35,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 - Preserve regeneration contract: existing route files are not overwritten; generated types are overwritten.
 - Support OpenAPI features through typed coders and requirement traversal rather than ad-hoc string logic.
 - Carry declaration options on the loaded specification so recursive coders use the same settings in each generation mode. Compare canonical schema paths and file bytes under equivalent settings.
+- Settle canonical schema modules before rendering operation types that import them. Use the allocated export names and physical paths from that set. Inline operation-only schema references so rendering a client leaves the canonical file set intact.
 - Keep fluent client contracts and operation metadata in one typed route definition. Annotate it as `FetchRouteDefinition<Operations>` so mounted clients can infer the original operation contracts.
 - Keep generated output deterministic and formatted via existing script/repository pipeline.
 - Coalesce case-variant logical type paths into one physical Script and allocate distinct exports in that module. Import and prune using the canonical module path. Test case collisions on a case-sensitive filesystem as well as checking case-insensitive file identity. Middleware helper types for existing handwritten directory variants use a separate migration-safe mapping.
