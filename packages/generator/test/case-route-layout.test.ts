@@ -132,7 +132,7 @@ describe("generated case-sensitive routes", () => {
         types: true,
       }).generate();
 
-      const wrapper = await $.read("out/routes/Pet.ts");
+      const wrapper = await $.read("out/routes/pet.ts");
       expect(wrapper).toContain('"/pet": legacy1.GET["/pet"]');
       const archive = wrapper.match(
         /\.\/(?<legacy>_\.counterfact-legacy-[a-f0-9]+)\.js/u,
