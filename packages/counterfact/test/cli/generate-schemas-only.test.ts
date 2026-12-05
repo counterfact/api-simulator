@@ -181,12 +181,15 @@ describe("generateSchemasOnly", () => {
           { source: $.path("pets-v2.yaml"), group: "pets", version: "v2" },
           { source: $.path("billing.yaml"), group: "billing" },
         ],
+        typeOptions: { preferInterfaces: true },
       });
 
       expect(count).toBe(3);
-      expect(await $.read("out/pets/v1/Pet.ts")).toContain("Pet");
-      expect(await $.read("out/pets/v2/Pet.ts")).toContain("Pet");
-      expect(await $.read("out/billing/Invoice.ts")).toContain("Invoice");
+      expect(await $.read("out/pets/v1/Pet.ts")).toContain("interface Pet");
+      expect(await $.read("out/pets/v2/Pet.ts")).toContain("interface Pet");
+      expect(await $.read("out/billing/Invoice.ts")).toContain(
+        "interface Invoice",
+      );
     });
   });
 });

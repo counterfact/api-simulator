@@ -9,10 +9,15 @@ import {
 import { Repository } from "./repository.js";
 import { Specification } from "./specification.js";
 import { standaloneSchemaPlugin } from "./standalone-schema-plugin.js";
+import type { SchemaTypeOptions } from "./type-options.js";
 import { waitForEvent } from "./wait-for-event.js";
 import { CHOKIDAR_OPTIONS } from "./watch-options.js";
 
 const debug = createDebug("counterfact:typescript-generator:generate");
+
+export type GenerateOptions = MockServerOptions & {
+  typeOptions?: SchemaTypeOptions;
+};
 
 /**
  * Orchestrates the code-generation pipeline and optional file-system watching.
@@ -30,14 +35,14 @@ export class CodeGenerator extends EventTarget {
 
   private readonly overlays: readonly string[];
 
-  private readonly generateOptions: MockServerOptions;
+  private readonly generateOptions: GenerateOptions;
 
   private watcher: FSWatcher | undefined;
 
   public constructor(
     openApiPath: string,
     destination: string,
-    generateOptions: MockServerOptions,
+    generateOptions: GenerateOptions,
     version = "",
     overlays: readonly string[] = [],
   ) {
@@ -47,6 +52,15 @@ export class CodeGenerator extends EventTarget {
     this.version = version;
     this.overlays = overlays;
     this.generateOptions = generateOptions;
+  }
+
+  private async loadSpecification(): Promise<Specification> {
+    const specification = await Specification.fromFile(
+      this.openapiPath,
+      this.overlays,
+    );
+    specification.typeOptions = this.generateOptions.typeOptions ?? {};
+    return specification;
   }
 
   /**
@@ -70,10 +84,7 @@ export class CodeGenerator extends EventTarget {
 
     debug("creating specification from %s", this.openapiPath);
 
-    const specification = await Specification.fromFile(
-      this.openapiPath,
-      this.overlays,
-    );
+    const specification = await this.loadSpecification();
 
     debug("created specification: $o", specification);
 
@@ -107,10 +118,7 @@ export class CodeGenerator extends EventTarget {
    * @returns The written file paths, relative to `destination`.
    */
   public async generateSchemas(repository?: Repository): Promise<string[]> {
-    const specification = await Specification.fromFile(
-      this.openapiPath,
-      this.overlays,
-    );
+    const specification = await this.loadSpecification();
 
     const scripts = standaloneSchemaPlugin.register(
       specification,

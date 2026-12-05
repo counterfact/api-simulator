@@ -35,6 +35,18 @@ The action flags above default to false individually. When no action flag is sup
 
 Run `npx counterfact@latest --help` for the full list.
 
+## Schema presentation options
+
+| Flag                   | Default | Effect                                       |
+| ---------------------- | ------- | -------------------------------------------- |
+| `--enum-style <style>`  | `union` | Choose `union`, `enum`, or `const` for named enums |
+| `--ignore-nullable`    | `false` | Omit `null` from nullable schema types         |
+| `--prefer-interfaces`  | `false` | Declare named object schemas as interfaces   |
+| `--validation-jsdoc`   | `false` | Document schema constraints in JSDoc         |
+
+These options apply when generating simulator types, standalone schemas, or regenerating during a watch run.
+See [Customize schema declarations](../features/generated-code.md#customize-schema-declarations) for YAML settings and examples.
+
 ## Generate only the schema types
 
 ```sh

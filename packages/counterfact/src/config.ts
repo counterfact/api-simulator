@@ -1,3 +1,5 @@
+import type { SchemaTypeOptions } from "@counterfact/generator";
+
 /** Runtime configuration for a Counterfact server instance. */
 export interface Config {
   /** Optional bearer token that protects the Admin API endpoints. */
@@ -16,6 +18,8 @@ export interface Config {
     routes: boolean;
     /** Generate TypeScript type files. */
     types: boolean;
+    /** How generated schema types are declared. */
+    typeOptions?: SchemaTypeOptions;
   };
   /** Path or URL to the OpenAPI document. Use `"_"` to skip spec loading. */
   openApiPath: string;

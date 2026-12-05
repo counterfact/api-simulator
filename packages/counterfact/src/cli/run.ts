@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import createDebug from "debug";
 import open from "open";
+import type { SchemaTypeOptions } from "@counterfact/generator";
 
 import { counterfact, type SpecConfig } from "../app.js";
 import { pathsToRoutes } from "../migrate/paths-to-routes.js";
@@ -19,6 +20,7 @@ import {
   validateSchemasOnlyOptions,
 } from "./generate-schemas-only.js";
 import { runIntro } from "./intro.js";
+import { resolveSchemaTypeOptions } from "./schema-type-options.js";
 import {
   createGeneratedArtifactsSummary,
   createRuntimeProgressMessage,
@@ -180,13 +182,16 @@ function buildProgram(
       alwaysFakeOptionals?: boolean;
       buildCache?: boolean;
       config?: string;
+      enumStyle?: unknown;
       generate?: boolean;
       generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
+      ignoreNullable?: unknown;
       open?: boolean;
       overlay?: string[];
       port: number;
+      preferInterfaces?: unknown;
       prefix: string;
       prune?: boolean;
       proxyUrl?: string;
@@ -196,6 +201,7 @@ function buildProgram(
       updateCheck: boolean;
       validateRequest: boolean;
       validateResponse: boolean;
+      validationJsdoc?: unknown;
       watch?: boolean;
       watchRoutes?: boolean;
       watchTypes?: boolean;
@@ -276,6 +282,16 @@ function buildProgram(
     const destinationPath = pathResolve(destination);
     const basePath = pathResolve(destinationPath);
 
+    let typeOptions: SchemaTypeOptions;
+    try {
+      typeOptions = resolveSchemaTypeOptions(options);
+    } catch (error) {
+      process.stderr.write(
+        `\n❌ ${error instanceof Error ? error.message : String(error)}\n\n`,
+      );
+      process.exit(1);
+    }
+
     if (schemasOnly) {
       const startupOutput = createStartupOutput(
         shouldUseColor({
@@ -319,6 +335,7 @@ function buildProgram(
           overlays: options.overlay ?? [],
           source,
           specs,
+          typeOptions,
         });
 
         process.stdout.write(
@@ -393,6 +410,7 @@ function buildProgram(
           Boolean(options.buildCache),
 
         prune: Boolean(options.prune),
+        typeOptions,
       },
 
       openApiPath: source,
@@ -643,6 +661,19 @@ function buildProgram(
     )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")
+    .option(
+      "--enum-style <style>",
+      "declare enums that name their members as a union (default), enum, or const",
+    )
+    .option("--ignore-nullable", "omit | null from nullable schema types")
+    .option(
+      "--prefer-interfaces",
+      "declare named object schemas as interfaces instead of type aliases",
+    )
+    .option(
+      "--validation-jsdoc",
+      "document schema constraints such as minLength and pattern in JSDoc",
+    )
     .option("-w, --watch", "generate + watch all code for changes")
     .option("--watch-types", "generate + watch types for changes")
     .option("--watch-routes", "generate + watch routes for changes")

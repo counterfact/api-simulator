@@ -34,6 +34,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 - Generate the default Context class with `[key: string]: any` and an instruction to remove it for strict typing. Preserve existing authored context files, including classes where that signature was removed. Compiler-check both the flexible default and the strict opt-in.
 - Preserve regeneration contract: existing route files are not overwritten; generated types are overwritten.
 - Support OpenAPI features through typed coders and requirement traversal rather than ad-hoc string logic.
+- Carry declaration options on the loaded specification so recursive coders use the same settings in each generation mode. Compare canonical schema paths and file bytes under equivalent settings.
 - Keep generated output deterministic and formatted via existing script/repository pipeline.
 - Coalesce case-variant logical type paths into one physical Script and allocate distinct exports in that module. Import and prune using the canonical module path. Test case collisions on a case-sensitive filesystem as well as checking case-insensitive file identity. Middleware helper types for existing handwritten directory variants use a separate migration-safe mapping.
 - Omit unavailable operation argument properties while assembling their AST, including per-version arguments. Keep pruning at the argument boundary: nested schema properties and generic response-builder methods have separate contracts.

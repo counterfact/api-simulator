@@ -53,6 +53,29 @@ Generation does not replace runtime validation. TypeScript cannot express every 
 
 Generated operation argument types include only the request inputs available for that operation. For example, an operation without query parameters has no `$.query` property. Versioned arguments include their version literal; unversioned arguments omit `version`. These properties are selected during generation, so the emitted argument is a plain object type.
 
+## Customize schema declarations
+
+Counterfact uses unions for enums and type aliases for named object schemas by default.
+These options apply to both the simulator types and standalone schema files.
+
+- `--enum-style enum` declares a TypeScript enum when the schema names every member with `x-enumNames` or `x-enum-varnames`. `--enum-style const` declares an object of values and a union type with the same name. Enums without member names use unions.
+- `--ignore-nullable` omits `null` from generated types for nullable schemas, including OpenAPI 3.1 type arrays such as `["string", "null"]`. Runtime validation continues to follow the spec.
+- `--prefer-interfaces` declares named object schemas as interfaces. Compositions such as `allOf` use type aliases.
+- `--validation-jsdoc` documents constraints such as `minLength`, `maximum`, `pattern`, and `minItems` on generated schemas and properties.
+
+Use the same settings to get matching schema files from either generation mode.
+For example, save these settings in `counterfact.yaml` and run either `--generate-types`
+or `--generate-schemas-only`.
+
+```yaml
+spec: ./openapi.yaml
+destination: ./api
+enum-style: enum
+ignore-nullable: true
+prefer-interfaces: true
+validation-jsdoc: true
+```
+
 ## Update a specification
 
 With specification watching enabled, save the OpenAPI document to regenerate the enabled artifacts. Types reflect the updated contract; existing route implementations retain your edits. Use your editor or TypeScript checks to find handlers whose assumptions no longer match the specification.
