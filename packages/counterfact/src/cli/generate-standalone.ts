@@ -34,7 +34,8 @@ const outputDirectory = (...segments: string[]): string =>
     .replace(/\/+$/u, "")
     .replace(/^\.$/u, "");
 
-export type StandaloneFlag = "--generate-schemas-only" | "--generate-client";
+export type StandaloneFlag =
+  "--generate-schemas-only" | "--generate-client" | "--generate-plugins";
 
 export interface StandaloneValidationInput {
   flag?: StandaloneFlag;
@@ -63,8 +64,9 @@ export function validateStandaloneOptions({
   }
 
   if (!destinationProvided) {
+    const directory = flag === "--generate-schemas-only" ? "schemas" : "client";
     throw new Error(
-      `${flag} requires a destination directory, for example: counterfact openapi.yaml ./${flag === "--generate-client" ? "client" : "schemas"} ${flag}`,
+      `${flag} requires a destination directory, for example: counterfact openapi.yaml ./${directory} ${flag}`,
     );
   }
 

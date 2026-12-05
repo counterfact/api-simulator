@@ -21,6 +21,7 @@ npx counterfact@latest [spec] [output] [options]
 | `--no-validate-response`    | —                  | Disable OpenAPI response validation                                   |
 | `--generate-types`          | `false`            | Generate types only                                                   |
 | `--generate-client`         | `false`            | Generate a [standalone Fetch client](#generate-a-typed-fetch-client)   |
+| `--generate-plugins`        | `false`            | Run [configured generation plugins](#run-generation-plugins)          |
 | `--generate-routes`         | `false`            | Generate routes only                                                  |
 | `--generate-schemas-only`   | `false`            | Write only the schema types into `[output]` (see below)               |
 | `--watch-types`             | `false`            | Watch and regenerate types only                                       |
@@ -55,6 +56,27 @@ npx counterfact@latest openapi.yaml ./client --generate-client
 ```
 
 This one-shot action requires an explicit output directory. It writes client files and exits. It accepts the same spec configuration and schema presentation options as simulator type generation. See [the generated Fetch client guide](../features/generated-client.md) for entry points, authentication, and version overrides.
+
+## Run generation plugins
+
+The experimental plugin mode runs the `plugins` list in your config file and exits. Use `--generate-plugins` or set `generatePlugins: true` in YAML. Supply a spec and an explicit destination just as you would for standalone client generation.
+
+For example, with the experimental adapter installed beside this config file:
+
+```yaml
+spec: ./openapi.yaml
+destination: ./generated
+plugins:
+  - module: "@counterfact/swagger-typescript-api-adapter"
+    options:
+      moduleClassSuffix: Client
+```
+
+```sh
+counterfact --config counterfact.yaml --generate-plugins
+```
+
+Use an installed ESM package name or a relative ESM module path. Counterfact resolves either from the config file’s directory. The module exports a default generation function and defines its own `options`. A single plugin can use the selected destination. When configuring multiple plugins, give each entry a distinct relative `output` subdirectory. Each API group and version adds a directory under its plugin’s output root. See the [standalone class client guide](../features/generated-client.md#generate-a-standalone-class-client).
 
 ## Generate only the schema types
 

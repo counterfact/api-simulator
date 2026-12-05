@@ -40,6 +40,54 @@ const examples = new Map([
   ["@counterfact/types", "examples/middleware.ts"],
 ]);
 
+async function verifyPluginCli(temporaryRoot) {
+  const consumers = path.join(temporaryRoot, "consumers");
+  const cli = path.join(
+    consumers,
+    "counterfact",
+    "node_modules",
+    "counterfact",
+    "bin",
+    "counterfact.js",
+  );
+  const project = path.join(
+    consumers,
+    "counterfact-swagger-typescript-api-adapter",
+  );
+  const source = path.join(project, "cli-plugin-spec.json");
+  const config = path.join(project, "counterfact.yaml");
+  const destination = path.join(project, "cli-plugin-output");
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Both fixtures live in the isolated adapter consumer.
+  await writeFile(
+    source,
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed plugin", version: "1" },
+      paths: {},
+      components: { schemas: { Pet: { type: "string" } } },
+    }),
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The explicit config locates a package installed away from the CLI and working directory.
+  await writeFile(
+    config,
+    JSON.stringify({
+      destination,
+      plugins: [{ module: "@counterfact/swagger-typescript-api-adapter" }],
+    }),
+  );
+  await run(
+    executable("node"),
+    [cli, source, "--config", config, "--generate-plugins"],
+    temporaryRoot,
+  );
+  for (const file of ["http-client.ts", "clients/index.ts", "types/Pet.ts"]) {
+    assert(
+      await pathExists(path.join(destination, file)),
+      `Plugin CLI output is missing ${file}`,
+    );
+  }
+}
+
 function executable(name) {
   return name === "node" ? process.execPath : name;
 }
@@ -510,6 +558,8 @@ try {
       failures.map((result) => result.reason),
       "Package consumers failed",
     );
+
+  await verifyPluginCli(temporaryRoot);
 
   process.stdout.write(
     `All isolated package closures and packed-consumer checks passed (${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).\n`,

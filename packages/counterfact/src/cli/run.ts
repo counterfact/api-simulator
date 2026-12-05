@@ -14,6 +14,7 @@ import { updateRouteTypes } from "../migrate/update-route-types.js";
 import { pathResolve } from "../util/forward-slash-path.js";
 import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
+import { generatePlugins } from "./generate-plugins.js";
 import {
   generateStandalone,
   STANDALONE_CONFLICTING_OPTIONS,
@@ -185,6 +186,7 @@ function buildProgram(
       enumStyle?: unknown;
       generate?: boolean;
       generateClient?: boolean;
+      generatePlugins?: boolean;
       generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
@@ -215,7 +217,7 @@ function buildProgram(
       configFilePath,
       options.config !== undefined,
     );
-    debug("fileConfig: %o", fileConfig);
+    debug("config keys: %o", Object.keys(fileConfig));
     // Even an empty config file signals an existing project. Only a truly
     // argument-free, unconfigured invocation enters the first-run flow.
     if (noArguments && !fs.existsSync(configFilePath)) {
@@ -231,9 +233,12 @@ function buildProgram(
       fileConfig["generateSchemasOnly"] === true;
     const clientOnly =
       options.generateClient === true || fileConfig["generateClient"] === true;
+    const pluginsOnly =
+      options.generatePlugins === true ||
+      fileConfig["generatePlugins"] === true;
 
     const updateCheckPromise =
-      options.updateCheck === false || schemasOnly || clientOnly
+      options.updateCheck === false || schemasOnly || clientOnly || pluginsOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -244,6 +249,7 @@ function buildProgram(
     // Apply config file values for any option that was not explicitly set on
     // the command line (i.e. its source is "default" or it was never defined).
     for (const [key, value] of Object.entries(fileConfig)) {
+      if (key === "plugins") continue;
       if (!knownOptionKeys.has(key)) {
         debug("ignoring unknown config key %s", key);
         continue;
@@ -295,8 +301,12 @@ function buildProgram(
       process.exit(1);
     }
 
-    if (schemasOnly || clientOnly) {
-      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
+    if (schemasOnly || clientOnly || pluginsOnly) {
+      const flag = pluginsOnly
+        ? "--generate-plugins"
+        : clientOnly
+          ? "--generate-client"
+          : "--generate-schemas-only";
       const startupOutput = createStartupOutput(
         shouldUseColor({
           isTTY: process.stdout.isTTY,
@@ -319,6 +329,11 @@ function buildProgram(
       }
 
       try {
+        if (pluginsOnly && (schemasOnly || clientOnly)) {
+          throw new Error(
+            "--generate-plugins cannot be combined with --generate-client or --generate-schemas-only.",
+          );
+        }
         if (schemasOnly && clientOnly) {
           throw new Error(
             "--generate-client cannot be combined with --generate-schemas-only.",
@@ -340,24 +355,41 @@ function buildProgram(
           );
         }
 
-        const count = await generateStandalone({
+        const input = {
           basePath,
-          target: clientOnly ? "client" : "schemas",
           overlays: options.overlay ?? [],
           source,
           specs,
           typeOptions,
-        });
+        };
+        const count = pluginsOnly
+          ? await generatePlugins({
+              ...input,
+              configPath: configFilePath,
+              plugins: fileConfig["plugins"],
+            })
+          : await generateStandalone({
+              ...input,
+              target: clientOnly ? "client" : "schemas",
+            });
 
         process.stdout.write(
           `${
-            clientOnly
-              ? startupOutput.success(`Generated Fetch client (${count} files)`)
-              : count === 0
-                ? startupOutput.warning("No schemas found; nothing was written")
-                : startupOutput.success(
-                    `Generated ${count} schema file${count === 1 ? "" : "s"}`,
+            pluginsOnly
+              ? startupOutput.success(
+                  `Generated plugin output (${count} files)`,
+                )
+              : clientOnly
+                ? startupOutput.success(
+                    `Generated Fetch client (${count} files)`,
                   )
+                : count === 0
+                  ? startupOutput.warning(
+                      "No schemas found; nothing was written",
+                    )
+                  : startupOutput.success(
+                      `Generated ${count} schema file${count === 1 ? "" : "s"}`,
+                    )
           }\n`,
         );
       } catch (error) {
@@ -675,6 +707,10 @@ function buildProgram(
     .option(
       "--generate-client",
       "generate a standalone Fetch client (requires a destination)",
+    )
+    .option(
+      "--generate-plugins",
+      "run the generation plugins listed in the config file (requires a destination)",
     )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")

@@ -6,6 +6,31 @@ importable classes in `clients/`, and canonical schema declarations in `types/`.
 Each class accepts an HTTP provider. The aggregate `Api` class passes one
 provider to all of its clients.
 
+## Generate from the CLI
+
+Install the Counterfact CLI and the adapter from the same experimental build.
+Set the plugin in the project’s `counterfact.yaml`.
+
+```yaml
+spec: ./openapi.yaml
+destination: ./generated
+plugins:
+  - module: "@counterfact/swagger-typescript-api-adapter"
+    options:
+      moduleNameFirstTag: true
+      moduleClassSuffix: Client
+```
+
+```sh
+counterfact --config counterfact.yaml --generate-plugins
+```
+
+This configuration replaces `--generate-http-client-only` for class client
+generation. To generate both a simulator and a class client, run the simulator
+generation action and then the plugin action with separate destinations.
+
+## Generate programmatically
+
 The generation API is experimental. Pass loaded specifications and an output
 directory for each one.
 

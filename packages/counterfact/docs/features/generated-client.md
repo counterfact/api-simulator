@@ -41,3 +41,9 @@ With a [multi-API configuration](../manual/multiple-apis.md), the entry point at
 For a [versioned group](./multiple-versions.md), `<group>/client/index.ts` selects routes by their version prefixes. Use the `versions` option on that entry point to provide typed overrides such as credentials or a base URL for a particular version. The leaf entry point at `<group>/client/<version>/index.ts` exposes that version's paths relative to the base URL you supply.
 
 With `--generate-client`, the same entry points are written directly to the chosen output, so the scoped and versioned paths are `<group>/index.ts` and `<group>/<version>/index.ts`.
+
+## Generate a standalone class client
+
+Install the Counterfact CLI and `@counterfact/swagger-typescript-api-adapter` from the same experimental build. Use [`--generate-plugins`](../api/cli.md#run-generation-plugins) with the adapter in your project’s config. This replaces the `--generate-http-client` and `--generate-http-client-only` actions in the experiment. Give the plugin its own destination if you also generate a simulator.
+
+The adapter writes `http-client.ts`, `clients/index.ts`, one module file per class in `clients/`, and the canonical schema declarations in `types/`. Import an individual class from its module or import the aggregate `Api` class from `clients/index.js`. Configure one generated `HttpClient` and pass it to each class, or pass it to `Api` to share the transport across all classes. Use unversioned specs with this adapter. The schema declaration flags apply to both modes when you compare class client schemas with `--generate-schemas-only`.

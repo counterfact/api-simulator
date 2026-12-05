@@ -145,8 +145,10 @@ class JourneyWorld:
     responses: dict[str, requests.Response] = field(default_factory=dict)
 
     @classmethod
-    def create(cls, prefix: str = "counterfact-journey-") -> JourneyWorld:
-        temporary_project = tempfile.TemporaryDirectory(prefix=prefix)
+    def create(
+        cls, prefix: str = "counterfact-journey-", parent: Path | None = None
+    ) -> JourneyWorld:
+        temporary_project = tempfile.TemporaryDirectory(prefix=prefix, dir=parent)
         project = Path(temporary_project.name)
         return cls(
             temporary_project=temporary_project,
