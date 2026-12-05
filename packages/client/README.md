@@ -54,3 +54,11 @@ after `body()`, clears the earlier entity so the last method wins.
 
 See [`examples/reusable-request.mjs`](./examples/reusable-request.mjs) for a
 complete example with a local HTTP server.
+
+## Fluent Fetch
+
+Use `createFetchRoute` from `@counterfact/client/fetch` when you have typed
+OpenAPI operation metadata. Its immutable route builder uses Fetch in both
+browsers and Node.js. It exposes `send()` once you supply the required inputs,
+supports streaming and typed multipart parts, and can apply authentication and
+precompiled response validators from the operation metadata.
