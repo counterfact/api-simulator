@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { test as base, expect } from "@playwright/test";
 import { usingTemporaryFiles } from "using-temporary-files";
-import { counterfact, type Simulator } from "counterfact";
+import { counterfact, type Simulator } from "@counterfact/api-simulator";
 
 interface TestFixtures {
   scenarioName: string | undefined;

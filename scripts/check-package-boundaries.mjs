@@ -18,7 +18,7 @@ export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
   ],
   "@counterfact/sta-client-generator": ["@counterfact/generator"],
   "@counterfact/types": [],
-  counterfact: [
+  "@counterfact/api-simulator": [
     "@counterfact/client",
     "@counterfact/generator",
     "@counterfact/openapi",
@@ -27,6 +27,13 @@ export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
     "@counterfact/types",
   ],
 });
+
+const APPLICATION_PACKAGES = new Set([
+  "@counterfact/api-simulator",
+  "@counterfact/fluent-client-generator",
+  "@counterfact/sta-client-generator",
+]);
+const LEGACY_SIMULATOR_PACKAGE = "counterfact";
 
 const PRODUCTION_DEPENDENCY_FIELDS = [
   "dependencies",
@@ -174,12 +181,11 @@ function isExported(manifest, subpath) {
   return patterns.length > 0 && hasExportTarget(exports[patterns[0]]);
 }
 
-function internalTarget(specifier, packageNames) {
+function packageNameForSpecifier(specifier) {
   const segments = specifier.split("/");
-  const name = specifier.startsWith("@")
+  return specifier.startsWith("@")
     ? segments.slice(0, 2).join("/")
     : segments[0];
-  return packageNames.has(name) ? name : undefined;
 }
 
 function isInside(parent, child) {
@@ -275,17 +281,24 @@ export async function validatePackageBoundaries(
     const internalDependencies = new Set();
 
     for (const dependency of packageInfo.dependencies) {
+      if (dependency === LEGACY_SIMULATOR_PACKAGE) {
+        errors.push(
+          `${packageInfo.name}: depends on the legacy simulator package ${dependency}`,
+        );
+      }
       if (byName.has(dependency)) {
         internalDependencies.add(dependency);
+        if (APPLICATION_PACKAGES.has(dependency)) {
+          errors.push(
+            `${packageInfo.name}: production dependency on application ${dependency}`,
+          );
+        }
         if (!allowed.has(dependency)) {
           errors.push(
             `${packageInfo.name}: disallowed dependency on ${dependency}`,
           );
         }
-      } else if (
-        dependency === "counterfact" ||
-        dependency.startsWith("@counterfact/")
-      ) {
+      } else if (dependency.startsWith("@counterfact/")) {
         errors.push(
           `${packageInfo.name}: dependency names unknown Counterfact package ${dependency}`,
         );
@@ -370,8 +383,14 @@ export async function validatePackageBoundaries(
           continue;
         }
 
-        const targetName = internalTarget(specifier, packageNames);
-        if (targetName === undefined) {
+        const targetName = packageNameForSpecifier(specifier);
+        if (targetName === LEGACY_SIMULATOR_PACKAGE) {
+          errors.push(
+            `${packageInfo.name}: imports legacy simulator package at ${relativeFile}:${line}: ${specifier}`,
+          );
+        }
+        const targetPackage = byName.get(targetName);
+        if (targetPackage === undefined) {
           if (specifier.startsWith("@counterfact/")) {
             errors.push(
               `${packageInfo.name}: import names unknown Counterfact package at ${relativeFile}:${line}: ${specifier}`,
@@ -381,23 +400,19 @@ export async function validatePackageBoundaries(
         }
 
         if (
-          packageInfo.name !== "counterfact" &&
-          targetName === "counterfact"
+          targetName !== packageInfo.name &&
+          APPLICATION_PACKAGES.has(targetName)
         ) {
           errors.push(
-            `${packageInfo.name}: focused package imports counterfact at ${relativeFile}:${line}`,
+            `${packageInfo.name}: imports application ${targetName} at ${relativeFile}:${line}`,
           );
         }
 
-        const targetPackage = byName.get(targetName);
         const subpath =
           specifier === targetName
             ? "."
             : `.${specifier.slice(targetName.length)}`;
-        if (
-          targetPackage !== undefined &&
-          !isExported(targetPackage.manifest, subpath)
-        ) {
+        if (!isExported(targetPackage.manifest, subpath)) {
           errors.push(
             `${packageInfo.name}: private/deep import is not exported by ${targetName} at ${relativeFile}:${line}: ${specifier}`,
           );

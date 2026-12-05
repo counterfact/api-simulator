@@ -22,6 +22,7 @@ const openApiPackageRoot = path.resolve(packageRoot, "../openapi");
 const replPackageRoot = path.resolve(packageRoot, "../repl");
 const runtimePackageRoot = path.resolve(packageRoot, "../runtime");
 const typesPackageRoot = path.resolve(packageRoot, "../types");
+const simulatorPackageName = "@counterfact/api-simulator";
 const fixturesDirectory = path.join(testDirectory, "fixtures");
 const updateFixtures = process.argv.includes("--update-fixtures");
 const expectedPackFilesPath = path.join(fixturesDirectory, "pack-files.json");
@@ -177,7 +178,7 @@ export async function verifyPackedConsumer({ consumerDirectory, pack }) {
   const installedRoot = path.join(
     consumerDirectory,
     "node_modules",
-    "counterfact",
+    simulatorPackageName,
   );
   const installedManifest = await json(
     path.join(installedRoot, "package.json"),
@@ -234,10 +235,10 @@ export async function verifyPackedConsumer({ consumerDirectory, pack }) {
     runtimeCheckPath,
     `import assert from "node:assert/strict";
 import path from "node:path";
-import * as counterfactPackage from "counterfact";
+import * as counterfactPackage from ${JSON.stringify(simulatorPackageName)};
 
 assert.deepEqual(Object.keys(counterfactPackage).sort(), ${JSON.stringify(expectedManifest.runtimeExports)});
-await assert.rejects(import("counterfact/dist/app.js"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+await assert.rejects(import(${JSON.stringify(`${simulatorPackageName}/dist/app.js`)}), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
 
 const config = {
   alwaysFakeOptionals: false,
@@ -276,6 +277,9 @@ await running.stop();
     path.join(installedRuntimeRoot, "package.json"),
   );
   assert.equal(installedRuntimeManifest.dependencies.counterfact, undefined);
+  assert.ok(
+    !Object.hasOwn(installedRuntimeManifest.dependencies, simulatorPackageName),
+  );
   assert.equal(
     installedRuntimeManifest.dependencies["@counterfact/generator"],
     undefined,
@@ -339,6 +343,12 @@ assert.equal(typeof createMswHandlers, "function");
     ["--help"],
     installedBinaryOptions,
   );
+  const scopedHelpResult = await run(
+    "npm",
+    ["exec", "--offline", "--", simulatorPackageName, "--help"],
+    installedBinaryOptions,
+  );
+  assert.equal(scopedHelpResult.stdout, helpResult.stdout);
   for (const option of [
     "--generate",
     "--serve",
@@ -441,7 +451,7 @@ const invalid: Schemas["HealthStatus"] = 123;
     path.join(consumerDirectory, "consumer.ts"),
     `import { loadOpenApiDocument } from "@counterfact/openapi";
 import type { Middleware } from "@counterfact/types";
-import { counterfact, type MockRequest, type SpecConfig } from "counterfact";
+import { counterfact, type MockRequest, type SpecConfig } from ${JSON.stringify(simulatorPackageName)};
 
 const spec: SpecConfig = { group: "smoke", source: "./openapi.yaml" };
 declare const middleware: Middleware;

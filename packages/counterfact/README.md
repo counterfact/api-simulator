@@ -4,8 +4,12 @@ Counterfact turns an OpenAPI document into a useful local API in one command.
 It is for frontend developers who need to build while the real backend is
 incomplete, unavailable, unstable, or owned by another team.
 
+The scoped package is the simulator's distribution name in this experiment.
+To try it before publication, run `yarn build` from the repository root and
+use `yarn counterfact` with the same arguments.
+
 ```sh
-npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
+npx @counterfact/api-simulator@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
 The command creates editable route files and generated TypeScript contracts in
@@ -23,7 +27,7 @@ Requires Node.js 22.22 or newer. Counterfact supports Swagger 2.0 and OpenAPI
 dependency and commit the lockfile:
 
 ```sh
-npm install --save-dev counterfact
+npm install --save-dev @counterfact/api-simulator
 npx counterfact ./openapi.yaml api
 ```
 

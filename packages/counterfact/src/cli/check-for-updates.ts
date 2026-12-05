@@ -30,7 +30,7 @@ export async function checkForUpdates(currentVersion: string): Promise<void> {
 
   try {
     const response = await fetch(
-      "https://registry.npmjs.org/counterfact/latest",
+      "https://registry.npmjs.org/@counterfact%2Fapi-simulator/latest",
     );
 
     if (!response.ok) {
@@ -46,7 +46,7 @@ export async function checkForUpdates(currentVersion: string): Promise<void> {
         `\n⚠️  You're running counterfact ${currentVersion}\n`,
       );
       process.stdout.write(`   Latest version is ${latestVersion}\n`);
-      process.stdout.write(`   Run: npx counterfact@latest\n`);
+      process.stdout.write(`   Run: npx @counterfact/api-simulator@latest\n`);
     }
   } catch (error) {
     debug("update check error: %o", error);

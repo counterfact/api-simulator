@@ -35,7 +35,7 @@ const stages = [
   },
   {
     label: "Counterfact CLI",
-    workspace: "counterfact",
+    workspace: "@counterfact/api-simulator",
     commands: [["build:app"]],
   },
 ];

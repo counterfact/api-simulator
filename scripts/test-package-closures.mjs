@@ -18,6 +18,7 @@ import { verifyPackedConsumer } from "../packages/counterfact/test/package/count
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "..");
 const packagesRoot = path.join(repositoryRoot, "packages");
+const simulatorPackageName = "@counterfact/api-simulator";
 const typeScriptCli = path.join(
   repositoryRoot,
   "node_modules",
@@ -145,6 +146,71 @@ if (id !== 42) throw new Error("Unexpected response body");
     project,
   );
   await run(process.execPath, ["built/client-consumer.js"], project);
+}
+
+async function verifySchemaCli(project, installedWorkspaces, manifest) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/generator",
+    "@counterfact/openapi",
+  ]);
+  assert.deepEqual(manifest.bin, {
+    "counterfact-schemas": "bin/counterfact-schemas.js",
+  });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The contract is written inside the isolated schema generator consumer.
+  await writeFile(
+    path.join(project, "openapi.json"),
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed schema generator", version: "1" },
+      paths: {},
+      components: {
+        schemas: {
+          Pet: {
+            type: "object",
+            properties: { name: { type: "string" } },
+            required: ["name"],
+          },
+        },
+      },
+    }),
+  );
+  await run(
+    "npm",
+    [
+      "exec",
+      "--offline",
+      "--",
+      "counterfact-schemas",
+      "openapi.json",
+      "schemas",
+      "--prefer-interfaces",
+    ],
+    project,
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Inspect the generated output inside the isolated schema consumer.
+  const generated = await readdir(path.join(project, "schemas"));
+  assert.deepEqual(generated, ["Pet.ts"]);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The generated schema is read from the isolated schema generator consumer.
+  const schema = await readFile(
+    path.join(project, "schemas", "Pet.ts"),
+    "utf8",
+  );
+  assert.match(schema, /export interface Pet/u);
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--noEmit",
+      "schemas/Pet.ts",
+    ],
+    project,
+  );
 }
 
 async function verifyStaCli(project, installedWorkspaces) {
@@ -571,13 +637,25 @@ async function verifyConsumer({
     : undefined;
   await verifyDeclarations(consumerDirectory, manifest, examplePath);
   await runExample(consumerDirectory, examplePath);
+  if (name === "@counterfact/generator") {
+    await verifySchemaCli(consumerDirectory, installedWorkspaces, manifest);
+  }
   if (name === "@counterfact/fluent-client-generator") {
     await verifyFluentCli(consumerDirectory, installedWorkspaces);
   }
   if (name === "@counterfact/sta-client-generator") {
     await verifyStaCli(consumerDirectory, installedWorkspaces);
   }
-  if (name === "counterfact") {
+  if (name === simulatorPackageName) {
+    assert.deepEqual([...installedWorkspaces].sort(), [
+      simulatorPackageName,
+      "@counterfact/client",
+      "@counterfact/generator",
+      "@counterfact/openapi",
+      "@counterfact/repl",
+      "@counterfact/runtime",
+      "@counterfact/types",
+    ]);
     await verifyPackedConsumer({
       consumerDirectory,
       pack: tarballs.get(name).metadata,
@@ -615,14 +693,14 @@ try {
     recursive: true,
   });
   process.stdout.write(
-    "Packing counterfact with its prepack lifecycle (builds its workspace dependencies)...\n",
+    `Packing ${simulatorPackageName} with its prepack lifecycle (builds its workspace dependencies)...\n`,
   );
 
   const tarballs = new Map();
   tarballs.set(
-    "counterfact",
+    simulatorPackageName,
     await packWorkspace(
-      workspaces.get("counterfact"),
+      workspaces.get(simulatorPackageName),
       tarballDirectory,
       cacheDirectory,
       true,
@@ -636,7 +714,7 @@ try {
     await run("yarn", ["workspace", name, "build"], repositoryRoot);
   }
   for (const name of topologicalOrder) {
-    if (name === "counterfact") continue;
+    if (name === simulatorPackageName) continue;
     const workspace = workspaces.get(name);
     assert(workspace);
     tarballs.set(

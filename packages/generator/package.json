@@ -15,7 +15,11 @@
       "import": "./dist/typescript.js"
     }
   },
+  "bin": {
+    "counterfact-schemas": "bin/counterfact-schemas.js"
+  },
   "files": [
+    "bin",
     "dist",
     "examples",
     "README.md",

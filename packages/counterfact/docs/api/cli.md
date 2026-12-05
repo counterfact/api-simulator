@@ -1,7 +1,7 @@
 # CLI and configuration
 
 ```
-npx counterfact@latest [spec] [output] [options]
+npx @counterfact/api-simulator@latest [spec] [output] [options]
 ```
 
 | Flag                        | Default            | Description                                                           |
@@ -33,7 +33,7 @@ npx counterfact@latest [spec] [output] [options]
 
 The action flags above default to false individually. When no action flag is supplied, the CLI enables generation, watching, serving, the REPL, and cache building together. Supplying an action flag selects the requested actions. CLI values override values loaded from `counterfact.yaml` or `--config`.
 
-Run `npx counterfact@latest --help` for the full list.
+Run `npx @counterfact/api-simulator@latest --help` for the full list.
 
 ## Schema presentation options
 
@@ -59,8 +59,17 @@ For a class-based SDK, use [the standalone STA-compatible generator](../features
 
 ## Generate only the schema types
 
+The shared generator package provides the standalone `counterfact-schemas`
+command. Install `@counterfact/generator` or pass the package name to `npx`.
+
 ```sh
-npx counterfact@latest openapi.yaml ./schemas --generate-schemas-only
+npx @counterfact/generator openapi.yaml ./schemas
+```
+
+The simulator also supports the schema-only flag.
+
+```sh
+npx @counterfact/api-simulator@latest openapi.yaml ./schemas --generate-schemas-only
 ```
 
 `--generate-schemas-only` writes the schema types and nothing else: no routes, scenarios, helper types, `types/index.ts`, `.cache`, or server. It needs an explicit `[output]` directory and an OpenAPI 3.x document (Swagger 2.0 is rejected).
@@ -91,7 +100,7 @@ validate-response: true
 update-check: false
 ```
 
-This assumes `openapi.yaml` exists beside the config. Run `npx counterfact@latest` from that directory to generate, watch, and serve it with the REPL. To run only selected actions, set their keys explicitly, such as `generate: true` for a generation-only run.
+This assumes `openapi.yaml` exists beside the config. Run `npx @counterfact/api-simulator@latest` from that directory to generate, watch, and serve it with the REPL. To run only selected actions, set their keys explicitly, such as `generate: true` for a generation-only run.
 
 - Use long option names without `--`. Both kebab-case and camelCase keys work: `validate-request` and `validateRequest` are equivalent.
 - For a negative flag, use the positive key with `false`: `--no-validate-request` becomes `validate-request: false`, and `--no-update-check` becomes `update-check: false`.
@@ -198,7 +207,7 @@ actions:
 Pass `--overlay` one or more times. Overlays are applied in the order they appear:
 
 ```bash
-npx counterfact@latest openapi.yaml ./out --overlay base-overlay.yaml --overlay env-overlay.yaml
+npx @counterfact/api-simulator@latest openapi.yaml ./out --overlay base-overlay.yaml --overlay env-overlay.yaml
 ```
 
 With `--watch`, changes to any local overlay reapply the complete ordered
@@ -210,7 +219,7 @@ polled or watched.
 Pass `overlays` on each specification entry (`SpecConfig`) in the second argument to `counterfact()`. `basePath` is the output directory; an empty group uses the single-API flat layout. See [API groups](../manual/concepts.md#api-groups-versions-and-url-prefixes).
 
 ```ts
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 await counterfact({ basePath: "api" }, [
   {

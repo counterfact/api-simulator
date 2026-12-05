@@ -1052,6 +1052,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@counterfact/api-simulator@workspace:packages/counterfact":
+  version: 0.0.0-use.local
+  resolution: "@counterfact/api-simulator@workspace:packages/counterfact"
+  dependencies:
+    "@counterfact/client": "npm:0.4.0"
+    "@counterfact/generator": "npm:2.2.0"
+    "@counterfact/openapi": "npm:0.1.7"
+    "@counterfact/repl": "npm:0.1.15"
+    "@counterfact/runtime": "npm:1.0.1"
+    "@counterfact/types": "npm:0.5.0"
+    chokidar: "npm:6.0.0"
+    commander: "npm:15.0.0"
+    debug: "npm:4.4.3"
+    http-terminator: "npm:3.2.0"
+    js-yaml: "npm:5.5.0"
+    open: "npm:11.0.4"
+    posthog-node: "npm:5.57.2"
+    typescript: "npm:6.0.3"
+  bin:
+    counterfact: bin/counterfact.js
+  languageName: unknown
+  linkType: soft
+
 "@counterfact/client@npm:0.4.0, @counterfact/client@workspace:packages/client":
   version: 0.0.0-use.local
   resolution: "@counterfact/client@workspace:packages/client"
@@ -1088,6 +1111,8 @@ __metadata:
     debug: "npm:4.4.3"
     prettier: "npm:3.9.10"
     typescript: "npm:6.0.3"
+  bin:
+    counterfact-schemas: bin/counterfact-schemas.js
   languageName: unknown
   linkType: soft
 
@@ -4401,29 +4426,6 @@ __metadata:
     typescript: "npm:6.0.3"
     using-temporary-files: "npm:2.2.1"
     vite: "npm:8.3.5"
-  languageName: unknown
-  linkType: soft
-
-"counterfact@workspace:packages/counterfact":
-  version: 0.0.0-use.local
-  resolution: "counterfact@workspace:packages/counterfact"
-  dependencies:
-    "@counterfact/client": "npm:0.4.0"
-    "@counterfact/generator": "npm:2.2.0"
-    "@counterfact/openapi": "npm:0.1.7"
-    "@counterfact/repl": "npm:0.1.15"
-    "@counterfact/runtime": "npm:1.0.1"
-    "@counterfact/types": "npm:0.5.0"
-    chokidar: "npm:6.0.0"
-    commander: "npm:15.0.0"
-    debug: "npm:4.4.3"
-    http-terminator: "npm:3.2.0"
-    js-yaml: "npm:5.5.0"
-    open: "npm:11.0.4"
-    posthog-node: "npm:5.57.2"
-    typescript: "npm:6.0.3"
-  bin:
-    counterfact: bin/counterfact.js
   languageName: unknown
   linkType: soft
 

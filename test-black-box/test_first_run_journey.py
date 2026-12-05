@@ -354,7 +354,9 @@ def documentation_works(journey):
 @then("Counterfact prints explicit startup guidance and exits without generating files")
 def unattended_guidance(journey):
     if journey.terminal is not None:
-        journey.terminal.wait_for("Run without OpenAPI: npx counterfact _", STARTUP_TIMEOUT)
+        journey.terminal.wait_for(
+            "Run without OpenAPI: npx @counterfact/api-simulator _", STARTUP_TIMEOUT
+        )
         output = journey.transcript()
         assert terminal_exit(journey) == 0, journey.logs()
     else:
