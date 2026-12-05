@@ -60,10 +60,10 @@ groups and appending handlers to authored files.
 ### AST assembly
 
 Type coders compose `TypeNode`s, and runtime coders compose `Expression`s through
-`write()`. `Script` assembles import, export, and version declarations into a
-`SourceFile`; the TypeScript printer emits it before Prettier formats the result.
-Versioned operations register declaration builders rather than raw source text.
-Context imports resolve their module paths before printing.
+`write()`. `Script` assembles the module's declarations for the TypeScript
+printer, and Prettier formats the result. The simulator assembles versioned
+operation declarations and resolves context imports from the authored route
+layout before passing them to `Script`.
 
 The standalone versions, scenario, middleware, and starter-file generators use
 the same AST helpers. Repository regeneration reads existing route ASTs to find
@@ -97,7 +97,7 @@ openapi.yaml
 │       │             ParametersTypeCoder              │
 │       │             ResponsesTypeCoder               │
 │       │                    │                         │
-│       │             SchemaTypeCoder / SchemaCoder    │
+│       │             SchemaTypeCoder                  │
 │       │                                              │
 │       └──▶ Script (one per output file)              │
 └──────────────────┬───────────────────────────────────┘

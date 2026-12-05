@@ -8,6 +8,7 @@ import {
   typeReference,
   unionType,
 } from "@counterfact/generator/typescript";
+import { importSharedType } from "./simulator-type-imports.js";
 
 /** Multipart file types must not change the same model's JSON representation. */
 export class MultipartSchemaTypeCoder extends SchemaTypeCoder {
@@ -27,7 +28,7 @@ export class MultipartSchemaTypeCoder extends SchemaTypeCoder {
         this.requirement.get("format")?.data === "binary") ||
       types.includes("file")
     ) {
-      const file = typeReference(script.importSharedType("MultipartFile"));
+      const file = typeReference(importSharedType(script, "MultipartFile"));
       const alternatives: ts.TypeNode[] = [file];
       if (
         types.includes("null") ||

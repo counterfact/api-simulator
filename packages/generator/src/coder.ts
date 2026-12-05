@@ -156,8 +156,7 @@ export class Coder {
    * Returns the repository-relative path of the script where this coder's
    * export should live when imported by another script.
    *
-   * Subclasses override this to place type exports in `types/paths/…` and
-   * route exports in `routes/…`.
+   * Subclasses choose the output module for their declarations.
    */
   public modulePath(): string {
     return "did-not-override-coder-modulePath.ts";

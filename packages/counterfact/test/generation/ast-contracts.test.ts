@@ -100,7 +100,8 @@ describe("AST parameter and response contracts", () => {
     );
     const source = printNode(
       coder.writeCode({
-        importSharedType: (name: string) => name,
+        relativePathToBase: "..",
+        importExternalType: (name: string) => name,
       }),
     );
 

@@ -29,6 +29,12 @@ import { READ_ONLY_COMMENTS } from "./read-only-comments.js";
 import { ResponsesTypeCoder } from "./responses-type-coder.js";
 import { MultipartSchemaTypeCoder } from "./multipart-schema-type-coder.js";
 import { normalizeOpenApiPath } from "./openapi-path.js";
+import { setOperationVersionBuilder } from "./operation-versions.js";
+import {
+  importContextType,
+  importSharedType,
+  importVersionsType,
+} from "./simulator-type-imports.js";
 
 export interface SecurityScheme {
   in?: "cookie" | "header" | "query";
@@ -342,16 +348,16 @@ export class OperationTypeCoder extends TypeCoder {
     baseName: string,
     modulePath: string,
   ): ts.TypeNode {
-    const xType = script.importSharedType("WideOperationArgument");
+    const xType = importSharedType(script, "WideOperationArgument");
 
-    script.importSharedType("COUNTERFACT_RESPONSE");
+    importSharedType(script, "COUNTERFACT_RESPONSE");
 
-    script.contextRoutePath = normalizeOpenApiPath(
-      this.requirement.url.split("/").at(-2)!.replaceAll("~1", "/"),
+    const contextTypeImportName = importContextType(
+      script,
+      normalizeOpenApiPath(
+        this.requirement.url.split("/").at(-2)!.replaceAll("~1", "/"),
+      ),
     );
-    const contextTypeImportName = script.importExternalType("Context", {
-      context: true,
-    });
 
     const parameters = this.getEffectiveParameters();
 
@@ -529,14 +535,13 @@ export class OperationTypeCoder extends TypeCoder {
   ): ts.Statement[] | undefined {
     if (this.version === "") return undefined;
     script.comments = READ_ONLY_COMMENTS;
-    const versioned = script.importVersionsType("Versioned");
-    const promise = script.importSharedType("MaybePromise");
-    const response = script.importSharedType("COUNTERFACT_RESPONSE");
-    script.setVersionBuilder(
-      script.operationVersionKey(
-        this.getOperationBaseName(),
-        this.logicalRoute,
-      ),
+    const versioned = importVersionsType(script, "Versioned");
+    const promise = importSharedType(script, "MaybePromise");
+    const response = importSharedType(script, "COUNTERFACT_RESPONSE");
+    setOperationVersionBuilder(
+      script,
+      this.getOperationBaseName(),
+      this.logicalRoute,
       (versions) => {
         const mapName = `${name}_$_Versions`;
         return [
@@ -569,9 +574,9 @@ export class OperationTypeCoder extends TypeCoder {
 
   public override writeCode(script: Script): ts.TypeNode {
     script.comments = READ_ONLY_COMMENTS;
-    script.importSharedType("WideOperationArgument");
-    script.importSharedType("MaybePromise");
-    script.importSharedType("COUNTERFACT_RESPONSE");
+    importSharedType(script, "WideOperationArgument");
+    importSharedType(script, "MaybePromise");
+    importSharedType(script, "COUNTERFACT_RESPONSE");
     const arg = this.buildDollarArgType(
       script,
       this.getOperationBaseName(),
@@ -589,13 +594,13 @@ export class OperationTypeCoder extends TypeCoder {
  * `types/<version>/paths/<path>.types.ts`.
  *
  * When called from a *different* script (e.g. the shared
- * `types/paths/…` script via `Script.declareVersion`), `write()` delegates to
+ * `types/paths/…` script when resolving versions), `write()` delegates to
  * `script.importType(this)` so that the type is written to the per-version
  * file and an import is added to the calling script.
  *
  * Only the dollar-argument type body is emitted — the
  * function-wrapper `($: Versioned<…>) => MaybePromise<COUNTERFACT_RESPONSE>`
- * is assembled by the shared script's `versionsTypeStatements()`.
+ * is assembled by the simulator's versioned operation writer.
  */
 export class VersionedArgTypeCoder extends OperationTypeCoder {
   public override get exportId(): string {

@@ -1,4 +1,5 @@
 import {
+  Coder,
   Requirement,
   Specification,
   printNode,
@@ -14,6 +15,10 @@ import {
   VersionedArgTypeCoder,
 } from "../../src/generation/operation-type-coder.js";
 import { Repository } from "../../src/generation/repository.js";
+import {
+  declareOperationVersion,
+  operationVersionStatements,
+} from "../../src/generation/operation-versions.js";
 
 function format(code) {
   return formatCode(code, { parser: "typescript" });
@@ -42,12 +47,8 @@ const dummyScript = {
     return "default";
   },
 
-  importExternalType() {
-    return "ExternalType";
-  },
-
-  importSharedType() {
-    return "SharedType";
+  importExternalType(name) {
+    return name === "Context" ? "ExternalType" : "SharedType";
   },
 
   importType() {
@@ -55,6 +56,7 @@ const dummyScript = {
   },
 
   path: ".",
+  relativePathToBase: "",
 };
 
 function createScriptWithExportTracking() {
@@ -979,16 +981,6 @@ describe("an OperationTypeCoder (versioned)", () => {
     expect(result).toEqual([]);
   });
 
-  it("registers a versionBuilder on the shared script", () => {
-    const coder = new OperationTypeCoder(makeRequirement(), "v1", "get");
-    const repository = new Repository();
-    const sharedScript = repository.get(coder.modulePath());
-
-    coder.exportDeclarations(sharedScript, "HTTP_GET");
-
-    expect(sharedScript.versionBuilders.has("HTTP_GET")).toBe(true);
-  });
-
   it("formatter generates correct merged type for two versions", async () => {
     const requirement = makeRequirement();
     const repository = new Repository();
@@ -996,20 +988,25 @@ describe("an OperationTypeCoder (versioned)", () => {
       new OperationTypeCoder(requirement, "v1", "get").modulePath(),
     );
 
-    // Run writeCode to register the formatter
     const coder = new OperationTypeCoder(requirement, "v1", "get");
     coder.exportDeclarations(sharedScript, "HTTP_GET");
 
-    const formatter = sharedScript.versionBuilders.get("HTTP_GET")!;
+    class VersionTypeCoder extends Coder {
+      public override write() {
+        return typeReference(`HTTP_GET_$_${this.version}`);
+      }
+    }
+    for (const version of ["v1", "v2"])
+      declareOperationVersion(
+        sharedScript,
+        new VersionTypeCoder(requirement, version),
+        "HTTP_GET",
+        coder.logicalRoute,
+      );
 
-    const versionCodes = new Map([
-      ["v1", typeReference("HTTP_GET_$_v1")],
-      ["v2", typeReference("HTTP_GET_$_v2")],
-    ]);
-
-    const result = await formatCode(printStatements(formatter(versionCodes)), {
-      parser: "typescript",
-    });
+    const result = await format(
+      printStatements(await operationVersionStatements(sharedScript)),
+    );
 
     expect(result).toContain("HTTP_GET_$_Versions");
     expect(result).toMatch(/v1:\s*HTTP_GET_\$_v1/u);
@@ -1053,15 +1050,22 @@ describe("an OperationTypeCoder (versioned)", () => {
       const sharedScript = repository.get(opTypeCoder.modulePath());
       const routeScript = repository.get(`routes/v${version}/pets.ts`);
 
-      sharedScript.declareVersion(versionedArgCoder, "HTTP_GET");
+      declareOperationVersion(
+        sharedScript,
+        versionedArgCoder,
+        "HTTP_GET",
+        opTypeCoder.logicalRoute,
+      );
       routeScript.importType(opTypeCoder);
     }
 
     const sharedScript = repository.get("types/paths/pets.types.ts");
 
-    await sharedScript.finished();
+    await repository.finished();
 
-    const contents = await sharedScript.contents();
+    const contents = await sharedScript.contents({
+      leadingDeclarations: await operationVersionStatements(sharedScript),
+    });
 
     // The shared file must export a merged HTTP_GET type
     expect(contents).toContain("HTTP_GET_$_Versions");

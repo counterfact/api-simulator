@@ -38,9 +38,7 @@ export async function canonicalModules(
 
   for (const [path, script] of schemaScripts) {
     const unsupportedImport =
-      [...script.externalImport.values()].map((entry) =>
-        typeof entry.modulePath === "string" ? entry.modulePath : "context",
-      )[0] ??
+      script.externalImport.values().next().value?.modulePath ??
       [...script.imports.values()]
         .map((entry) => entry.script.path)
         .find((importedPath) => !importedPath.startsWith(schemaPrefix));

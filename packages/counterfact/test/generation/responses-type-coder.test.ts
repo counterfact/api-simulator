@@ -61,7 +61,10 @@ describe("a ResponsesTypeCoder", () => {
 
   it("imports HttpStatusCode explicitly when default is present", () => {
     const names: string[] = [];
-    const script = { importSharedType: (name: string) => names.push(name) };
+    const script = {
+      relativePathToBase: "..",
+      importExternalType: (name: string) => names.push(name),
+    };
     printNode(
       new ResponsesTypeCoder(
         new Requirement({ 200: {}, default: {} }),
@@ -72,7 +75,10 @@ describe("a ResponsesTypeCoder", () => {
 
   it("does not mistake an example named HttpStatusCode for a type dependency", () => {
     const names: string[] = [];
-    const script = { importSharedType: (name: string) => names.push(name) };
+    const script = {
+      relativePathToBase: "..",
+      importExternalType: (name: string) => names.push(name),
+    };
     printNode(
       new ResponsesTypeCoder(
         new Requirement({

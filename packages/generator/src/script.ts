@@ -6,13 +6,11 @@ import {
   importDeclaration,
   objectExpression,
   typeAlias,
-  typeLiteral,
-  typeProperty,
   unknownType,
   withComment,
 } from "./ast.js";
 import { escapePathForWindows } from "./windows-escape.js";
-import { pathJoin, pathRelative, pathDirname } from "./forward-slash-path.js";
+import { pathRelative, pathDirname } from "./forward-slash-path.js";
 import type { Coder, ExportStatement } from "./coder.js";
 import type { ScriptRegistry } from "./script-registry.js";
 
@@ -26,42 +24,30 @@ interface ImportEntry {
   script: Script;
 }
 
-export type ModuleReference = string | { context: true };
-
 interface ExternalImportEntry {
   exportedName?: string;
   isDefault?: boolean;
   isType: boolean;
-  modulePath: ModuleReference;
+  modulePath: string;
+}
+
+interface RenderOptions {
+  /** Final module specifiers, keyed by the local import name. */
+  importPaths?: ReadonlyMap<string, string>;
+  /** Declarations that appear after imports and before the usual declarations. */
+  leadingDeclarations?: readonly ts.Statement[];
 }
 
 /** One generated module: coders register nodes; printing occurs after resolution. */
 export class Script<Registry extends ScriptRegistry = ScriptRegistry> {
   public comments: string[] = [];
-  public contextRoutePath?: string;
   public exports = new Map<string, ExportStatement>();
-  public versions = new Map<string, Map<string, ExportStatement>>();
-  public versionBuilders = new Map<
-    string,
-    (versions: Map<string, ts.TypeNode>) => ts.Statement[]
-  >();
   public imports = new Map<string, ImportEntry>();
   public externalImport = new Map<string, ExternalImportEntry>();
   public cache = new Map<string, string>();
   public reservedNames = new Set<string>();
   public localTypes = new Map<string, ts.TypeNode>();
   public statementBuilders = new Map<string, () => ts.Statement[]>();
-
-  private readonly primaryVersionPaths = new Map<string, string>();
-
-  public operationVersionKey(name: string, logicalPath: string): string {
-    const first = this.primaryVersionPaths.get(name);
-    if (first === undefined) {
-      this.primaryVersionPaths.set(name, logicalPath);
-      return name;
-    }
-    return first === logicalPath ? name : `${name}:${logicalPath}`;
-  }
 
   public constructor(
     public repository: Registry,
@@ -186,14 +172,12 @@ export class Script<Registry extends ScriptRegistry = ScriptRegistry> {
 
   public importExternal(
     name: string,
-    modulePath: ModuleReference,
+    modulePath: string,
     isType = false,
   ): string {
     const existing = [...this.externalImport].find(
       ([, entry]) =>
-        (entry.modulePath === modulePath ||
-          (typeof entry.modulePath !== "string" &&
-            typeof modulePath !== "string")) &&
+        entry.modulePath === modulePath &&
         entry.isType === isType &&
         entry.exportedName === name,
     );
@@ -210,100 +194,35 @@ export class Script<Registry extends ScriptRegistry = ScriptRegistry> {
     this.externalImport.set(local, { isType, modulePath, exportedName: name });
     return local;
   }
-  public importExternalType(name: string, path: ModuleReference): string {
+  public importExternalType(name: string, path: string): string {
     return this.importExternal(name, path, true);
-  }
-  public importSharedType(name: string): string {
-    return this.importExternalType(
-      name,
-      pathJoin(this.relativePathToBase, "counterfact-types/index.ts"),
-    );
-  }
-  public importVersionsType(name: string): string {
-    return this.importExternalType(
-      name,
-      pathJoin(this.relativePathToBase, "types/versions.ts"),
-    );
   }
   public exportType(coder: Coder): string {
     return this.export(coder, true);
   }
 
-  public setVersionBuilder(
-    name: string,
-    builder: (versions: Map<string, ts.TypeNode>) => ts.Statement[],
-  ): void {
-    this.versionBuilders.set(name, builder);
-  }
-
-  public declareVersion(coder: Coder, name: string): void {
-    const versions =
-      this.versions.get(name) ?? new Map<string, ExportStatement>();
-    this.versions.set(name, versions);
-    if (versions.has(coder.version)) return;
-    const entry: ExportStatement = {
-      done: false,
-      id: coder.exportId,
-      isDefault: false,
-      isType: true,
-      jsdoc: "",
-    };
-    versions.set(coder.version, entry);
-    entry.promise = coder
-      .delegate()
-      .then((available) => {
-        entry.node = available.write(this);
-        return available;
-      })
-      .catch((error: Error) => {
-        entry.node = unknownType();
-        entry.error = error;
-        return undefined;
-      })
-      .finally(() => {
-        entry.done = true;
-      });
-  }
-
   public isInProgress(): boolean {
-    return [
-      ...this.exports.values(),
-      ...[...this.versions.values()].flatMap((versions) => [
-        ...versions.values(),
-      ]),
-    ].some((entry) => !entry.done);
+    return [...this.exports.values()].some((entry) => !entry.done);
   }
 
   public finished(): Promise<(Coder | undefined)[]> {
     return Promise.all(
-      [
-        ...this.exports.values(),
-        ...[...this.versions.values()].flatMap((versions) => [
-          ...versions.values(),
-        ]),
-      ].map((entry) => entry.promise!),
+      [...this.exports.values()].map((entry) => entry.promise!),
     );
   }
 
   public externalImportStatements(
-    contextPath?: string,
+    importPaths?: ReadonlyMap<string, string>,
   ): ts.ImportDeclaration[] {
-    return Array.from(this.externalImport, ([name, entry]) => {
-      const modulePath =
-        typeof entry.modulePath === "string"
-          ? entry.modulePath
-          : (contextPath ??
-            pathRelative(pathDirname(this.path), "routes/_.context.ts"));
-      return importDeclaration(
+    return Array.from(this.externalImport, ([name, entry]) =>
+      importDeclaration(
         name,
-        modulePath.startsWith(".") || typeof entry.modulePath === "string"
-          ? modulePath
-          : `./${modulePath}`,
+        importPaths?.get(name) ?? entry.modulePath,
         entry.isType,
         entry.isDefault,
         entry.exportedName ?? name,
-      );
-    });
+      ),
+    );
   }
 
   public importStatements(): ts.ImportDeclaration[] {
@@ -371,40 +290,16 @@ export class Script<Registry extends ScriptRegistry = ScriptRegistry> {
     });
   }
 
-  public versionsTypeStatements(): ts.Statement[] {
-    const statements: ts.Statement[] = [];
-    const unbuilt: ts.PropertySignature[] = [];
-    for (const [name, versions] of this.versions) {
-      const types = new Map<string, ts.TypeNode>();
-      for (const [version, entry] of versions) {
-        if (!entry.node || !ts.isTypeNode(entry.node))
-          throw new Error(`Expected a type for ${name} version ${version}`);
-        types.set(version, entry.node);
-      }
-      const builder = this.versionBuilders.get(name);
-      if (builder) statements.push(...builder(types));
-      else
-        unbuilt.push(
-          typeProperty(
-            name,
-            typeLiteral(
-              [...types].map(([version, type]) => typeProperty(version, type)),
-            ),
-          ),
-        );
-    }
-    if (unbuilt.length > 0)
-      statements.push(typeAlias("Versions", typeLiteral(unbuilt)));
-    return statements;
-  }
-
-  public async contents(contextPath?: string): Promise<string> {
+  public async contents({
+    importPaths,
+    leadingDeclarations = [],
+  }: RenderOptions = {}): Promise<string> {
     await this.finished();
     return formatStatements(
       [
-        ...this.externalImportStatements(contextPath),
+        ...this.externalImportStatements(importPaths),
         ...this.importStatements(),
-        ...this.versionsTypeStatements(),
+        ...leadingDeclarations,
         ...[...this.localTypes].map(([name, type]) =>
           typeAlias(name, type, false),
         ),

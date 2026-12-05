@@ -1,9 +1,7 @@
 import ts from "typescript";
 import {
   importDeclaration,
-  stringType,
   typeLiteral,
-  typeProperty,
   valueExpression,
   printNode,
 } from "../src/ast.js";
@@ -151,24 +149,6 @@ describe("a Script", () => {
     ]);
   });
 
-  it("creates import statements for shared types", () => {
-    const repository = new ScriptRegistry("types/");
-
-    const script1 = repository.get("paths/import-to-me.ts");
-    const script2 = repository.get("paths/sub/sub/import-to-me.ts");
-
-    script1.importSharedType("SomeType");
-    script2.importSharedType("SomeType");
-
-    expect(script1.externalImportStatements().map(printNode)).toStrictEqual([
-      'import type { SomeType } from "../counterfact-types/index.ts";',
-    ]);
-
-    expect(script2.externalImportStatements().map(printNode)).toStrictEqual([
-      'import type { SomeType } from "../../../counterfact-types/index.ts";',
-    ]);
-  });
-
   it("handles relative import statements", () => {
     const repository = new ScriptRegistry("types/");
 
@@ -238,48 +218,6 @@ describe("a Script", () => {
     ]);
   });
 
-  it("declares versioned code grouped by name and coder version", async () => {
-    const repository = new ScriptRegistry("types/");
-
-    class V1AccountTypeCoder extends Coder {
-      public version = "1.0.0";
-
-      *names() {
-        yield "AccountV1";
-      }
-
-      write() {
-        return typeLiteral([typeProperty("id", stringType())]);
-      }
-    }
-
-    class V2AccountTypeCoder extends Coder {
-      public version = "2.0.0";
-
-      *names() {
-        yield "AccountV2";
-      }
-
-      write() {
-        return typeLiteral([
-          typeProperty("id", stringType()),
-          typeProperty("email", stringType()),
-        ]);
-      }
-    }
-
-    const script = repository.get("export-to-me.ts");
-
-    script.declareVersion(new V1AccountTypeCoder({}), "Account");
-    script.declareVersion(new V2AccountTypeCoder({}), "Account");
-
-    await script.finished();
-
-    expect(script.versionsTypeStatements().map(printNode)).toStrictEqual([
-      'export type Versions = { Account: { "1.0.0": { id: string; }; "2.0.0": { id: string; email: string; }; }; };',
-    ]);
-  });
-
   it("outputs the contents (import and export statements)", async () => {
     const repository = new ScriptRegistry("types/");
 
@@ -314,25 +252,6 @@ describe("a Script", () => {
     script.exportDefault(new ClassCoder({}));
     await expect(script.contents()).resolves.toBe(
       '// This is a comment.\nimport { foo } from "./foo.js";\nexport const bar = "Bar";\nexport default (class {});\n',
-    );
-  });
-
-  it("outputs the contents including Versions when versions are declared", async () => {
-    const repository = new ScriptRegistry("types/");
-    const script = repository.get("script.ts");
-
-    class UserCoder extends Coder {
-      public version = "2025-01";
-
-      write() {
-        return typeLiteral([typeProperty("id", stringType())]);
-      }
-    }
-
-    script.declareVersion(new UserCoder({}), "User");
-
-    await expect(script.contents()).resolves.toContain(
-      'export type Versions = { User: { "2025-01": { id: string } } };\n',
     );
   });
 });

@@ -18,6 +18,7 @@ import {
   VersionedArgTypeCoder,
   type SecurityScheme,
 } from "./operation-type-coder.js";
+import { declareOperationVersion } from "./operation-versions.js";
 
 /**
  * Generates the default route handler stub for a single OpenAPI operation.
@@ -160,7 +161,7 @@ export class OperationCoder extends Coder {
 
     if (this.version !== "") {
       // For versioned APIs: register this version's $-argument type on the
-      // shared script so that Script.versionsTypeStatements() can emit the
+      // shared module so the simulator can emit the
       // merged handler type after all versions have been declared.
       const versionedArgCoder = new VersionedArgTypeCoder(
         this.requirement,
@@ -173,12 +174,11 @@ export class OperationCoder extends Coder {
         operationTypeCoder.modulePath(),
       );
 
-      sharedScript.declareVersion(
+      declareOperationVersion(
+        sharedScript,
         versionedArgCoder,
-        sharedScript.operationVersionKey(
-          operationTypeCoder.getOperationBaseName(),
-          operationTypeCoder.logicalRoute,
-        ),
+        operationTypeCoder.getOperationBaseName(),
+        operationTypeCoder.logicalRoute,
       );
     }
 

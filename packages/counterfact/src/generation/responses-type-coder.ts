@@ -9,6 +9,7 @@ import {
   unionType,
 } from "@counterfact/generator/typescript";
 import { ResponseTypeCoder } from "./response-type-coder.js";
+import { importSharedType } from "./simulator-type-imports.js";
 
 function statusName(status: string): ts.NumericLiteral | ts.StringLiteral {
   return /^\d+$/u.test(status)
@@ -88,10 +89,10 @@ export class ResponsesTypeCoder extends TypeCoder {
   }
 
   public override writeCode(script: Script): ts.TypeNode {
-    script.importSharedType("ResponseBuilderFactory");
+    importSharedType(script, "ResponseBuilderFactory");
     const type = this.buildResponseObjectType(script);
     if (this.requirement.has("default")) {
-      script.importSharedType("HttpStatusCode");
+      importSharedType(script, "HttpStatusCode");
     }
     return typeReference("ResponseBuilderFactory", [type]);
   }

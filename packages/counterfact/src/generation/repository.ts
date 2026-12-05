@@ -43,6 +43,11 @@ import {
   migrateLegacyRoutes,
   ROUTE_MIGRATION_RECORD,
 } from "./migrate-route-layout.js";
+import {
+  operationVersionStatements,
+  resolveOperationVersions,
+} from "./operation-versions.js";
+import { contextImportPaths } from "./simulator-type-imports.js";
 
 const debug = createDebug("counterfact:server:repository");
 
@@ -87,6 +92,12 @@ export class Repository extends ScriptRegistry {
 
   protected override additionalScripts(): Iterable<Script<this>> {
     return this.routesByPath.values();
+  }
+
+  public override async finished(): Promise<void> {
+    // Register per-version imports before the registry settles the modules they discover.
+    await resolveOperationVersions(this.scripts.values());
+    await super.finished();
   }
 
   /**
@@ -192,9 +203,12 @@ export class Repository extends ScriptRegistry {
           return;
         const output = this.outputPath(logical);
         const fullPath = resolveDestinationPath(destination, output);
-        const contents = await script.contents(
-          this.findContextPath(destination, output, script.contextRoutePath),
-        );
+        const contents = await script.contents({
+          importPaths: contextImportPaths(script, (route) =>
+            this.findContextPath(destination, output, route),
+          ),
+          leadingDeclarations: await operationVersionStatements(script),
+        });
         await ensureDirectoryExists(fullPath);
         if (routeScript && existsSync(fullPath)) {
           await this.appendNewHandlers(fullPath, script);
@@ -240,13 +254,7 @@ export class Repository extends ScriptRegistry {
               await fs.writeFile(fullPath, await collisionRouteContents(group));
               return;
             }
-            const contents = await script.contents(
-              this.findContextPath(
-                destination,
-                target,
-                script.contextRoutePath,
-              ),
-            );
+            const contents = await script.contents();
             // Only routes that share a file declare their paths. Every other
             // route keeps the historic layout and case-insensitive matching.
             await fs.writeFile(fullPath, contents);
