@@ -2,11 +2,7 @@ import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
 import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
 
-import {
-  generateFetchClient,
-  type SchemaTypeOptions,
-} from "@counterfact/generator";
-import { pathJoin } from "../util/forward-slash-path.js";
+import type { SchemaTypeOptions } from "@counterfact/generator";
 import { prepareCache, registerMockRoutes } from "./mock-routes.js";
 import { Repository } from "./repository.js";
 import { Specification } from "@counterfact/generator/typescript";
@@ -71,7 +67,6 @@ export class CodeGenerator extends EventTarget {
    *
    * Loads the OpenAPI spec from `openapiPath`, optionally prunes defunct route
    * files, and generates the mock server’s routes and types in `destination`.
-   * Type generation also writes the corresponding Fetch client.
    *
    * @param repository - Injectable repository instance; defaults to a fresh one
    *   (primarily useful in tests).
@@ -96,14 +91,6 @@ export class CodeGenerator extends EventTarget {
 
     if (!deferWrite) {
       await this.finishGeneration(repository);
-    }
-
-    if (this.generateOptions.types) {
-      await generateFetchClient(
-        specification,
-        pathJoin(destination, "client"),
-        this.version,
-      );
     }
 
     debug("finished writing the files");

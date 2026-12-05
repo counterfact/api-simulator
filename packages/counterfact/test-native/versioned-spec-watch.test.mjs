@@ -50,6 +50,13 @@ it(
     await usingTemporaryFiles(async ($) => {
       await $.add("v1.json", spec({ "/greeting": operation() }));
       await $.add("v2.json", spec({ "/greeting": operation() }));
+      const retiredClients = [
+        "api/client/index.ts",
+        "api/greetings/client/index.ts",
+        "api/greetings/client/v1/index.ts",
+      ];
+      const oldClient = "// Previously generated client\n";
+      for (const client of retiredClients) await $.add(client, oldClient);
       const simulator = await counterfact(
         {
           basePath: $.path("api"),
@@ -73,9 +80,8 @@ it(
       };
       try {
         await expectBothVersions();
-        const v1Client = "api/greetings/client/v1/index.ts";
-        const v2Client = "api/greetings/client/v2/index.ts";
-        const v1Before = await $.read(v1Client);
+        for (const client of retiredClients)
+          expect(await $.read(client)).toBe(oldClient);
         await $.add(
           "v2.json",
           spec({
@@ -91,8 +97,6 @@ it(
             '"/newer"',
           );
           await expectBothVersions();
-          expect(await $.read(v2Client)).toContain('"/newer"');
-          expect(await $.read(v1Client)).toBe(v1Before);
         });
         await $.add(
           "api/greetings/routes/greeting.ts",
@@ -155,8 +159,6 @@ it(
         });
         await $.add("v2.json", spec({ "/newer": operation() }));
         await eventually(async () => {
-          expect(await $.read(v1Client)).toContain('"/greeting"');
-          expect(await $.read(v2Client)).not.toContain('"/greeting"');
           const content = await $.read(shared);
           expect(content).toContain("v1: HTTP_GET_$_v1");
           expect(content).not.toContain("v2: HTTP_GET_$_v2");
@@ -164,6 +166,11 @@ it(
             '"/newer"',
           );
         });
+        for (const client of retiredClients)
+          expect(await $.read(client)).toBe(oldClient);
+        await expect(
+          $.read("api/greetings/client/v2/index.ts"),
+        ).rejects.toThrow();
       } finally {
         await stop();
       }

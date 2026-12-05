@@ -46,3 +46,15 @@ Feature: Generate a standalone class-based SDK
       | unwrapResponseData       |
       | typePrefix               |
       | typeSuffix               |
+
+
+  Scenario Outline: Report retired nested class client config before simulator startup
+    Given a configured class client and OpenAPI spec
+    When I run counterfact with the retired nested generation key "<key>"
+    Then counterfact directs me to the standalone generator without starting
+
+    Examples:
+      | key                |
+      | httpClient         |
+      | moduleNameFirstTag |
+      | module-name-index  |

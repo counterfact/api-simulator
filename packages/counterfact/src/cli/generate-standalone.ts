@@ -1,19 +1,13 @@
 import {
-  generateFetchClient,
   generateSchemas,
-  generateConsolidatedClient,
-  generateVersionedClient,
-  type ClientVersion,
   type SchemaTypeOptions,
 } from "@counterfact/generator";
-import { Specification } from "@counterfact/generator/typescript";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
 
 /**
- * Options that start servers, watchers, or other generators.
- * Standalone generation selects a single output target.
+ * Options that start servers, watchers, or simulator generation.
  */
 export const STANDALONE_CONFLICTING_OPTIONS = [
   "generate",
@@ -36,10 +30,9 @@ const outputDirectory = (...segments: string[]): string =>
     .replace(/\/+$/u, "")
     .replace(/^\.$/u, "");
 
-export type StandaloneFlag = "--generate-schemas-only" | "--generate-client";
+export const SCHEMAS_ONLY_FLAG = "--generate-schemas-only";
 
 export interface StandaloneValidationInput {
-  flag?: StandaloneFlag;
   /** Conflicting options that were explicitly passed on the command line. */
   conflictingOptions: readonly string[];
   /** Whether the user supplied the destination instead of relying on the default. */
@@ -52,7 +45,6 @@ export interface StandaloneValidationInput {
  * Reject conflicting actions and output directories shared by multiple specs.
  */
 export function validateStandaloneOptions({
-  flag = "--generate-schemas-only",
   conflictingOptions,
   destinationProvided,
   source,
@@ -60,26 +52,25 @@ export function validateStandaloneOptions({
 }: StandaloneValidationInput): void {
   if (conflictingOptions.length > 0) {
     throw new Error(
-      `${flag} cannot be combined with ${conflictingOptions.map(toFlag).join(", ")}.`,
+      `${SCHEMAS_ONLY_FLAG} cannot be combined with ${conflictingOptions.map(toFlag).join(", ")}.`,
     );
   }
 
   if (!destinationProvided) {
-    const directory = flag === "--generate-schemas-only" ? "schemas" : "client";
     throw new Error(
-      `${flag} requires a destination directory, for example: counterfact openapi.yaml ./${directory} ${flag}`,
+      `${SCHEMAS_ONLY_FLAG} requires a destination directory, for example: counterfact openapi.yaml ./schemas ${SCHEMAS_ONLY_FLAG}`,
     );
   }
 
   const entries = specs ?? [{ source, group: "" }];
 
   if (entries.length === 0 || entries.some((entry) => entry.source === "_")) {
-    throw new Error(`${flag} requires an OpenAPI document.`);
+    throw new Error(`${SCHEMAS_ONLY_FLAG} requires an OpenAPI document.`);
   }
 
   if (entries.length > 1 && entries.some((entry) => entry.group === "")) {
     throw new Error(
-      `${flag} requires every spec to define a non-empty group when more than one spec is configured.`,
+      `${SCHEMAS_ONLY_FLAG} requires every spec to define a non-empty group when more than one spec is configured.`,
     );
   }
 
@@ -92,7 +83,7 @@ export function validateStandaloneOptions({
 
     if (seen.has(directory)) {
       throw new Error(
-        `${flag} found more than one spec for group ${JSON.stringify(entry.group)} and version ${JSON.stringify(version)}; each group and version must write to a unique output directory (${JSON.stringify(directory)}).`,
+        `${SCHEMAS_ONLY_FLAG} found more than one spec for group ${JSON.stringify(entry.group)} and version ${JSON.stringify(version)}; each group and version must write to a unique output directory (${JSON.stringify(directory)}).`,
       );
     }
 
@@ -103,7 +94,7 @@ export function validateStandaloneOptions({
 
     if (wasVersioned !== undefined && wasVersioned !== (version !== "")) {
       throw new Error(
-        `${flag} cannot mix versioned and unversioned specs in group ${JSON.stringify(entry.group)}.`,
+        `${SCHEMAS_ONLY_FLAG} cannot mix versioned and unversioned specs in group ${JSON.stringify(entry.group)}.`,
       );
     }
 
@@ -112,7 +103,6 @@ export function validateStandaloneOptions({
 }
 
 export interface StandaloneRunInput {
-  target?: "schemas" | "client";
   basePath: string;
   overlays: readonly string[];
   source: string;
@@ -121,7 +111,7 @@ export interface StandaloneRunInput {
 }
 
 /**
- * Writes the requested standalone output for every spec under its group and
+ * Writes the schema files for every spec under its group and
  * version. Specs run one at a time so output is deterministic.
  */
 export async function generateStandalone({
@@ -129,58 +119,20 @@ export async function generateStandalone({
   overlays,
   source,
   specs,
-  target = "schemas",
   typeOptions,
 }: StandaloneRunInput): Promise<number> {
   let count = 0;
-  const clientsByGroup = new Map<string, ClientVersion[]>();
   const entries = specs ?? [{ source, group: "" }];
   for (const spec of entries) {
     const destination = spec.group ? pathJoin(basePath, spec.group) : basePath;
-    const version = spec.version?.trim() ?? "";
-    const specOverlays = spec.overlays ?? overlays;
-
-    if (target === "schemas") {
-      count += (
-        await generateSchemas({
-          source: spec.source,
-          destination,
-          overlays: specOverlays,
-          version,
-          typeOptions,
-        })
-      ).length;
-    } else {
-      const specification = await Specification.fromFile(
-        spec.source,
-        specOverlays,
-      );
-      specification.typeOptions = typeOptions ?? {};
-      count += (await generateFetchClient(specification, destination, version))
-        .length;
-      if (version !== "") {
-        const versions = clientsByGroup.get(destination) ?? [];
-        versions.push({ version, prefix: spec.prefix ?? "" });
-        clientsByGroup.set(destination, versions);
-      }
-    }
-  }
-
-  for (const [destination, versions] of clientsByGroup) {
-    count += (await generateVersionedClient(destination, versions)).length;
-  }
-
-  if (target === "client") {
     count += (
-      await generateConsolidatedClient(
-        basePath,
-        entries.map(({ group, prefix, version }) => ({
-          group,
-          prefix: prefix ?? "",
-          version: version?.trim() ?? "",
-        })),
-        "",
-      )
+      await generateSchemas({
+        source: spec.source,
+        destination,
+        overlays: spec.overlays ?? overlays,
+        version: spec.version?.trim() ?? "",
+        typeOptions,
+      })
     ).length;
   }
   return count;

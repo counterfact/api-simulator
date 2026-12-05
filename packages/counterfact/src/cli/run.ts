@@ -9,6 +9,10 @@ import open from "open";
 import type { SchemaTypeOptions } from "@counterfact/generator";
 
 import { counterfact, type SpecConfig } from "../app.js";
+import {
+  retiredGenerationKey,
+  retiredGenerationMessage,
+} from "../generation/retired-client-options.js";
 import { pathsToRoutes } from "../migrate/paths-to-routes.js";
 import { updateRouteTypes } from "../migrate/update-route-types.js";
 import { pathResolve } from "../util/forward-slash-path.js";
@@ -16,6 +20,7 @@ import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
 import {
   generateStandalone,
+  SCHEMAS_ONLY_FLAG,
   STANDALONE_CONFLICTING_OPTIONS,
   validateStandaloneOptions,
 } from "./generate-standalone.js";
@@ -43,6 +48,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PORT = 3100;
 
 const RETIRED_GENERATION_FLAGS = [
+  "--generate-client",
   "--generate-plugins",
   "--generate-http-client",
   "--generate-http-client-only",
@@ -66,10 +72,6 @@ const RETIRED_GENERATION_CONFIG_KEYS = new Set([
   "plugins",
   "httpClient",
 ]);
-
-function retiredGenerationMessage(option: string): string {
-  return `${option} is no longer supported by counterfact. Generate class-based SDKs separately with npx @counterfact/sta-client-generator openapi.yaml ./sdk. See counterfact.dev/features/generated-client/ for migration details.`;
-}
 
 type SpecOptionEntry = {
   source: string;
@@ -228,7 +230,6 @@ function buildProgram(
       config?: string;
       enumStyle?: unknown;
       generate?: boolean;
-      generateClient?: boolean;
       generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
@@ -260,9 +261,10 @@ function buildProgram(
       options.config !== undefined,
     );
     debug("config keys: %o", Object.keys(fileConfig));
-    const retiredKey = Object.keys(fileConfig).find((key) =>
-      RETIRED_GENERATION_CONFIG_KEYS.has(key),
-    );
+    const retiredKey =
+      Object.keys(fileConfig).find((key) =>
+        RETIRED_GENERATION_CONFIG_KEYS.has(key),
+      ) ?? retiredGenerationKey(fileConfig["generate"]);
     if (retiredKey !== undefined)
       program.error(retiredGenerationMessage(retiredKey));
     // Even an empty config file signals an existing project. Only a truly
@@ -278,11 +280,9 @@ function buildProgram(
     const schemasOnly =
       options.generateSchemasOnly === true ||
       fileConfig["generateSchemasOnly"] === true;
-    const clientOnly =
-      options.generateClient === true || fileConfig["generateClient"] === true;
 
     const updateCheckPromise =
-      options.updateCheck === false || schemasOnly || clientOnly
+      options.updateCheck === false || schemasOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -344,8 +344,7 @@ function buildProgram(
       process.exit(1);
     }
 
-    if (schemasOnly || clientOnly) {
-      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
+    if (schemasOnly) {
       const startupOutput = createStartupOutput(
         shouldUseColor({
           isTTY: process.stdout.isTTY,
@@ -368,13 +367,7 @@ function buildProgram(
       }
 
       try {
-        if (schemasOnly && clientOnly) {
-          throw new Error(
-            "--generate-client cannot be combined with --generate-schemas-only.",
-          );
-        }
         validateStandaloneOptions({
-          flag,
           conflictingOptions,
           destinationProvided:
             fileConfig["destination"] !== undefined ||
@@ -385,7 +378,7 @@ function buildProgram(
 
         if (ignoredConfigOptions.length > 0) {
           process.stderr.write(
-            `ℹ️  Ignoring config file options that do not apply to ${flag}: ${ignoredConfigOptions.join(", ")}\n`,
+            `ℹ️  Ignoring config file options that do not apply to ${SCHEMAS_ONLY_FLAG}: ${ignoredConfigOptions.join(", ")}\n`,
           );
         }
 
@@ -395,18 +388,15 @@ function buildProgram(
           source,
           specs,
           typeOptions,
-          target: clientOnly ? "client" : "schemas",
         });
 
         process.stdout.write(
           `${
-            clientOnly
-              ? startupOutput.success(`Generated Fetch client (${count} files)`)
-              : count === 0
-                ? startupOutput.warning("No schemas found; nothing was written")
-                : startupOutput.success(
-                    `Generated ${count} schema file${count === 1 ? "" : "s"}`,
-                  )
+            count === 0
+              ? startupOutput.warning("No schemas found; nothing was written")
+              : startupOutput.success(
+                  `Generated ${count} schema file${count === 1 ? "" : "s"}`,
+                )
           }\n`,
         );
       } catch (error) {
@@ -721,10 +711,6 @@ function buildProgram(
     .option(
       "--generate-schemas-only",
       "write only the #/components/schemas types, directly into [destination] (requires a destination; no routes, scenarios, or server)",
-    )
-    .option(
-      "--generate-client",
-      "generate a standalone Fetch client (requires a destination)",
     )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")

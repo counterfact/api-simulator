@@ -11,10 +11,6 @@ import {
   type OpenApiRouteDocument,
 } from "@counterfact/client";
 import {
-  generateConsolidatedClient,
-  generateVersionedClient,
-} from "@counterfact/generator";
-import {
   ContextRegistry,
   ScenarioRegistry,
   StoreLoader,
@@ -27,6 +23,10 @@ import { ApiRunner } from "./api-runner.js";
 import { sendTelemetry } from "./cli/telemetry.js";
 import type { Config } from "./config.js";
 import { Repository } from "./generation/repository.js";
+import {
+  retiredGenerationKey,
+  retiredGenerationMessage,
+} from "./generation/retired-client-options.js";
 import { generateVersionsTsContent } from "./generation/versions-ts-generator.js";
 import { ensureDirectoryExists } from "./util/ensure-directory-exists.js";
 
@@ -280,6 +280,10 @@ export async function counterfact<TStore = unknown>(
   options: CounterfactOptions,
   specs?: SpecConfig[],
 ) {
+  const retiredKey = retiredGenerationKey(options.generate);
+  if (retiredKey !== undefined)
+    throw new Error(retiredGenerationMessage(retiredKey));
+
   const config: Config = {
     alwaysFakeOptionals: false,
     buildCache: true,
@@ -469,6 +473,10 @@ export async function counterfact<TStore = unknown>(
   }
 
   async function start(overrides: CounterfactStartOptions = {}) {
+    const retiredKey = retiredGenerationKey(overrides.generate);
+    if (retiredKey !== undefined)
+      throw new Error(retiredGenerationMessage(retiredKey));
+
     const options = {
       ...config,
       ...overrides,
@@ -528,15 +536,6 @@ export async function counterfact<TStore = unknown>(
             }
             if (sharedRepository)
               await bucket[0]!.finishGeneration(sharedRepository);
-            if (options.generate.types) {
-              const versions = bucket
-                .filter((runner) => runner.openApiPath !== "_")
-                .map(({ prefix, version }) => ({ prefix, version }));
-              await generateVersionedClient(
-                nodePath.join(config.basePath, group, "client"),
-                versions,
-              );
-            }
             return undefined;
           });
           // A failed save must not prevent later edits from regenerating.
@@ -549,12 +548,6 @@ export async function counterfact<TStore = unknown>(
     );
 
     if (options.generate?.types) {
-      const clients = runners
-        .filter((runner) => runner.openApiPath !== "_")
-        .map(({ group, version, prefix }) => ({ group, version, prefix }));
-      // Spec watchers update the contracts this entry point already imports.
-      await generateConsolidatedClient(config.basePath, clients);
-
       // Build a per-group map of unique non-empty version strings in
       // declaration order. new Set() preserves insertion order so the first
       // occurrence of each version is kept and duplicates are dropped without

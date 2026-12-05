@@ -40,6 +40,13 @@ terminal. The command creates starter files in the ignored `playground/`
 directory. Vite reloads the page when you edit `playground/main.ts`. Requests
 to `/api` on the playground go to the simulator from the same origin.
 
+With the playground running, use a second terminal at the repository root to
+generate the Fetch client.
+
+```sh
+node packages/fluent-client-generator/bin/fluent-client-generator.js packages/counterfact/test/fixtures/openapi/example.yaml out/client
+```
+
 Replace `playground/main.ts` with this example to test a generated client.
 
 ```ts
@@ -53,11 +60,28 @@ document.querySelector("#result")?.replaceChildren(`GET /ping → ${status}`);
 ```
 
 The page should show `GET /ping → 204`. Run `yarn tsc -p playground` to
-check types. For `yarn go:multiple-versions`, import the client from
-`../packages/counterfact/out/multiple-versions/client/index.js` and
-pass `new URL("/api", window.location.origin)` as the base URL. Use
-`route("/v2/greeting").method("get").send()` to try v2, where `route` is
-the function returned by `createClient()`.
+check types.
+
+For the versioned example, run these commands from the repository root in the
+first terminal.
+
+```sh
+yarn workspace @counterfact/fluent-client-generator build
+yarn go:multiple-versions
+```
+
+In the second terminal, generate the client from the workspace directory so
+the config's relative spec paths resolve.
+
+```sh
+cd packages/counterfact
+node ../fluent-client-generator/bin/fluent-client-generator.js --config test/fixtures/config/multiple-versions.yaml
+```
+
+Import `../packages/counterfact/out/multiple-versions/index.js` in
+`playground/main.ts`. Keep `new URL("/api", window.location.origin)` as the
+base URL and use `route("/v2/greeting").method("get").send()` to try v2.
+
 To try your own spec, run `yarn build`, then
 `node scripts/go.mjs ./openapi.yaml out`.
 

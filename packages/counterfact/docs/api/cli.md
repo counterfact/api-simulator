@@ -20,7 +20,6 @@ npx counterfact@latest [spec] [output] [options]
 | `--no-validate-request`     | —                  | Disable OpenAPI request validation                                    |
 | `--no-validate-response`    | —                  | Disable OpenAPI response validation                                   |
 | `--generate-types`          | `false`            | Generate types only                                                   |
-| `--generate-client`         | `false`            | Generate a [standalone Fetch client](#generate-a-typed-fetch-client)  |
 | `--generate-routes`         | `false`            | Generate routes only                                                  |
 | `--generate-schemas-only`   | `false`            | Write only the schema types into `[output]` (see below)               |
 | `--watch-types`             | `false`            | Watch and regenerate types only                                       |
@@ -45,18 +44,18 @@ Run `npx counterfact@latest --help` for the full list.
 | `--prefer-interfaces`  | `false` | Declare named object schemas as interfaces         |
 | `--validation-jsdoc`   | `false` | Document schema constraints in JSDoc               |
 
-These options apply to simulator types, standalone Fetch clients and schemas. Watch runs use the same settings as initial generation.
+These options apply to simulator types and standalone schemas. Both client generators also accept these schema presentation options. Watch runs use the same settings as initial generation.
 See [Customize schema declarations](../features/generated-code.md#customize-schema-declarations) for YAML settings and examples.
 
 ## Generate a typed Fetch client
 
 ```sh
-npx counterfact@latest openapi.yaml ./client --generate-client
+npx @counterfact/fluent-client-generator openapi.yaml ./client
 ```
 
-This one-shot action requires an explicit output directory. It writes client files and exits. It accepts the same spec configuration and schema presentation options as simulator type generation. See [the generated Fetch client guide](../features/generated-client.md) for entry points, authentication, and version overrides.
+The fluent generator requires an explicit output directory. Pass `--watch` to rebuild on local spec or overlay changes. See [the generated Fetch client guide](../features/generated-client.md) for configuration, entry points, authentication, and version overrides.
 
-For a class-based SDK, use [the standalone STA-compatible generator](../features/generated-client.md#generate-a-standalone-class-client). If your project still contains the former HTTP client flags or experimental SDK configuration, follow the [client migration guide](../features/generated-client.md#migrate-from-the-published-client-generators).
+For a class-based SDK, use [the standalone STA-compatible generator](../features/generated-client.md#generate-a-standalone-class-client). If your project still contains the former client flags or experimental SDK configuration, follow the [client migration guide](../features/generated-client.md#migrate-from-the-published-client-generators).
 
 ## Generate only the schema types
 

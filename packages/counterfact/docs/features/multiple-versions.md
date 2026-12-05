@@ -118,29 +118,30 @@ Key points:
 
 ## Calling a versioned API
 
-Import the root generated Fetch client and configure the base URL once. Include
+Copy your `spec` list into `client.yaml`, set `destination: ./client`, and run
+`npx @counterfact/fluent-client-generator --config client.yaml`. Import the root
+client and configure the base URL once. Include
 the configured prefix in the route path. Each path and method determines the
 request inputs and response type. If versions declare the same full path and
 method, the first matching contract in config order takes precedence.
 
 ```ts
-import { createClient } from "./api/client/index.js";
+import { createClient } from "./client/index.js";
 
 const route = createClient({ baseUrl: "http://localhost:3100" });
 const v1 = await route("/api/v1/items").method("get").send();
 const v2 = await route("/api/v2/items").method("get").send();
 ```
 
-Import from `./api/catalog/client/index.js` to include only the catalog group,
-or from `./api/catalog/client/v2/index.js` for a single version. The group
+Import from `./client/catalog/index.js` to include only the catalog group,
+or from `./client/catalog/v2/index.js` for a single version. The group
 factory accepts a `versions` option for per-version credentials and base URLs.
 When you supply a base URL for a mounted version, keep the configured prefix in
 the path passed to `route()`. When you import the leaf for a single version,
 put the prefix in its base URL and call the path as declared in that spec.
 
-For standalone `--generate-client` output, import the root entry point from
-`<destination>/index.ts`. See the [generated Fetch client guide](./generated-client.md)
-for the group and version entry points in standalone output.
+See the [generated Fetch client guide](./generated-client.md) for generation
+settings and migration instructions.
 
 ---
 

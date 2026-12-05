@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { stripTypeScriptTypes } from "node:module";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "@jest/globals";
 import { usingTemporaryFiles } from "using-temporary-files";
 
@@ -62,6 +66,135 @@ describe("generateFluentClient", () => {
       ]);
       expect(await $.read("client/index.ts")).toContain(
         "export const routeDefinition",
+      );
+    });
+  });
+
+  it("generates Petstore routes and syntactically valid response validators", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await generateFluentClient({
+        spec: fileURLToPath(
+          new URL(
+            "../../counterfact/test/generation/petstore.yaml",
+            import.meta.url,
+          ),
+        ),
+        destination: $.path("client"),
+      });
+
+      await expect($.read("client/index.ts")).resolves.toContain(
+        '"/pet/{petId}"',
+      );
+      const validators = await $.read("client/response-validators.ts");
+      execFileSync(process.execPath, ["--input-type=module", "--check"], {
+        input: stripTypeScriptTypes(validators),
+      });
+    });
+  });
+
+  it("generates form-encoded whole-query metadata for the example spec", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await generateFluentClient({
+        spec: fileURLToPath(
+          new URL(
+            "../../counterfact/test/fixtures/openapi/example.yaml",
+            import.meta.url,
+          ),
+        ),
+        destination: $.path("client"),
+      });
+
+      const client = await $.read("client/index.ts");
+      expect(client).toContain('"/search"');
+      expect(client).toContain(
+        'mediaType: "application/x-www-form-urlencoded"',
+      );
+    });
+  });
+
+  it("applies overlay additions and removals to the client routes", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add(
+        "openapi.yaml",
+        [
+          "openapi: 3.0.3",
+          "info: { title: Overlay example, version: 1 }",
+          "paths:",
+          "  /old:",
+          "    get:",
+          "      responses: { '200': { description: old } }",
+        ].join("\n"),
+      );
+      await $.add(
+        "overlay.yaml",
+        [
+          "overlay: 1.0.0",
+          "actions:",
+          "  - target: $.paths",
+          "    update:",
+          "      /new:",
+          "        get:",
+          "          responses: { '200': { description: new } }",
+          "  - target: $.paths['/old']",
+          "    remove: true",
+        ].join("\n"),
+      );
+
+      await generateFluentClient({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("client"),
+        overlays: [$.path("overlay.yaml")],
+      });
+
+      const client = await $.read("client/index.ts");
+      expect(client).toContain('"/new"');
+      expect(client).not.toContain('"/old"');
+    });
+  });
+
+  it("writes the client entry points for a configured portfolio", async () => {
+    await usingTemporaryFiles(async ($) => {
+      const contract = (path: string) =>
+        JSON.stringify({
+          openapi: "3.0.3",
+          info: { title: "Store", version: "1.0.0" },
+          paths: {
+            [path]: { get: { responses: { 200: { description: "ok" } } } },
+          },
+        });
+      await $.add("catalog-v1.json", contract("/customers"));
+      await $.add("catalog-v2.json", contract("/orders"));
+      const first = $.path("catalog-v1.json");
+      const second = $.path("catalog-v2.json");
+      const files = await generateFluentClient({
+        destination: $.path("out"),
+        spec: [
+          { source: first, group: "catalog", version: "v1", prefix: "/v1" },
+          { source: first, group: "billing", prefix: "/billing" },
+          { source: second, group: "catalog", version: "v2", prefix: "/v2" },
+        ],
+      });
+
+      expect(files).toHaveLength(8);
+      const rootClient = await $.read("out/index.ts");
+      expect(rootClient).toContain('prefix: "/v1"');
+      expect(rootClient.indexOf('prefix: "/v1"')).toBeLessThan(
+        rootClient.indexOf('prefix: "/billing"'),
+      );
+      expect(rootClient.indexOf('prefix: "/billing"')).toBeLessThan(
+        rootClient.indexOf('prefix: "/v2"'),
+      );
+      const catalog = await $.read("out/catalog/index.ts");
+      expect(catalog).toContain("Parameters<typeof createClient2>[0]");
+      expect(catalog).toContain('options.versions?.["v2"]');
+      const v2 = await $.read("out/catalog/v2/index.ts");
+      expect(v2).toContain("export const routeDefinition");
+      expect(v2).toContain('"/orders"');
+      await expect($.read("out/catalog/v1/index.ts")).resolves.toContain(
+        '"/customers"',
+      );
+      expect(await $.read("out/billing/response-validators.ts")).toContain(
+        "export const responseValidators",
       );
     });
   });

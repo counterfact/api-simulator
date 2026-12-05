@@ -85,6 +85,16 @@ def run_retired_config(journey, key):
     journey.run_cli("--config", config)
 
 
+@when(parsers.parse('I run counterfact with the retired nested generation key "{key}"'))
+def run_retired_nested_config(journey, key):
+    config = journey.write_json("counterfact.yaml", {
+        "spec": str(journey.spec_path),
+        "destination": str(journey.output),
+        "generate": {key: True},
+    })
+    journey.run_cli("--config", config)
+
+
 @then("only standalone class client files are written")
 def assert_class_client(journey):
     result = journey.command_results["sdk"]

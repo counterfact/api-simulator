@@ -17,16 +17,10 @@ published, build the monorepo and run `node
 packages/fluent-client-generator/bin/fluent-client-generator.js openapi.yaml
 ./client` from the checkout.
 
-If you use the published simulator's generation workflow, supply the spec and
-an output directory with its one-shot client flag.
-
-```sh
-npx counterfact@latest openapi.yaml ./client --generate-client
-```
-
-In this mode, the output contains `index.ts`, `response-validators.ts`, and the schema files referenced by the client. Set `generateClient: true` in `counterfact.yaml` for the same one-shot mode. Use the [schema presentation options](./generated-code.md#customize-schema-declarations) to control enum, interface, and nullable declarations.
-
-When you generate types for a mock with `--generate` or `--generate-types`, the Fetch client goes into `client/` alongside the simulator's `types/` directory. With `--watch` or `--watch-types`, saving the spec updates the client and types together. Put custom client code in modules outside the generated output.
+The output contains `index.ts`, `response-validators.ts`, and the schema files
+referenced by the client. Use the [schema presentation options](./generated-code.md#customize-schema-declarations)
+to control enum, interface, and nullable declarations. Put custom client code
+outside the generated output.
 
 Install the Fetch runtime package in the project that consumes the generated code.
 
@@ -50,11 +44,20 @@ Use the exact path and parameter names from the spec. The builder checks require
 
 ## Use API groups and versions
 
-With a [multi-API configuration](../manual/multiple-apis.md), the entry point at `client/index.ts` exposes the configured groups. Use the configured prefix in the route path, such as `/catalog/pets/{petId}`. When multiple sources describe the same path and method, the first source in the configuration wins.
+For a [multi-API project](../manual/multiple-apis.md), copy the simulator's
+`spec` list into `client.yaml` and set `destination: ./client`. Run
+`npx @counterfact/fluent-client-generator --config client.yaml`.
 
-For a [versioned group](./multiple-versions.md), `<group>/client/index.ts` selects routes by their version prefixes. Use the `versions` option on that entry point to provide typed overrides such as credentials or a base URL for a particular version. The leaf entry point at `<group>/client/<version>/index.ts` exposes that version's paths relative to the base URL you supply.
+The entry point at `client/index.ts` exposes the configured groups. Include the
+configured prefix in the route path, such as `/catalog/pets/{petId}`. When
+multiple sources describe the same path and method, the first source in the
+configuration wins.
 
-With `--generate-client`, the same entry points are written directly to the chosen output, so the scoped and versioned paths are `<group>/index.ts` and `<group>/<version>/index.ts`.
+For a [versioned group](./multiple-versions.md), `client/<group>/index.ts`
+selects routes by their version prefixes. Use the `versions` option for typed
+overrides such as credentials or a base URL for a particular version. The leaf
+at `client/<group>/<version>/index.ts` exposes that version's paths relative to
+the base URL you supply.
 
 ## Generate a standalone class client
 
@@ -84,10 +87,12 @@ const users = new UsersClient(transport);
 
 | Published interface                                                                                                                                           | Experiment migration                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--generate-client` or `generateClient: true` | Run `npx @counterfact/fluent-client-generator openapi.yaml ./client`. Move the `spec`, `destination`, overlay, and schema settings to `client.yaml` for configured portfolios. |
+| Simulator-generated `client/` output | Generate the client separately. For one spec, choose the same output directory to keep imports stable. For portfolios, update group imports from `<group>/client/` to `client/<group>/`. Use the fluent generator's `--watch` to update client files when the spec changes. The simulator leaves existing client files in place. |
 | `--generate-http-client-only` or `generateHttpClientOnly: true`                                                                                               | Run `npx @counterfact/sta-client-generator openapi.yaml ./sdk`. It retains the 4.2 standalone layout.                                                                                                                                                                                   |
 | `--generate-http-client` or `generateHttpClient: true`                                                                                                        | Generate the simulator with `--generate`. Run the STA-compatible generator separately, with its own destination, and import from its `types/` and `clients/` directories.                                                                                                               |
 | Experimental `--generate-plugins`, `generatePlugins`, and `plugins`                                                                                           | Move the spec, destination, and SDK options into `sdk.yaml` and run `npx @counterfact/sta-client-generator --config sdk.yaml`.                                                                                                                                                          |
-| `generateHttpClient()`, `CodeGenerator.generateHttpClientOnly()`, and `GenerateOptions.httpClient`                                                            | Import `generateStaClient` from `@counterfact/sta-client-generator` and pass `{ spec, destination }` with any SDK and schema options.                                                                                                                                                   |
+| `generateHttpClient()`, `CodeGenerator.generateHttpClientOnly()`, `GenerateOptions.httpClient`, and nested simulator `generate.httpClient`, `generate.moduleNameFirstTag`, or `generate.moduleNameIndex`                                                            | Import `generateStaClient` from `@counterfact/sta-client-generator` and pass `{ spec, destination }` with any SDK and schema options.                                                                                                                                                   |
 | Generator exports `ClientGenerationOptions` and `isClassName`                                                                                                 | Set class naming and response options on the STA-compatible generator, which validates them. Its programmatic API accepts `StaClientOptions`.                                                                                                                                           |
 | `wrapSta(createSdk)` and the adapter's package-level transport exports                                                                                        | Construct the generated `Api` with a generated `HttpClient` or a provider implementing the generated `HttpProvider` interface. Import `ContentType`, `RequestParams`, and supporting transport types from the emitted `http-client.ts`.                                                 |
 | Generated `createSdk()` and `.version("v2")`                                                                                                                  | Use `createClient()` and select the contract with the full prefixed path and method, such as `route("/v2/greeting").method("get")`. Import a group or version entry point to narrow the routes available to the client.                                                                 |
@@ -112,4 +117,4 @@ pin the published Counterfact toolchain. Counterfact `4.2.0` uses
 `@counterfact/generator@2.2.0`, `@counterfact/client@0.4.0`, and
 `@counterfact/types@0.5.0`. Install `@counterfact/swagger-typescript-api-adapter@0.1.0`
 from the registry for the published `wrapSta` adapter. Use tarballs built from
-the experiment worktree to try the standalone generator before publication.
+the experiment worktree to try the client generators before publication.
