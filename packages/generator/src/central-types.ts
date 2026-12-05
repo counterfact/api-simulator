@@ -18,8 +18,8 @@ import { SchemaTypeCoder } from "./schema-type-coder.js";
 import { ResponseTypeCoder } from "./response-type-coder.js";
 import { TypeCoder } from "./type-coder.js";
 import type { OperationTypeCoder } from "./operation-type-coder.js";
-import type { Repository } from "./repository.js";
 import type { Requirement } from "./requirement.js";
+import type { ScriptRegistry } from "./script-registry.js";
 import type { Script } from "./script.js";
 import type { Specification } from "./specification.js";
 
@@ -112,7 +112,7 @@ class CentralTypes {
     Map<string, Map<string, ts.TypeNode>>
   >();
 
-  public constructor(repository: Repository) {
+  public constructor(repository: ScriptRegistry) {
     this.script = repository.get("types/index.ts");
     this.script.comments.push(...READ_ONLY_COMMENTS);
     this.script.reservedNames = new Set([
@@ -195,9 +195,9 @@ class CentralTypes {
   }
 }
 
-const indexes = new WeakMap<Repository, CentralTypes>();
+const indexes = new WeakMap<ScriptRegistry, CentralTypes>();
 
-export function centralTypes(repository: Repository): CentralTypes {
+export function centralTypes(repository: ScriptRegistry): CentralTypes {
   let index = indexes.get(repository);
   if (!index) {
     index = new CentralTypes(repository);

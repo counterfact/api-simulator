@@ -1,8 +1,8 @@
 import { usingTemporaryFiles } from "using-temporary-files";
 
+import { CaseLayout } from "../src/case-layout.js";
 import { CodeGenerator } from "../src/code-generator.js";
 import { Repository } from "../src/repository.js";
-import { CaseLayout } from "../src/route-file-layout.js";
 
 function contract(paths: Record<string, readonly string[]>): string {
   return JSON.stringify({

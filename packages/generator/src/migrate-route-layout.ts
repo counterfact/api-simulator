@@ -7,8 +7,8 @@ import ts from "typescript";
 /* eslint-disable security/detect-non-literal-fs-filename -- The migration enumerates and stages only validated paths inside the caller's routes tree. */
 
 import { formatStatements } from "./ast.js";
+import { CaseLayout } from "./case-layout.js";
 import {
-  CaseLayout,
   collisionRouteContents,
   missingRouteMapMethods,
   readRoutePaths,

@@ -5,16 +5,16 @@ import { namedSchemaCoders } from "./component-coders.js";
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import { pathJoin } from "./forward-slash-path.js";
 import { resolveDestinationPath } from "./output-path.js";
-import type { Repository } from "./repository.js";
+import { ScriptRegistry } from "./script-registry.js";
 import type { Specification } from "./specification.js";
 
 /** Generates standalone copies of the canonical schema modules. */
 export const standaloneSchemaPlugin = {
   register(
     specification: Specification,
-    repository: Repository,
     version: string,
-  ): void {
+    repository = new ScriptRegistry("types/"),
+  ): ScriptRegistry {
     if (specification.getRequirement("#/swagger") !== undefined) {
       throw new Error(
         "Schema-only generation does not support Swagger 2.0 documents because their schemas live under #/definitions. Convert the document to OpenAPI 3.x first.",
@@ -24,10 +24,11 @@ export const standaloneSchemaPlugin = {
     for (const [, coder] of namedSchemaCoders(specification, version)) {
       repository.get(coder.modulePath()).exportType(coder);
     }
+    return repository;
   },
 
   async write(
-    repository: Repository,
+    repository: ScriptRegistry,
     destination: string,
     version: string,
   ): Promise<string[]> {

@@ -103,20 +103,24 @@ export class CodeGenerator extends EventTarget {
    * Unlike {@link generate}, this creates no `.cache`, routes, scenarios,
    * helper types or central `types/index.ts`.
    *
-   * @param repository - Injectable repository instance; defaults to a fresh one.
+   * @param repository - Optional repository that supplies the schema writer.
    * @returns The written file paths, relative to `destination`.
    */
-  public async generateSchemas(
-    repository = new Repository(),
-  ): Promise<string[]> {
+  public async generateSchemas(repository?: Repository): Promise<string[]> {
     const specification = await Specification.fromFile(
       this.openapiPath,
       this.overlays,
     );
 
-    standaloneSchemaPlugin.register(specification, repository, this.version);
+    const scripts = standaloneSchemaPlugin.register(
+      specification,
+      this.version,
+      repository,
+    );
 
-    return repository.writeSchemas(this.destination, this.version);
+    return repository
+      ? repository.writeSchemas(this.destination, this.version)
+      : standaloneSchemaPlugin.write(scripts, this.destination, this.version);
   }
 
   /**

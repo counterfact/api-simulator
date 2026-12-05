@@ -19,6 +19,7 @@ import {
 } from "./ast.js";
 
 import { adoptSpellings } from "./adopt-spellings.js";
+import { CaseLayout } from "./case-layout.js";
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import {
   toForwardSlashPath,
@@ -26,11 +27,11 @@ import {
   pathDirname,
 } from "./forward-slash-path.js";
 import { writeHelperTypes } from "./scenario-file-generator.js";
+import { ScriptRegistry } from "./script-registry.js";
 import { Script } from "./script.js";
 import {
   collisionMethodContents,
   collisionRouteContents,
-  CaseLayout,
   matchesRouteMapShape,
   missingRouteMapMethods,
   readRoutePaths,
@@ -41,10 +42,7 @@ import {
   migrateLegacyRoutes,
   ROUTE_MIGRATION_RECORD,
 } from "./migrate-route-layout.js";
-import {
-  assertSafeRepositoryPath,
-  resolveDestinationPath,
-} from "./output-path.js";
+import { resolveDestinationPath } from "./output-path.js";
 import { standaloneSchemaPlugin } from "./standalone-schema-plugin.js";
 
 const debug = createDebug("counterfact:server:repository");
@@ -60,30 +58,21 @@ interface WriteFilesOptions {
   keepVersionsFile?: boolean;
 }
 
-/**
- * Collection of {@link Script} objects keyed by their repository-relative
- * path.
- *
- * Coders call {@link get} to obtain (or create) the script where they should
- * export their generated TypeScript.  After all coders have been registered,
- * {@link writeFiles} waits for every script to finish and writes the output to
- * disk.
- */
-export class Repository {
-  public scripts: Map<string, Script>;
-  private readonly routesByPath = new Map<string, Script>();
+/** Assembles and writes mock server output while preserving authored routes. */
+export class Repository extends ScriptRegistry {
+  private readonly routesByPath = new Map<string, Script<this>>();
   private readonly specRouteFiles = new Set<string>();
-  private readonly typeLayout = new CaseLayout();
-  // Type scripts are found by case-folded path, because the spelling chosen
-  // for a type file can change until every type has been registered.
-  private readonly typeScripts = new Map<string, Script>();
   private routeLayout = new CaseLayout();
+
+  public constructor() {
+    super("types/");
+  }
 
   public recordRouteFile(logicalFile: string): void {
     this.specRouteFiles.add(logicalFile);
   }
 
-  public route(logicalFile: string, path: string): Script {
+  public route(logicalFile: string, path: string): Script<this> {
     const existing = this.routesByPath.get(path);
     if (existing) return existing;
     // The root and literal /index share the historic filename, but their
@@ -97,64 +86,8 @@ export class Repository {
     return script;
   }
 
-  public outputPath(logical: string): string {
-    return logical.startsWith("types/")
-      ? this.typeLayout.file(logical)
-      : logical;
-  }
-
-  public constructor() {
-    this.scripts = new Map();
-  }
-
-  /**
-   * Returns the {@link Script} for `path`, creating it if it does not yet
-   * exist.
-   *
-   * @param path - Repository-relative path (e.g. `"routes/pets.ts"`).
-   */
-  public get(path: string): Script {
-    debug("getting script at %s", path);
-
-    assertSafeRepositoryPath(path);
-    const typeKey = path.startsWith("types/") ? path.toLowerCase() : undefined;
-    const existing =
-      typeKey === undefined
-        ? this.scripts.get(path)
-        : this.typeScripts.get(typeKey);
-    path = this.outputPath(path);
-
-    if (existing) {
-      debug("already have script %s, returning it", path);
-
-      return existing;
-    }
-
-    debug("don't have %s, creating it", path);
-
-    const script = new Script(this, path);
-
-    this.scripts.set(path, script);
-    if (typeKey !== undefined) this.typeScripts.set(typeKey, script);
-
-    return script;
-  }
-
-  /** Waits until all scripts have resolved all of their pending export promises. */
-  public async finished(): Promise<void> {
-    while (
-      [
-        ...new Set([...this.scripts.values(), ...this.routesByPath.values()]),
-      ].some((script) => script.isInProgress())
-    ) {
-      debug("waiting for %i scripts to finish", this.scripts.size);
-
-      await Promise.all(
-        [
-          ...new Set([...this.scripts.values(), ...this.routesByPath.values()]),
-        ].map((script) => script.finished()),
-      );
-    }
+  protected override additionalScripts(): Iterable<Script<this>> {
+    return this.routesByPath.values();
   }
 
   /**

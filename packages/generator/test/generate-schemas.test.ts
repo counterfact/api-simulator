@@ -2,6 +2,7 @@ import { usingTemporaryFiles } from "using-temporary-files";
 import ts from "typescript";
 
 import { CodeGenerator } from "../src/code-generator.js";
+import { Repository } from "../src/repository.js";
 
 const SPEC = [
   "openapi: 3.0.3",
@@ -122,6 +123,29 @@ describe("CodeGenerator.generateSchemas", () => {
           await $.read(`full/types/components/schemas/${name}.ts`),
         );
       }
+    });
+  });
+
+  it("delegates schema writing to an injected repository", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("openapi.yaml", SPEC);
+      const repository = new Repository();
+      const writeSchemas = repository.writeSchemas.bind(repository);
+      repository.writeSchemas = (_destination, version) =>
+        writeSchemas($.path("alternate"), version);
+
+      const written = await new CodeGenerator(
+        $.path("openapi.yaml"),
+        $.path("out"),
+        {},
+        "v1",
+      ).generateSchemas(repository);
+
+      expect([...written].sort()).toEqual(["v1/Owner.ts", "v1/Pet.ts"]);
+      expect(await $.read("alternate/v1/Pet.ts")).toContain(
+        'from "./Owner.js"',
+      );
+      await expect($.read("out/v1/Pet.ts")).rejects.toThrow();
     });
   });
 

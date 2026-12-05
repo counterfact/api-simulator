@@ -36,7 +36,8 @@ Both writers serialize helper updates without rewriting each other's exports.
 | `code-generator.ts`              | The `CodeGenerator` class loads the spec, coordinates generation, and optionally watches inputs with `EventTarget`.                                                                                                                                                              |
 | `specification.ts`               | `Specification` class: loads and parses an OpenAPI document and provides cached `Requirement` lookup via JSON Pointer                                                                                                                                                            |
 | `requirement.ts`                 | `Requirement` class: wraps a single OpenAPI schema object with its URL and resolves `$ref` pointers                                                                                                                                                                              |
-| `repository.ts`                  | `Repository` class: manages all output `Script` instances, deduplicates them, and coordinates async export resolution, and coalesces case-variant generated type scripts before export resolution                                                                                                         |
+| `script-registry.ts`             | Tracks TypeScript modules, coalesces case variants in the selected output tree, and awaits export resolution.                                                                                                                                                                    |
+| `repository.ts`                  | Writes mock server output, including cases where generated handlers must be inserted into authored route files.                                                                                                                                                                  |
 | `script.ts`                      | `Script` class: manages code generation for a single output file — imports, exports, deduplication, and Prettier formatting                                                                                                                                                      |
 | `case-safe-paths.ts`             | `caseSafeOutputPaths()`: gives distinct generated helper-type paths to legacy case-variant middleware directories                                                                                            |
 | `coder.ts`                       | Abstract `Coder` base class: defines the Template Method pattern used by all code-generating components                                                                                                                                                                          |
@@ -64,6 +65,10 @@ while retaining the logical endpoint and path parameters.
 The internal standalone schema plugin uses the same named schema coders as the
 mock plugin's central type map. It writes the canonical modules directly to the
 requested output directory, with a subdirectory for each API version.
+
+Both plugins use `ScriptRegistry` to track modules and resolve their imports.
+The mock writer owns route groups and appending handlers to authored files.
+The standalone schema writer owns its schema selection, layout, and writes.
 
 ### AST assembly
 
@@ -112,9 +117,9 @@ openapi.yaml
                    │ Scripts
                    ▼
           ┌────────────────┐
-          │   Repository   │  Deduplicates and writes output files
+          │ ScriptRegistry │  Deduplicates modules and resolves exports
           └────────────────┘
-                   │
+                   │          Mock server writer
           ┌────────▼────────────────────────┐
           │  routes/hello-world.ts          │  (route handler scaffold)
           │  types/paths/hello-world.ts     │  (typed interfaces)
@@ -124,7 +129,7 @@ openapi.yaml
 
 A **Specification** is a list of **Requirements** encoded in an OpenAPI file.
 
-A **Repository** is a set of **Scripts** that will be output.
+A **ScriptRegistry** assembles the **Scripts** that a plugin can write.
 
 A **Coder** is a command object that reads a particular type of requirement from the specification and turns it into code. Coders collaborate. A coder may do all of the work itself, but most of the time it will split up the requirement into smaller pieces and recruit other coders to help.
 
@@ -179,7 +184,7 @@ as `Routes["/hello-world"]["GET"]`, and a reusable model available as
    handler contract from its existing operation module. Versioned operations
    still register each version's argument type on the shared operation script.
 3. The operation contract uses other coders for parameters, responses, and
-   schemas. `Script.importType()` resolves their exports through `Repository`,
+   schemas. `Script.importType()` resolves their exports through `ScriptRegistry`,
    keeping those internal imports direct and collision-safe.
 4. After all types resolve, the central script emits `Routes`, `Components`,
    and `Schemas = Components["schemas"]` through a deferred statement builder.

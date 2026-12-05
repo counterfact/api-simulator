@@ -14,7 +14,7 @@ import {
 import { escapePathForWindows } from "./windows-escape.js";
 import { pathJoin, pathRelative, pathDirname } from "./forward-slash-path.js";
 import type { Coder, ExportStatement } from "./coder.js";
-import type { Repository } from "./repository.js";
+import type { ScriptRegistry } from "./script-registry.js";
 
 const debug = createDebugger("counterfact:typescript-generator:script");
 
@@ -36,8 +36,7 @@ interface ExternalImportEntry {
 }
 
 /** One generated module: coders register nodes; printing occurs after resolution. */
-export class Script {
-  public repository: Repository;
+export class Script<Registry extends ScriptRegistry = ScriptRegistry> {
   public comments: string[] = [];
   public contextRoutePath?: string;
   public exports = new Map<string, ExportStatement>();
@@ -65,11 +64,9 @@ export class Script {
   }
 
   public constructor(
-    repository: Repository,
+    public repository: Registry,
     public path: string,
-  ) {
-    this.repository = repository;
-  }
+  ) {}
 
   public get relativePathToBase(): string {
     return this.path
