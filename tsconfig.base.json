@@ -19,6 +19,9 @@
       "@counterfact/generator/typescript": [
         "./packages/generator/src/typescript.ts"
       ],
+      "@counterfact/fluent-client-generator": [
+        "./packages/fluent-client-generator/src/index.ts"
+      ],
       "@counterfact/sta-client-generator": [
         "./packages/sta-client-generator/src/index.ts"
       ],

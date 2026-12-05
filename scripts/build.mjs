@@ -24,6 +24,11 @@ const stages = [
   { label: "Client", workspace: "@counterfact/client", commands: [["build"]] },
   { label: "REPL", workspace: "@counterfact/repl", commands: [["build"]] },
   {
+    label: "Fluent client generator",
+    workspace: "@counterfact/fluent-client-generator",
+    commands: [["build"]],
+  },
+  {
     label: "STA client generator",
     workspace: "@counterfact/sta-client-generator",
     commands: [["build"]],

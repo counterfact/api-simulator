@@ -10,6 +10,7 @@
     { "path": "./packages/repl" },
     { "path": "./packages/types" },
     { "path": "./packages/counterfact" },
+    { "path": "./packages/fluent-client-generator" },
     { "path": "./packages/sta-client-generator" }
   ]
 }

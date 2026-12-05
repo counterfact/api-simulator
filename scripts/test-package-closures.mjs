@@ -40,6 +40,113 @@ const examples = new Map([
   ["@counterfact/types", "examples/middleware.ts"],
 ]);
 
+async function verifyFluentCli(project, installedWorkspaces) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/client",
+    "@counterfact/fluent-client-generator",
+    "@counterfact/generator",
+    "@counterfact/openapi",
+    "@counterfact/types",
+  ]);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Both fixtures are written inside the isolated fluent client consumer.
+  await writeFile(
+    path.join(project, "openapi.json"),
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed Fetch client", version: "1" },
+      paths: {
+        "/pets/{id}": {
+          get: {
+            parameters: [
+              {
+                name: "id",
+                in: "path",
+                required: true,
+                schema: { type: "integer" },
+              },
+            ],
+            responses: {
+              200: {
+                description: "Pet",
+                content: {
+                  "application/json": {
+                    schema: { $ref: "#/components/schemas/Pet" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Pet: {
+            type: "object",
+            properties: { id: { type: "integer" } },
+            required: ["id"],
+          },
+        },
+      },
+    }),
+  );
+  await run(
+    executable("npm"),
+    [
+      "exec",
+      "--offline",
+      "--",
+      "fluent-client-generator",
+      "openapi.json",
+      "client",
+    ],
+    project,
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The example consumes the generated client within the isolated install.
+  await writeFile(
+    path.join(project, "client-consumer.ts"),
+    `import { createClient } from "./client/index.js";
+
+const route = createClient({
+  baseUrl: "https://example.test",
+  fetch: async (url) => {
+    if (String(url) !== "https://example.test/pets/42") throw new Error(String(url));
+    return Response.json({ id: 42 });
+  },
+});
+const getPet = route("/pets/{id}").method("get");
+if (false) {
+  // @ts-expect-error The id parameter is an integer.
+  getPet.path({ id: "42" });
+  // @ts-expect-error The request needs a path argument before send.
+  getPet.send();
+}
+const response = await getPet.path({ id: 42 }).send();
+if (response.status !== 200) throw new Error("Unexpected status");
+const id: number = response.body.id;
+if (id !== 42) throw new Error("Unexpected response body");
+`,
+  );
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--rootDir",
+      ".",
+      "--outDir",
+      "built",
+      "client-consumer.ts",
+    ],
+    project,
+  );
+  await run(process.execPath, ["built/client-consumer.js"], project);
+}
+
 async function verifyStaCli(project, installedWorkspaces) {
   assert.deepEqual([...installedWorkspaces].sort(), [
     "@counterfact/generator",
@@ -465,6 +572,9 @@ async function verifyConsumer({
     : undefined;
   await verifyDeclarations(consumerDirectory, manifest, examplePath);
   await runExample(consumerDirectory, examplePath);
+  if (name === "@counterfact/fluent-client-generator") {
+    await verifyFluentCli(consumerDirectory, installedWorkspaces);
+  }
   if (name === "@counterfact/sta-client-generator") {
     await verifyStaCli(consumerDirectory, installedWorkspaces);
   }
@@ -519,12 +629,13 @@ try {
       true,
     ),
   );
-  // Build the separate STA application after the shared libraries.
-  await run(
-    "yarn",
-    ["workspace", "@counterfact/sta-client-generator", "build"],
-    repositoryRoot,
-  );
+  // Build the separate client applications after the shared libraries.
+  for (const name of [
+    "@counterfact/fluent-client-generator",
+    "@counterfact/sta-client-generator",
+  ]) {
+    await run("yarn", ["workspace", name, "build"], repositoryRoot);
+  }
   for (const name of topologicalOrder) {
     if (name === "counterfact") continue;
     const workspace = workspaces.get(name);

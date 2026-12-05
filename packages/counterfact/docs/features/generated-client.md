@@ -4,7 +4,21 @@ Counterfact generates a fluent Fetch client from OpenAPI (formerly Swagger). Use
 
 ## Generate a client
 
-Generate only the client by supplying the spec and an output directory.
+Generate the client with its own executable. Supply an OpenAPI document and an
+output directory.
+
+```sh
+npx @counterfact/fluent-client-generator openapi.yaml ./client
+```
+
+Pass `--watch` to rebuild when a local spec or overlay changes. Use `--config
+client.yaml` to configure multiple API groups or versions. Before the package is
+published, build the monorepo and run `node
+packages/fluent-client-generator/bin/fluent-client-generator.js openapi.yaml
+./client` from the checkout.
+
+If you use the published simulator's generation workflow, supply the spec and
+an output directory with its one-shot client flag.
 
 ```sh
 npx counterfact@latest openapi.yaml ./client --generate-client

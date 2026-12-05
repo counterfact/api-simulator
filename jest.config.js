@@ -8,6 +8,7 @@ export default {
   collectCoverageFrom: [
     "packages/client/src/**/*.{js,jsx,ts,tsx}",
     "packages/counterfact/src/**/*.{js,jsx,ts,tsx}",
+    "packages/fluent-client-generator/src/**/*.{js,jsx,ts,tsx}",
     "packages/generator/src/**/*.{js,jsx,ts,tsx}",
     "packages/openapi/src/**/*.{js,jsx,ts,tsx}",
     "packages/runtime/src/**/*.{js,jsx,ts,tsx}",
@@ -53,6 +54,7 @@ export default {
   roots: [
     "<rootDir>/packages/client/test",
     "<rootDir>/packages/counterfact/test",
+    "<rootDir>/packages/fluent-client-generator/test",
     "<rootDir>/packages/generator/test",
     "<rootDir>/packages/openapi/test",
     "<rootDir>/packages/runtime/test",

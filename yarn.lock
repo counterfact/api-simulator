@@ -1061,6 +1061,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@counterfact/fluent-client-generator@workspace:packages/fluent-client-generator":
+  version: 0.0.0-use.local
+  resolution: "@counterfact/fluent-client-generator@workspace:packages/fluent-client-generator"
+  dependencies:
+    "@counterfact/client": "npm:0.4.0"
+    "@counterfact/generator": "npm:2.2.0"
+    "@counterfact/openapi": "npm:0.1.7"
+    chokidar: "npm:6.0.0"
+    commander: "npm:15.0.0"
+    js-yaml: "npm:5.5.0"
+    rimraf: "npm:6.1.3"
+    typescript: "npm:6.0.3"
+  bin:
+    fluent-client-generator: ./bin/fluent-client-generator.js
+  languageName: unknown
+  linkType: soft
+
 "@counterfact/generator@npm:2.2.0, @counterfact/generator@workspace:packages/generator":
   version: 0.0.0-use.local
   resolution: "@counterfact/generator@workspace:packages/generator"
