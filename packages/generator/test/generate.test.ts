@@ -82,6 +82,12 @@ describe("end-to-end test", () => {
         expect(`${scriptPath}:${await script.contents()}`).toMatchSnapshot();
       }
 
+      const client = await $.read("client/index.ts");
+      expect(client).toContain('"/search"');
+      expect(client).toContain(
+        'mediaType: "application/x-www-form-urlencoded"',
+      );
+
       expect(await $.read(".gitignore")).toMatchSnapshot();
 
       expect(await $.read(".cache/README.md")).toMatchSnapshot();

@@ -29,7 +29,7 @@ function diagnostics(paths: string[]): string[] {
 }
 
 describe("standalone AST output", () => {
-  it("compiles the example contract's quoted literals and nested composition", async () => {
+  it("compiles the example contract's quoted literals, nested composition, and whole query", async () => {
     await usingTemporaryFiles(async ($) => {
       const fixture = fileURLToPath(
         new URL(
@@ -45,6 +45,7 @@ describe("standalone AST output", () => {
       await $.add(
         "consumer.ts",
         `
+        import type { Routes } from "./types/index.js";
         import type { TypeEdgeCases } from "./types/components/schemas/TypeEdgeCases.js";
         const quoted: TypeEdgeCases = { 'display "name"': 'say "hello"', label: "example" };
         const backslash: TypeEdgeCases = { 'display "name"': 'C:\\\\examples\\\\sample', count: 1 };
@@ -57,6 +58,14 @@ describe("standalone AST output", () => {
         const missingBranch: TypeEdgeCases = { 'display "name"': 'say "hello"' };
         // @ts-expect-error Only the declared enum literals are accepted.
         const invalidEnum: TypeEdgeCases = { 'display "name"': "other", label: "example" };
+
+        type SearchQuery = Parameters<Routes["/search"]["GET"]>[0]["querystring"];
+        const query: SearchQuery = { term: "shoes", maxResults: 10, tags: ["sale"] };
+        const emptyQuery: SearchQuery = {};
+        // @ts-expect-error The form's tags are strings.
+        const invalidQuery: SearchQuery = { tags: [10] };
+        // @ts-expect-error The parameter name does not wrap the whole query.
+        const wrappedQuery: SearchQuery = { q: query };
       `,
       );
       expect(
