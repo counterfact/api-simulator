@@ -12,6 +12,13 @@ use `yarn counterfact` with the same arguments.
 npx @counterfact/api-simulator@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
+Before the scoped package is published, build the checkout with
+`yarn install --immutable` and `yarn build`. Run
+`node packages/counterfact/bin/counterfact.js` from the repository root with the
+same spec and output arguments. Use the
+[package guide](./docs/api/packages.md) to select a separate client generator.
+
+
 The command creates editable route files and generated TypeScript contracts in
 `api/`, then starts a local server at `http://localhost:3100`. Supported
 operations return schema-derived sample data immediately, so the frontend can

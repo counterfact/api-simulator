@@ -30,12 +30,12 @@ const diagrams = [
 ];
 
 const installCommand =
-  "npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api";
+  "npx counterfact@4.2.0 https://petstore3.swagger.io/api/v3/openapi.json api";
 ---
 
 <MainLayout
   title="Counterfact — Build the frontend. Don’t wait for the backend."
-  description="Turn OpenAPI into a local, stateful API. Customize responses, model workflows, and test your frontend with Counterfact."
+  description="Run a local API simulator, generate a fluent Fetch client, or generate a class-based SDK from one OpenAPI contract."
   canonicalPath="/"
 >
   <SiteHeader />
@@ -50,7 +50,9 @@ const installCommand =
         </h1>
         <p class="lede">
           Turn an OpenAPI document into a running local API. Start with
-          generated responses, then add the behavior your frontend needs.
+          generated responses, then add the behavior your frontend needs. Use
+          the same spec to generate a{" "}
+          <a href="/docs/features/generated-client">fluent Fetch client or class-based SDK</a>.
         </p>
         <div class="actions">
           <a class="button button-primary" href="/docs/getting-started">
@@ -157,7 +159,10 @@ export const GET: Routes["/pets"]["GET"] = function ($) {
             </button>
           </div>
           <p class="supporting-text">
-            Node.js 22+. Swagger 2.0 and OpenAPI 3.0–3.2.
+            This command uses the published simulator. See{" "}
+            <a href="/docs/api/packages">the application packages</a>{" "}
+            for the scoped simulator and client generators.
+            Node.js 22.22+. Swagger 2.0 and OpenAPI 3.0–3.2.
             <br />{" "}
             <a href="/docs/first-10-minutes#install-a-pinned-version">
               Install a pinned version
@@ -302,7 +307,7 @@ export const GET: Routes["/pets"]["GET"] = function ($) {
       <a href="https://github.com/counterfact/api-simulator/blob/main/SECURITY.md">
         Security
       </a>
-      <a href="https://www.npmjs.com/package/counterfact">npm</a>
+      <a href="https://www.npmjs.com/package/counterfact/v/4.2.0">Published simulator on npm</a>
       <a href="https://github.com/counterfact/api-simulator/blob/main/packages/counterfact/CHANGELOG.md">
         Changelog
       </a>

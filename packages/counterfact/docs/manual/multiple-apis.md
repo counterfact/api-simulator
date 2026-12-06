@@ -17,7 +17,7 @@ spec:
     group: products
 ```
 
-Run `npx counterfact --config counterfact.yaml`. If the specifications declare `/customers` and `/products`, those are their effective paths. A group name selects generated directories and runtime state; it does not add a URL prefix.
+Run `npx @counterfact/api-simulator --config counterfact.yaml`. If the specifications declare `/customers` and `/products`, those are their effective paths. A group name selects generated directories and runtime state; it does not add a URL prefix.
 
 ## Add a prefix deliberately
 

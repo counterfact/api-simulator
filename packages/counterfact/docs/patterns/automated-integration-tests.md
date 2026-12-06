@@ -51,7 +51,7 @@ and failure semantics.
 The same lifecycle works with suite hooks:
 
 ```ts
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 const config = { basePath: "api", openApiPath: "openapi.yaml", port: 4001 };
 let simulator;

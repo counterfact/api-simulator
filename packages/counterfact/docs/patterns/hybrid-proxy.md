@@ -15,7 +15,7 @@ Start Counterfact with `--proxy-url` pointing at the real backend. Every request
 ## Example
 
 ```sh
-npx counterfact@latest openapi.yaml api --proxy-url https://api.example.com
+npx @counterfact/api-simulator@latest openapi.yaml api --proxy-url https://api.example.com
 ```
 
 Add a route handler for any path you want to mock:
@@ -76,7 +76,7 @@ export const POST: Route["POST"] = function ($) {
 This example assumes the specification declares the shown operations and the payment's 200 JSON response. Choose your upstream URL, including the operation path, in the forwarding handler. The helper does not automatically append an incoming path or query string; construct those explicitly if the operation needs them. Start with **no global proxy default**:
 
 ```sh
-npx counterfact ./openapi.yaml api
+npx @counterfact/api-simulator ./openapi.yaml api
 ```
 
 Every teammate starts with the same routing: GET `/users` goes upstream; POST `/payments` runs locally. The client keeps `http://localhost:3100` as its base URL. Forwarding requires the upstream to be reachable and retains incoming credentials; use development credentials suitable for that service.

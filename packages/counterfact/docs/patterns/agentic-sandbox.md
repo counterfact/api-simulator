@@ -15,7 +15,7 @@ In a new directory, run:
 
 ```sh
 npm init -y
-npm install --save-dev --save-exact counterfact stripe@23.0.1
+npm install --save-dev --save-exact @counterfact/api-simulator stripe@23.0.1
 ```
 
 Commit the resulting lockfile. Save this local contract as `customers.yaml`:
@@ -62,7 +62,7 @@ paths:
 Generate editable routes, then add the two files below:
 
 ```sh
-npx counterfact customers.yaml api --generate --no-update-check
+npx @counterfact/api-simulator customers.yaml api --generate --no-update-check
 ```
 
 ```ts
@@ -96,7 +96,7 @@ export const GET: Route["GET"] =
 Start the local server and REPL in the same directory:
 
 ```sh
-npx counterfact customers.yaml api --serve --repl --no-update-check
+npx @counterfact/api-simulator customers.yaml api --serve --repl --no-update-check
 ```
 
 Save this as `sdk-client.mjs`. The SDK's [host, port, and protocol options](https://github.com/stripe/stripe-node#configuration)
@@ -185,7 +185,7 @@ For an agent's client test command, use the same lifecycle and pass the actual a
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 const run = promisify(execFile);
 const api = await counterfact({

@@ -19,7 +19,7 @@ For an npm-installed package, use the ordinary Counterfact CLI under its
 supported Node.js versions (Node 22 or newer):
 
 ```sh
-npx counterfact@latest openapi.yaml api --serve --watch
+npx @counterfact/api-simulator@latest openapi.yaml api --serve --watch
 ```
 
 Do not add a TypeScript loader to the installed CLI as a native-mode workaround.

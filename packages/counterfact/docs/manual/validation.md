@@ -73,7 +73,7 @@ This assertion belongs in a Node test. Browser JavaScript may not be allowed to 
 ## Disable checks for a deliberate experiment
 
 ```sh
-npx counterfact ./openapi.yaml api --no-validate-request --no-validate-response
+npx @counterfact/api-simulator ./openapi.yaml api --no-validate-request --no-validate-response
 ```
 
 From code, pass `validateRequests: false` or `validateResponses: false`. These flags are independent of `$.x`, which widens TypeScript types but does not itself turn validation off.

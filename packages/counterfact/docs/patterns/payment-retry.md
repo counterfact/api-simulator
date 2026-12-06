@@ -139,7 +139,7 @@ Save as `verify-orders.mjs` and run `node verify-orders.mjs`:
 
 ```js
 import assert from "node:assert/strict";
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 const api = await counterfact({
   basePath: "api",

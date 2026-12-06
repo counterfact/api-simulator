@@ -12,7 +12,7 @@ The system should behave in ways that developers intuitively expect. Naming, beh
 
 > "Easy things should be easy, hard things should be possible." — Larry Wall
 
-Running `npx counterfact openapi.yaml` should get a developer to a working mock server with zero configuration. Advanced use cases — custom middleware, fine-grained proxy control, MSW integration — must also be supported, even if they require more effort.
+Running `npx @counterfact/api-simulator openapi.yaml` should get a developer to a working mock server with zero configuration. Advanced use cases — custom middleware, fine-grained proxy control, MSW integration — must also be supported, even if they require more effort.
 
 ## Speed Is Important
 

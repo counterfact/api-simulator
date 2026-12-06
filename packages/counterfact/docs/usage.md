@@ -61,7 +61,7 @@ before starting the process. For example, in a POSIX shell:
 
 ```sh
 export COUNTERFACT_TELEMETRY_DISABLED=true
-npx counterfact@latest ./openapi.yaml api
+npx @counterfact/api-simulator@latest ./openapi.yaml api
 ```
 
 In PowerShell, use `$env:COUNTERFACT_TELEMETRY_DISABLED = "true"` before the

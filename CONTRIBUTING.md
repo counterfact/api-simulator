@@ -99,15 +99,14 @@ node ./packages/counterfact/bin/counterfact.js
 ```
 
 These commands build the current checkout and run its CLI from the repository
-root. The CLI receives no arguments, reproducing
-`npx counterfact@latest` with this branch's code as the installed version.
+root. The CLI receives no arguments.
 Normal configuration detection applies: a `counterfact.yaml` bypasses the
 intro. Use an interactive terminal with `CI` unset to see the menu when no
 config exists. Generated tutorial files stay in the repository directory.
 
-Choose **Try a guided example**. Running the built CLI exercises this checkout;
-`npx counterfact@latest` uses the published release. Keep the checkout available
-because generated lesson checks load its tutorial helpers. The [guided-example
+Choose **Try a guided example** and keep the checkout available because
+generated lesson checks load its tutorial helpers. To try the published
+simulator in a separate directory, run `npx counterfact@4.2.0`. The [guided-example
 chapter](./packages/counterfact/docs/manual/guided-example.md) describes the
 exercise, restart behavior, and follow-up guides.
 
@@ -154,8 +153,8 @@ bash .devcontainer/verify.sh
 Use a separate Git worktree and branch for each task. Install dependencies with
 `yarn install --immutable`, then use the root scripts for the affected packages.
 Run `yarn lint`, `yarn typecheck`, and appropriate tests before submitting a PR.
-For installed-package verification, run `yarn test:package-closures`; it includes
-the Counterfact packed-consumer checks. See [package verification](./docs/development/package-verification.md)
+For installed-package verification, run `yarn test:package-closures`; it checks each isolated package and includes the simulator’s packed-consumer
+checks and canonical conformance across the installed commands. See [package verification](./docs/development/package-verification.md)
 for coverage, cache settings, and standalone commands.
 Build required workspace dependencies before tests that consume their `dist`
 output, and finish packing/prepack checks before running those tests.

@@ -10,6 +10,11 @@ npm install @counterfact/client
 npx fluent-client-generator openapi.yaml ./client
 ```
 
+Before publication, install the checkout dependencies and build with
+`yarn install --immutable` and `yarn build`. Run
+`node packages/fluent-client-generator/bin/fluent-client-generator.js openapi.yaml ./client`
+from the repository root.
+
 Declare `@counterfact/client` as a runtime dependency of the project that imports
 the generated code. This also works with package managers that enforce direct
 dependencies without hoisting.

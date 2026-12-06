@@ -2,226 +2,69 @@
 
 ## Status
 
-Implemented (publication pending)
-
-The repository migration and release preparation were completed on 2026-08-06.
-Initial npm package creation, trusted-publisher configuration, and publication
-remain explicit maintainer-approved release operations rather than work for the
-migration branch.
-
-## Context
-
-Counterfact is published as one `counterfact` package. Its source already has
-recognizable subsystems for OpenAPI handling, code generation, the HTTP runtime,
-the request builder, the REPL, migrations, and the CLI, but those subsystems are
-compiled and released as one unit.
-
-That shape makes the complete simulator convenient to install, but it prevents
-other tools from consuming a focused capability without also taking on the
-entire application. In particular, the following roadmap opportunities need
-stable package boundaries before their public APIs can be designed well:
-
-- generating production TypeScript clients;
-- consuming types or clients produced by another generator;
-- using the OpenAPI overlay engine independently;
-- using the TypeScript generator without starting a server; and
-- embedding the request builder without launching the Counterfact REPL.
-
-The source folders are a useful starting point, but they are not independent
-packages today. Several imports reveal the boundaries that need to be repaired:
-
-- the generator imports watcher configuration from `server/`;
-- the runtime imports streaming-media knowledge from the generator;
-- runtime and REPL modules import telemetry directly from `cli/`;
-- OpenAPI loading and overlay application are coordinated in generator,
-  runtime, and web-server modules; and
-- `app.ts` and `api-runner.ts` construct concrete classes from every subsystem.
-
-The repository currently uses Yarn 1, one root TypeScript build, Jest and TSD
-tests, Python black-box tests, and Changesets for publishing. The migration must
-preserve the current `counterfact` package while those tools learn about more
-than one package.
-
-### Compatibility constraints
-
-Throughout the migration:
-
-- `npx counterfact` and the `counterfact` binary keep working;
-- `import { counterfact } from "counterfact"` and the other existing root
-  exports keep working;
-- existing CLI flags, configuration files, generated directory layout, and
-  hot-reload behavior do not change merely because code moved;
-- the installed `counterfact` package remains self-contained from a user's
-  perspective;
-- generated simulations do not acquire a new runtime dependency without a
-  separate decision; and
-- every intermediate pull request leaves `main` buildable, testable, and
-  releasable.
+The original monorepo migration and release preparation were completed on
+2026-08-06. The application boundaries below supersede the single-facade
+architecture for the Counterfact family. The implementation plan records the
+original migration.
 
 ## Decision
 
-Convert the repository to a Yarn workspace monorepo and split Counterfact into
-packages with one-way dependencies. Preserve `counterfact` as the compatibility
-facade that composes the focused packages and owns the existing CLI and library
-entry point.
+Counterfact consists of three independently installable applications in one Yarn
+workspace. Each application owns its CLI, configuration, operation generation,
+and lifecycle. Shared libraries supply OpenAPI loading, canonical schemas,
+TypeScript assembly, and runtime capabilities. Each application calls these
+libraries through ordinary TypeScript imports.
 
-The extraction is incremental. New scoped packages begin as private workspace
-packages. A package becomes public only after the existing `counterfact` facade
-uses it through its declared exports, its consumer contract is documented, and
-an installed-tarball smoke test verifies it outside the repository.
+| Application                            | Workspace                          | Ownership                                                                                                                                                      |
+| -------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@counterfact/api-simulator`           | `packages/counterfact`             | The `counterfact` executable, simulator API, mock scaffolding, watchers, CLI policy, and runtime and REPL composition.                                         |
+| `@counterfact/fluent-client-generator` | `packages/fluent-client-generator` | Its executable, fluent client rendering, versioned entry points, watch mode, and response validator emission. Generated code uses `@counterfact/client/fetch`. |
+| `@counterfact/sta-client-generator`    | `packages/sta-client-generator`    | Its executable, class and module layout, and emitted `http-client.ts`. Generated code runs on web platform APIs.                                               |
 
-### Target repository layout
+`@counterfact/generator` owns schema generation and TypeScript module assembly.
+It also provides `counterfact-schemas` for standalone declarations. The
+simulator retains authored route files and copies shared type contracts from
+`@counterfact/types` into its output. Equivalent schema settings establish the
+same canonical declarations across applications; operation types can represent
+transport-specific details such as multipart files.
 
-```text
-/
-├── package.json                 # private workspace root; orchestration only
-├── tsconfig.json                # project references
-├── .changeset/
-├── docs/                        # repository-level ADRs and development records
-├── packages/
-│   ├── counterfact/             # published `counterfact` facade and CLI
-│   ├── types/                   # @counterfact/types
-│   ├── openapi/                 # @counterfact/openapi
-│   ├── generator/               # @counterfact/generator
-│   ├── runtime/                 # @counterfact/runtime
-│   ├── client/                  # @counterfact/client
-│   └── repl/                    # @counterfact/repl
-├── examples/
-├── site/
-└── test-black-box/
-```
+### Direct Counterfact dependencies
 
-User documentation that ships in the npm package moves with
-`packages/counterfact`; repository-only material such as ADRs, development
-notes, persona studies, and bug reports stays in the root `docs/` directory.
-Links and the website build must continue to treat the package documentation as
-the canonical user documentation.
+| Package                                | Counterfact libraries it depends on                          |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `@counterfact/types`                   | None                                                         |
+| `@counterfact/openapi`                 | None                                                         |
+| `@counterfact/generator`               | `openapi`                                                    |
+| `@counterfact/runtime`                 | `types`, `openapi`                                           |
+| `@counterfact/client`                  | `types`                                                      |
+| `@counterfact/repl`                    | `client`, `runtime`                                          |
+| `@counterfact/api-simulator`           | `client`, `generator`, `openapi`, `repl`, `runtime`, `types` |
+| `@counterfact/fluent-client-generator` | `client`, `generator`, `openapi`, `types`                    |
+| `@counterfact/sta-client-generator`    | `generator`                                                  |
 
-### Package responsibilities
+Dependencies point to libraries. The boundary checker rejects dependencies on
+any application, including imports through the legacy `counterfact` package
+name that would reintroduce an application dependency. Workspaces use declared
+public exports and TypeScript project references.
 
-#### `@counterfact/types`
+### Verification and compatibility
 
-A dependency-light leaf package containing the public TypeScript contracts used
-by generated handlers, the generator, and the runtime. It must not import from
-another Counterfact package.
+The workspace's root scripts build all packages and run the shared test gates.
+[Package verification](../development/package-verification.md) installs each
+tarball in a separate consumer with its declared Counterfact dependency closure.
+It runs all four installed commands against one spec, compares canonical file
+paths and bytes, compiles strict consumers, and runs the generated STA SDK in
+a separate ESM project without a Counterfact runtime installation.
 
-Initially, Counterfact continues copying the compatible `counterfact-types`
-directory into generated simulations. Changing generated imports to reference
-`@counterfact/types` is a separate migration because it would add an installed
-dependency to generated projects.
+See the [simulator package contract](../development/public-package-contract.md)
+for retained package behavior and the
+[client migration guide](../../packages/counterfact/docs/features/generated-client.md#migrate-from-the-published-client-generators)
+for the new simulator package name, retired client generation options, and
+changes to generated output. User documentation remains under
+`packages/counterfact/docs`. Changesets record compatibility changes and
+workspace versions.
 
-#### `@counterfact/openapi`
-
-OpenAPI document loading, overlay application, document normalization, and the
-minimal query model shared by generation and runtime behavior. The core package
-does not send telemetry or own a long-running application lifecycle. File
-watching remains in the consuming package or is supplied through an adapter.
-
-#### `@counterfact/generator`
-
-TypeScript route and type generation, repositories, scripts, coders, scenario
-type generation, pruning, and generator-specific watching. It depends only on
-`@counterfact/types` and `@counterfact/openapi` among Counterfact packages. It
-must not import from `@counterfact/runtime`, `@counterfact/repl`, or the CLI.
-
-#### `@counterfact/runtime`
-
-Route and context registries, dispatch, request and response validation,
-response construction, module loading, transpilation, proxying, store loading,
-and the Koa HTTP layer. It may depend on `@counterfact/types` and
-`@counterfact/openapi`, but not on the generator, client, REPL, or CLI.
-
-The current runtime dependency on the generator's streaming-content constant
-moves to the lowest package that owns that shared contract. Generator watcher
-configuration likewise stops coming from the runtime.
-
-#### `@counterfact/client`
-
-The raw HTTP client and OpenAPI-aware immutable request builder used by the
-REPL and scenarios consume a narrow route-catalog interface. The browser-compatible
-Fetch entry point supplies the runtime for generated fluent clients using
-operation contracts from `@counterfact/types/client-route`.
-
-#### `@counterfact/swagger-typescript-api-adapter`
-
-A generation-time plugin that consumes the generator's experimental contract
-and canonical schema artifacts. It owns the standalone class layout and emits
-a transport module that runs against web platform APIs. The CLI loads the
-adapter through the same configuration mechanism as other external plugins.
-
-#### `@counterfact/repl`
-
-Node REPL integration, completion, grouped API bindings, and scenario commands.
-It depends on `@counterfact/client` and narrow public runtime contracts. Events
-such as command usage are reported through an injected callback; this package
-does not import CLI telemetry.
-
-#### `counterfact`
-
-The existing package name remains the user-facing facade. It owns the binary,
-CLI argument and configuration handling, migrations, telemetry policy, top-level
-application orchestration, the current programmatic API, and compatibility
-re-exports. It may depend on every focused package.
-
-`api-runner.ts` and `app.ts` stay here until the lower-level packages expose the
-small contracts needed to simplify them. They are composition code, not a
-reason to create a generic `core` package.
-
-### Allowed dependency direction
-
-| Package                                      | Counterfact packages it may depend on     |
-| -------------------------------------------- | ----------------------------------------- |
-| `@counterfact/types`                         | none                                      |
-| `@counterfact/openapi`                       | `types`                                   |
-| `@counterfact/generator`                     | `types`, `openapi`                        |
-| `@counterfact/runtime`                       | `types`, `openapi`                        |
-| `@counterfact/client`                        | `openapi`, `types`                        |
-| `@counterfact/repl`                          | `client`, narrow contracts from `runtime` |
-| `@counterfact/swagger-typescript-api-adapter` | `generator`                               |
-| `counterfact`                                | built-in focused packages                 |
-
-The important rules are that leaf packages do not import orchestration
-concerns, runtime does not depend on generator, and no package depends on the
-facade.
-
-Workspace imports use package names and declared `exports`; cross-package deep
-imports into another package's `src/` directory are prohibited. CI enforces the
-direction with lint restrictions or an equivalent dependency-boundary check.
-
-### Workspace and build policy
-
-- Keep Yarn 1 during the migration. Changing package managers is unrelated and
-  would make structural failures harder to diagnose.
-- Make the root package private and declare `packages/*` as workspaces.
-- Move the currently published package into `packages/counterfact` before
-  extracting subsystems.
-- Give each package its own `package.json`, `tsconfig.json`, `src/`, tests, and
-  explicit `exports` map.
-- Use TypeScript project references for deterministic build order and
-  incremental type checking.
-- Keep lint, unit, TSD, and black-box entry points at the root so contributors
-  retain one set of standard commands.
-- Test package behavior through public package imports once a subsystem has
-  moved. Tests may use package-private paths only when they are colocated inside
-  that package.
-- Keep the website and examples outside the publishable package set unless a
-  concrete workspace dependency makes including them useful.
-
-### Versioning and publishing policy
-
-- `counterfact` keeps its existing 2.x version history.
-- New scoped packages begin at `0.1.0` while their direct-consumer APIs settle.
-- Packages are versioned independently through Changesets.
-- The facade pins compatible internal package versions and receives a changeset
-  whenever a dependency update changes its packaged behavior.
-- Scoped packages remain `private: true` until their public exports,
-  documentation, license metadata, provenance, and tarball smoke tests are
-  complete. Phase 7 removes `private` only after those checks pass.
-- Publishing a focused package does not require immediately documenting every
-  internal class as public. Each package exposes the smallest useful consumer
-  surface and hides the rest with its `exports` map.
-
-## Implementation Plan
+## Historical monorepo migration
 
 Each phase is a separate pull request unless a phase proves too small to review
 independently. Extraction pull requests move one responsibility at a time and

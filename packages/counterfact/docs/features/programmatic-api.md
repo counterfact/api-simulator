@@ -7,7 +7,7 @@ Counterfact can be used as a library — for example, from [Playwright](https://
 Point Counterfact at an API directory, then start it:
 
 ```ts
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 const api = await counterfact({ basePath: "api" });
 const { stop } = await api.start();
@@ -112,7 +112,7 @@ for the simulator and exposes it through the optional `store` property. Supply
 the custom store type as the generic argument when you want typed access:
 
 ```ts
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 import type { Store } from "./api/_.store.js";
 
 const simulator = await counterfact<Store>({ basePath: "api" });
@@ -285,7 +285,7 @@ await start();
 ### Example — serving two versions of the same API
 
 ```ts
-import { counterfact } from "counterfact";
+import { counterfact } from "@counterfact/api-simulator";
 
 const { start } = await counterfact(config, [
   {

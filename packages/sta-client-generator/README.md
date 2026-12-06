@@ -9,6 +9,11 @@ conventions of swagger-typescript-api.
 npx @counterfact/sta-client-generator openapi.yaml ./sdk
 ```
 
+Before publication, install the checkout dependencies and build with
+`yarn install --immutable` and `yarn build`. Run
+`node packages/sta-client-generator/bin/sta-client-generator.js openapi.yaml ./sdk`
+from the repository root.
+
 The generator writes `http-client.ts`, independently importable module classes
 under `clients/`, an aggregate `Api` class in `clients/index.ts`, and canonical
 schema declarations under `types/`.
@@ -55,4 +60,4 @@ implementation. Provide that instance or a custom `HttpProvider` to individual
 classes, or pass it to the aggregate `Api` to share the transport.
 
 For the former Counterfact HTTP client flags, named SDKs, and published runtime
-adapter, see the [migration guide](https://counterfact.dev/features/generated-client/#migrate-from-the-published-client-generators).
+adapter, see the [migration guide](https://counterfact.dev/docs/features/generated-client#migrate-from-the-published-client-generators).

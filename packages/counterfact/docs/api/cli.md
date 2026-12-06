@@ -66,7 +66,8 @@ command. Install `@counterfact/generator` or pass the package name to `npx`.
 npx @counterfact/generator openapi.yaml ./schemas
 ```
 
-The simulator also supports the schema-only flag.
+The simulator also supports the schema-only flag for existing projects and
+config-based portfolios.
 
 ```sh
 npx @counterfact/api-simulator@latest openapi.yaml ./schemas --generate-schemas-only
@@ -85,7 +86,7 @@ Output layout:
 | `version`             | `<output>/<version>/<Name>.ts`         |
 | `group` and `version` | `<output>/<group>/<version>/<Name>.ts` |
 
-Groups and versions come from the `spec` list in a config file. Every spec in a multi-spec configuration needs a unique non-empty group, and one group cannot mix versioned and unversioned specs. A schema that depends on something other than another schema (for example a `$ref` to a parameter) fails with an error naming the schema, because the flat file could not import it.
+Groups and versions come from the `spec` list in a config file. Every spec in a multi-spec configuration needs a non-empty group, each output directory must be unique, and one group cannot mix versioned and unversioned specs. A schema that depends on something other than another schema (for example a `$ref` to a parameter) fails with an error naming the schema, because the flat file could not import it.
 
 ## YAML configuration
 
@@ -105,7 +106,9 @@ This assumes `openapi.yaml` exists beside the config. Run `npx @counterfact/api-
 - Use long option names without `--`. Both kebab-case and camelCase keys work: `validate-request` and `validateRequest` are equivalent.
 - For a negative flag, use the positive key with `false`: `--no-validate-request` becomes `validate-request: false`, and `--no-update-check` becomes `update-check: false`.
 - `destination` supplies the positional output directory. Relative paths are resolved from the working directory where the CLI runs, including when `--config` points elsewhere.
-- Explicit CLI options override config values. An explicit positional output directory overrides `destination`. Unknown option keys are ignored; check spelling if a setting has no effect.
+- Explicit CLI options override config values. An explicit positional output directory overrides `destination`. Unknown option keys are ignored. Retired generation keys such as
+  `generateClient`, `generateHttpClient`, and `generatePlugins` fail before startup
+  with directions to the [independent generators](../features/generated-client.md#migrate-from-the-published-client-generators).
 
 For multiple specifications, `spec` can be a list of entries; see [multiple APIs](../manual/multiple-apis.md).
 
@@ -141,7 +144,7 @@ Enter accepts defaults. Use `q`, Ctrl+C, or Ctrl+D to cancel. The intro requires
 TTY input and output and is disabled by `CI` (except `CI=false` or `CI=0`).
 An unconfigured no-argument run in those environments prints documentation and
 explicit-start examples, then exits successfully without starting a server,
-REPL, watcher, or generation. Use `npx counterfact _` to start a spec-free mock.
+REPL, watcher, or generation. Use `npx @counterfact/api-simulator _` to start a spec-free mock.
 
 ## Startup output
 

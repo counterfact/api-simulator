@@ -5,7 +5,7 @@ Use the Admin API when an external tool needs to inspect the running simulator o
 ## Enable and inspect
 
 ```sh
-npx counterfact ./openapi.yaml api --admin-api
+npx @counterfact/api-simulator ./openapi.yaml api --admin-api
 curl http://localhost:3100/_counterfact/api/health
 curl http://localhost:3100/_counterfact/api/routes
 curl http://localhost:3100/_counterfact/api/contexts

@@ -15,17 +15,23 @@ Use this skill when you need quick repository orientation, command references, o
 
 ## What Counterfact is
 
-Counterfact is a TypeScript-based mock server generator that turns OpenAPI/Swagger specs into live, stateful mock APIs with hot reload, a REPL, and Swagger UI.
+Counterfact provides three independent OpenAPI applications. Use
+`@counterfact/api-simulator` to generate and run a mock API with hot reload and
+the REPL, `@counterfact/fluent-client-generator` for a fluent Fetch client, or
+`@counterfact/sta-client-generator` for a self-contained class-based SDK. Schema
+generation alone uses `counterfact-schemas` from `@counterfact/generator`.
 
-```bash
-npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
+From the checkout, build with `yarn build` and run the simulator with:
+
+```sh
+node packages/counterfact/bin/counterfact.js test-fixtures/openapi/petstore.yaml api
 ```
 
 ## Repository structure
 
 ```text
 packages/
-  counterfact/                # Published application and CLI
+  counterfact/                # @counterfact/api-simulator and counterfact CLI
     src/
       app.ts                  # Main entry point; generation + server + REPL orchestration
       cli/                    # Options, startup, telemetry, first-run selection
@@ -34,12 +40,15 @@ packages/
     bin/counterfact.js        # CLI entry point
     test/                     # Jest unit tests
     docs/                     # Canonical user documentation
+  fluent-client-generator/    # Fluent generator application and CLI
+  sta-client-generator/       # Class-based SDK generator application and CLI
   runtime/                    # Koa server, dispatch, registries, hot reload
-  generator/                  # OpenAPI-to-TypeScript generation and file writing
+  generator/                  # Canonical schemas, TS assembly, counterfact-schemas
   openapi/                    # Specification loading, source classification, overlays
   client/                     # Typed request builder and route catalog
   repl/                       # Interactive terminal and completion
   types/src/                  # Shared types copied into generated projects
+test-fixtures/openapi/        # Shared OpenAPI fixtures
 test-black-box/               # Gherkin journeys with Python harness and step glue
 examples/                     # Checked consumer examples
 site/                         # Documentation website
@@ -61,7 +70,7 @@ for the combined and focused commands.
 | Native integration tests        | `yarn test:native`            |
 | Tests with coverage             | `yarn test:coverage`          |
 | Product black-box tests         | `yarn test:black-box`         |
-| Installed package smoke test    | `yarn test:packed-consumer`   |
+| Installed package smoke test    | `yarn test:package-closures`  |
 | TypeScript type tests           | `yarn build && yarn test:tsd` |
 | Lint (check)                    | `yarn lint`                   |
 | Lint (auto-fix)                 | `yarn lint:fix`               |

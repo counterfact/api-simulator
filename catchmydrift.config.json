@@ -35,6 +35,7 @@
     },
     "generator": {
       "include": [
+        "packages/generator/bin/**",
         "packages/generator/package.json",
         "packages/generator/src/**",
         "packages/generator/test/**",
@@ -114,9 +115,9 @@
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/app.ts",
         "packages/counterfact/src/config.ts",
-        "packages/counterfact/test/api-runner.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
         "packages/counterfact/test/app-types.test.ts",
-        "packages/counterfact/test/app.test.ts"
+        "packages/counterfact/test-native/app.test.mjs"
       ],
       "exclude": [
         "**/*.md",
@@ -153,7 +154,7 @@
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/cli/run.ts",
         "packages/counterfact/src/cli/telemetry.ts",
-        "packages/counterfact/test/api-runner.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
         "packages/counterfact/test/cli/run.test.ts",
         "packages/counterfact/test/cli/telemetry.test.ts"
       ],
@@ -242,18 +243,17 @@
     "contexts": {
       "include": [
         "packages/counterfact/src/api-runner.ts",
-        "packages/counterfact/test/api-runner.test.ts",
-        "packages/generator/src/code-generator.ts",
-        "packages/generator/src/context-file-token.ts",
-        "packages/generator/src/scenario-file-generator.ts",
-        "packages/generator/test/code-generator.test.ts",
-        "packages/generator/test/generate.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
+        "packages/counterfact/src/generation/code-generator.ts",
+        "packages/counterfact/src/generation/scenario-file-generator.ts",
+        "packages/counterfact/test/generation/code-generator.test.ts",
+        "packages/counterfact/test/generation/generate.test.ts",
         "packages/runtime/src/server/context-registry.ts",
         "packages/runtime/src/server/module-loader.ts",
         "packages/runtime/src/server/module-tree.ts",
         "packages/runtime/src/server/tools.ts",
         "packages/runtime/test/server/context-registry.test.ts",
-        "packages/runtime/test/server/module-loader.test.ts",
+        "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/module-tree.test.ts",
         "packages/runtime/test/server/tools.test.ts"
       ],
@@ -269,13 +269,13 @@
       "include": [
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/app.ts",
-        "packages/counterfact/test/api-runner.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
         "packages/counterfact/test/app-types.test.ts",
-        "packages/counterfact/test/app.test.ts",
-        "packages/generator/src/code-generator.ts",
-        "packages/generator/src/scenario-file-generator.ts",
-        "packages/generator/test/code-generator.test.ts",
-        "packages/generator/test/generate.test.ts",
+        "packages/counterfact/test-native/app.test.mjs",
+        "packages/counterfact/src/generation/code-generator.ts",
+        "packages/counterfact/src/generation/scenario-file-generator.ts",
+        "packages/counterfact/test/generation/code-generator.test.ts",
+        "packages/counterfact/test/generation/generate.test.ts",
         "packages/runtime/src/server/context-registry.ts",
         "packages/runtime/src/server/store-loader.ts",
         "packages/runtime/test/server/context-registry.test.ts",
@@ -293,13 +293,13 @@
       "include": [
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/app.ts",
-        "packages/counterfact/test/api-runner.test.ts",
-        "packages/counterfact/test/app.test.ts",
-        "packages/generator/src/code-generator.ts",
-        "packages/generator/src/scenario-file-generator.ts",
-        "packages/generator/src/watch-options.ts",
-        "packages/generator/test/code-generator.test.ts",
-        "packages/generator/test/generate.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
+        "packages/counterfact/test-native/app.test.mjs",
+        "packages/counterfact/src/generation/code-generator.ts",
+        "packages/counterfact/src/generation/scenario-file-generator.ts",
+        "packages/counterfact/src/generation/watch-options.ts",
+        "packages/counterfact/test/generation/code-generator.test.ts",
+        "packages/counterfact/test/generation/generate.test.ts",
         "packages/runtime/src/server/context-registry.ts",
         "packages/runtime/src/server/file-discovery.ts",
         "packages/runtime/src/server/module-dependency-graph.ts",
@@ -312,7 +312,7 @@
         "packages/runtime/test/server/context-registry.test.ts",
         "packages/runtime/test/server/file-discovery.test.ts",
         "packages/runtime/test/server/module-dependency-graph.test.ts",
-        "packages/runtime/test/server/module-loader.test.ts",
+        "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/store-loader.test.ts",
         "packages/runtime/test/server/transpiler.test.ts"
       ],
@@ -345,10 +345,10 @@
     },
     "middleware": {
       "include": [
-        "packages/generator/src/code-generator.ts",
-        "packages/generator/src/scenario-file-generator.ts",
-        "packages/generator/test/code-generator.test.ts",
-        "packages/generator/test/generate.test.ts",
+        "packages/counterfact/src/generation/code-generator.ts",
+        "packages/counterfact/src/generation/scenario-file-generator.ts",
+        "packages/counterfact/test/generation/code-generator.test.ts",
+        "packages/counterfact/test/generation/generate.test.ts",
         "packages/runtime/src/server/dispatcher.ts",
         "packages/runtime/src/server/middleware-detector.ts",
         "packages/runtime/src/server/module-loader.ts",
@@ -357,7 +357,7 @@
         "packages/runtime/test/server/create-koa-app.test.ts",
         "packages/runtime/test/server/dispatcher.test.ts",
         "packages/runtime/test/server/middleware-detector.test.ts",
-        "packages/runtime/test/server/module-loader.test.ts",
+        "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/web-server/koa-middleware.test.ts",
         "packages/types/src/middleware.ts"
       ],
@@ -442,17 +442,17 @@
       "include": [
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/app.ts",
-        "packages/counterfact/test/api-runner.test.ts",
-        "packages/counterfact/test/app.test.ts",
-        "packages/generator/src/code-generator.ts",
-        "packages/generator/src/scenario-file-generator.ts",
-        "packages/generator/test/code-generator.test.ts",
-        "packages/generator/test/generate.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
+        "packages/counterfact/test-native/app.test.mjs",
+        "packages/counterfact/src/generation/code-generator.ts",
+        "packages/counterfact/src/generation/scenario-file-generator.ts",
+        "packages/counterfact/test/generation/code-generator.test.ts",
+        "packages/counterfact/test/generation/generate.test.ts",
         "packages/repl/src/repl.ts",
         "packages/repl/test/repl.test.ts",
         "packages/runtime/src/server/module-loader.ts",
         "packages/runtime/src/server/scenario-registry.ts",
-        "packages/runtime/test/server/module-loader.test.ts",
+        "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/scenario-registry.test.ts"
       ],
       "exclude": [
@@ -469,24 +469,26 @@
         "packages/counterfact/src/app.ts",
         "packages/counterfact/src/config.ts",
         "packages/counterfact/src/util/load-config-file.ts",
-        "packages/counterfact/test/api-runner.test.ts",
-        "packages/counterfact/test/app.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
+        "packages/counterfact/test-native/app.test.mjs",
         "packages/counterfact/test/util/load-config-file.test.ts",
-        "packages/generator/src/operation-coder.ts",
-        "packages/generator/src/operation-type-coder.ts",
-        "packages/generator/src/operation-type-name-mapping.ts",
-        "packages/generator/src/repository.ts",
-        "packages/generator/src/versions-ts-generator.ts",
-        "packages/generator/test/operation-coder.test.ts",
-        "packages/generator/test/operation-type-coder.test.ts",
-        "packages/generator/test/repository.test.ts",
-        "packages/generator/test/versions-ts-generator.test.ts",
+        "packages/counterfact/src/generation/operation-coder.ts",
+        "packages/counterfact/src/generation/operation-type-coder.ts",
+        "packages/counterfact/src/generation/operation-type-name-mapping.ts",
+        "packages/counterfact/src/generation/repository.ts",
+        "packages/counterfact/src/generation/versions-ts-generator.ts",
+        "packages/counterfact/test/generation/operation-coder.test.ts",
+        "packages/counterfact/test/generation/operation-type-coder.test.ts",
+        "packages/counterfact/test/generation/repository.test.ts",
+        "packages/counterfact/test/generation/versions-ts-generator.test.ts",
         "packages/repl/src/repl.ts",
         "packages/repl/test/repl.test.ts",
         "packages/runtime/src/server/dispatcher.ts",
         "packages/runtime/src/server/web-server/routes-middleware.ts",
         "packages/runtime/test/server/dispatcher.test.ts",
-        "packages/runtime/test/server/web-server/multi-routes-middleware.test.ts"
+        "packages/runtime/test/server/web-server/multi-routes-middleware.test.ts",
+        "packages/counterfact/src/generation/operation-versions.ts",
+        "packages/counterfact/test-native/versioned-spec-watch.test.mjs"
       ],
       "exclude": [
         "**/*.md",
@@ -503,7 +505,7 @@
         "packages/counterfact/bin/ts-loader.mjs",
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/cli/run.ts",
-        "packages/counterfact/test/api-runner.test.ts",
+        "packages/counterfact/test-native/api-runner.test.mjs",
         "packages/counterfact/test/cli/run.test.ts",
         "packages/runtime/src/runtime-can-execute-erasable-ts.ts",
         "packages/runtime/src/server/module-loader.ts",
@@ -511,7 +513,7 @@
         "packages/runtime/src/server/uncached-import.ts",
         "packages/runtime/src/server/uncached-require.cjs",
         "packages/runtime/test/runtime-can-execute-erasable-ts.test.ts",
-        "packages/runtime/test/server/module-loader.test.ts",
+        "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/transpiler.test.ts"
       ],
       "exclude": [
@@ -530,13 +532,15 @@
         "packages/counterfact/src/api-runner.ts",
         "packages/counterfact/src/app.ts",
         "packages/counterfact/test/package/**",
-        "packages/generator/src/code-generator.ts",
+        "packages/counterfact/src/generation/code-generator.ts",
         "packages/generator/src/script.ts",
         "packages/types/src/**",
         "packages/{client,generator,repl}/test/package/**",
         "scripts/check-package-boundaries*.mjs",
         "scripts/check-publishable.mjs",
-        "scripts/test-package-closures.mjs"
+        "scripts/test-package-closures.mjs",
+        "packages/generator/bin/**",
+        "packages/{fluent-client-generator,sta-client-generator}/bin/**"
       ],
       "exclude": [
         "**/*.md",
@@ -596,7 +600,8 @@
         "site/astro.config.mjs",
         "site/package.json",
         "site/scripts/**",
-        "site/src/**"
+        "site/src/**",
+        "site/public/llms.txt"
       ],
       "exclude": [
         "**/*.md",
@@ -697,6 +702,33 @@
       "include": [
         ".agents/skills/build-simulation/assets/pet-shop.openapi.yaml"
       ]
+    },
+    "fluent-client-generator": {
+      "include": [
+        "packages/fluent-client-generator/{bin,src,test,test-native}/**",
+        "packages/fluent-client-generator/{package.json,tsconfig.json}"
+      ],
+      "exclude": ["**/*.md", "**/__snapshots__/**", "**/*.snap"]
+    },
+    "sta-client-generator": {
+      "include": [
+        "packages/sta-client-generator/{bin,src,templates,test}/**",
+        "packages/sta-client-generator/{package.json,tsconfig.json}"
+      ],
+      "exclude": ["**/*.md", "**/__snapshots__/**", "**/*.snap"]
+    },
+    "canonical-family": {
+      "include": [
+        "scripts/verify-canonical-family.mjs",
+        "test-fixtures/openapi/canonical-family.yaml"
+      ]
+    },
+    "shared-spec-fixtures": {
+      "include": [
+        "test-fixtures/openapi/example.yaml",
+        "test-fixtures/openapi/petstore.yaml",
+        "test-fixtures/openapi/swagger2.yaml"
+      ]
     }
   },
   "watch": [
@@ -706,7 +738,13 @@
     },
     {
       "include": [".agents/skills/counterfact-generator-internals/SKILL.md"],
-      "groups": ["generator", "openapi", "types"]
+      "groups": [
+        "generator",
+        "openapi",
+        "types",
+        "fluent-client-generator",
+        "sta-client-generator"
+      ]
     },
     {
       "include": [".agents/skills/counterfact-maintenance/SKILL.md"],
@@ -726,7 +764,9 @@
         "repl",
         "runtime",
         "types",
-        "contributor-tooling"
+        "contributor-tooling",
+        "fluent-client-generator",
+        "sta-client-generator"
       ]
     },
     {
@@ -739,7 +779,13 @@
     },
     {
       "include": ["CONTRIBUTING.md"],
-      "groups": ["contributor-tooling", "release", "generator"]
+      "groups": [
+        "contributor-tooling",
+        "release",
+        "generator",
+        "shared-spec-fixtures",
+        "fluent-client-generator"
+      ]
     },
     {
       "include": ["README.md"],
@@ -750,7 +796,10 @@
         "openapi",
         "repl",
         "runtime",
-        "types"
+        "types",
+        "fluent-client-generator",
+        "sta-client-generator",
+        "shared-spec-fixtures"
       ]
     },
     {
@@ -819,7 +868,15 @@
     },
     {
       "include": ["packages/counterfact/docs/features/generated-client.md"],
-      "groups": ["generator", "types", "counterfact"]
+      "groups": [
+        "fluent-client-generator",
+        "sta-client-generator",
+        "canonical-family",
+        "generator",
+        "client",
+        "types",
+        "cli"
+      ]
     },
     {
       "include": ["packages/counterfact/docs/features/generated-code.md"],
@@ -994,7 +1051,9 @@
         "openapi",
         "repl",
         "runtime",
-        "types"
+        "types",
+        "fluent-client-generator",
+        "sta-client-generator"
       ]
     },
     {
@@ -1152,6 +1211,32 @@
         ".agents/skills/counterfact-repl/references/troubleshooting.md"
       ],
       "groups": ["admin-api", "proxy", "contexts"]
+    },
+    {
+      "include": ["docs/adr/xxx-package-oriented-monorepo.md"],
+      "groups": ["package-contracts", "canonical-family"]
+    },
+    {
+      "include": ["docs/development/package-verification.md"],
+      "groups": ["package-contracts", "canonical-family", "contributor-tooling"]
+    },
+    {
+      "include": ["packages/counterfact/src/generation/README.md"],
+      "groups": [
+        "application",
+        "contexts",
+        "hot-reload",
+        "versions",
+        "generator"
+      ]
+    },
+    {
+      "include": ["packages/fluent-client-generator/README.md"],
+      "groups": ["fluent-client-generator", "client", "canonical-family"]
+    },
+    {
+      "include": ["packages/sta-client-generator/README.md"],
+      "groups": ["sta-client-generator", "canonical-family"]
     }
   ]
 }

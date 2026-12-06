@@ -28,7 +28,7 @@ Petstore API; use the target API's own generated inputs and responses when adapt
 Run Counterfact against the spec to produce a working server immediately:
 
 ```sh
-npx counterfact@latest <spec-url-or-path> <output-directory>
+npx @counterfact/api-simulator@latest <spec-url-or-path> <output-directory>
 ```
 
 To reproduce this skill's examples from the repository root, build the current
@@ -441,7 +441,7 @@ it is not a parsed `{ status, body }` object.
 
 Work through these steps in order:
 
-- [ ] Run `npx counterfact@latest` to generate the initial scaffold
+- [ ] Run `npx @counterfact/api-simulator@latest` to generate the initial scaffold
 - [ ] Read the real API's documentation and note key business rules and data shapes
 - [ ] Implement a `_.context.ts` with typed methods for all CRUD operations
 - [ ] Update each handler to delegate to the context instead of calling `.random()`

@@ -6,6 +6,7 @@ description: >
 applyTo:
   - "packages/generator/src/**/*.ts"
   - "packages/fluent-client-generator/src/**/*.ts"
+  - "packages/sta-client-generator/src/**/*.ts"
   - "packages/counterfact/src/generation/**/*.ts"
   - "packages/openapi/src/**/*.ts"
   - "packages/openapi/test/**/*.test.ts"
@@ -13,6 +14,7 @@ applyTo:
   - "packages/runtime/src/server/load-openapi-document.ts"
   - "packages/generator/test/**/*.test.ts"
   - "packages/fluent-client-generator/test/**/*.test.ts"
+  - "packages/sta-client-generator/test/**/*.test.ts"
   - "packages/counterfact/test/generation/**/*.test.ts"
 ---
 
@@ -81,6 +83,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 
 - Run: `yarn lint`, `yarn build`, `yarn test`.
 - After required workspace dependency builds finish, run focused generator tests before the full suite (affected library coder tests in `packages/generator/test/` and simulator integration and snapshot tests in `packages/counterfact/test/generation/`).
+- Run `yarn test:package-closures` for byte-identical canonical schema files across installed applications, strict consumer compilation, and detached STA SDK execution.
 - If behavior changes for generated artifacts, verify snapshots and relevant docs (`packages/counterfact/docs/features/generated-code.md`, `packages/counterfact/docs/faq.md`).
 
 - External shared-type imports need collision-free aliases against reserved names, exports, and other imports. Binary multipart models must preserve the non-binary arms of type unions.

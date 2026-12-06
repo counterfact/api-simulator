@@ -1,10 +1,12 @@
 const mutablePackages = [
   "client",
   "counterfact",
+  "fluent-client-generator",
   "generator",
   "openapi",
   "repl",
   "runtime",
+  "sta-client-generator",
 ];
 
 const selectedPackage = process.env.COUNTERFACT_MUTATION_PACKAGE;

@@ -7,7 +7,7 @@ If you don't have an [OpenAPI document](https://swagger.io/specification/), you 
 Pass `_` in place of an OpenAPI path to start without a specification. Counterfact uses an empty OpenAPI document internally:
 
 ```sh
-npx counterfact@latest _
+npx @counterfact/api-simulator@latest _
 ```
 
 With no arguments and no config file, Counterfact opens the [first-run intro](../api/cli.md#first-run-intro) instead. In a noninteractive environment, that invocation prints guidance and exits without starting a server.
@@ -15,7 +15,7 @@ With no arguments and no config file, Counterfact opens the [first-run intro](..
 If you want to specify the path where code is generated, enter "\_" in place of the path or URL to the OpenAPI document. For example, to put the code in an `api` directory under the working directory:
 
 ```sh
-npx counterfact@latest _ api
+npx @counterfact/api-simulator@latest _ api
 ```
 
 ## Creating routes

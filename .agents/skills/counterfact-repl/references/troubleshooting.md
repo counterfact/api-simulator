@@ -6,7 +6,7 @@ Read the [control workflow](../SKILL.md) before mutations.
 
 A connection failure can mean the server is absent or the port is wrong.
 Inspect the process and configured port before restarting. Start with
-`npx counterfact openapi.yaml --admin-api` when Admin API access is needed.
+`npx @counterfact/api-simulator openapi.yaml --admin-api` when Admin API access is needed.
 An HTTP error alone does not establish that the mock server is stopped.
 
 ### Admin API Access Errors

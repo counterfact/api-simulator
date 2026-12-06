@@ -8,6 +8,9 @@ applyTo:
   - "packages/counterfact/src/cli/**/*.ts"
   - "packages/counterfact/src/util/load-config-file.ts"
   - "packages/counterfact/test/cli/**/*.test.ts"
+  - "packages/fluent-client-generator/src/cli.ts"
+  - "packages/sta-client-generator/src/cli.ts"
+  - "packages/generator/src/cli.ts"
 ---
 
 # Counterfact CLI Runtime Skill
@@ -26,6 +29,12 @@ Use this skill for CLI flags, option precedence, config file loading, startup di
 - `packages/counterfact/docs/api/cli.md` (CLI reference)
 
 ## Existing conventions to follow
+
+- The scoped simulator installs the `counterfact` executable. The other
+  executables are `fluent-client-generator`, `sta-client-generator`, and
+  `counterfact-schemas`.
+- Keep each application's arguments and config independent. Use the same
+  schema-presentation option names where the transformations are shared.
 
 - Keep `packages/counterfact/bin/counterfact.js` minimal: version gate + runtime capability probe + delegate to `runCli`.
 - Keep CLI precedence explicit: CLI flags override config file values (`program.getOptionValueSource`).

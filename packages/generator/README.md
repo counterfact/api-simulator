@@ -6,8 +6,11 @@ Generate canonical TypeScript schema modules from an OpenAPI document.
 npx @counterfact/generator openapi.yaml ./schemas
 ```
 
-Installing the package provides the `counterfact-schemas` command. Pass
-`--overlay <source>` once for each overlay. Use `--enum-style`,
+Installing the package provides the `counterfact-schemas` command. From a
+checkout, run `yarn install --immutable` and `yarn build`, then
+`node packages/generator/bin/counterfact-schemas.js openapi.yaml ./schemas`.
+
+Pass `--overlay <source>` once for each overlay. Use `--enum-style`,
 `--prefer-interfaces`, `--ignore-nullable`, and `--validation-jsdoc` to control
 schema declarations. Use `counterfact-schemas --help` for command usage.
 

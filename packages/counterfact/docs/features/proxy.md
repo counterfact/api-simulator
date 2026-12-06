@@ -26,7 +26,7 @@ It forwards the method, incoming headers (except `Host`), and raw body. Route-le
 To set a proxy for the entire API at startup, pass `--proxy-url` on the CLI:
 
 ```sh
-npx counterfact@latest openapi.yaml api --proxy-url https://uat.petstore.example.com
+npx @counterfact/api-simulator@latest openapi.yaml api --proxy-url https://uat.petstore.example.com
 ```
 
 From the REPL, you can toggle proxying for the whole API or specific routes:
