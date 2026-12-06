@@ -9,10 +9,10 @@ import { Repository } from "../../src/generation/repository.js";
 import { ScenarioFileGenerator } from "../../src/generation/scenario-file-generator.js";
 
 const PETSTORE_FIXTURE = fileURLToPath(
-  new URL("./petstore.yaml", import.meta.url),
+  new URL("../../../../test-fixtures/openapi/petstore.yaml", import.meta.url),
 );
 const EXAMPLE_FIXTURE = fileURLToPath(
-  new URL("../fixtures/openapi/example.yaml", import.meta.url),
+  new URL("../../../../test-fixtures/openapi/example.yaml", import.meta.url),
 );
 
 async function waitForGeneratedContent(

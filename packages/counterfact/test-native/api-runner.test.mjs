@@ -17,7 +17,7 @@ import {
   Transpiler,
 } from "@counterfact/runtime";
 const exampleOpenApiPath = fileURLToPath(
-  new URL("../test/fixtures/openapi/example.yaml", import.meta.url),
+  new URL("../../../test-fixtures/openapi/example.yaml", import.meta.url),
 );
 const baseConfig = {
   openApiPath: "_",

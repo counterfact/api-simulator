@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
+import { verifyCanonicalFamily } from "./verify-canonical-family.mjs";
 import { verifyPackedConsumer } from "../packages/counterfact/test/package/counterfact-consumer-smoke.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -570,6 +571,11 @@ async function runExample(consumerDirectory, examplePath) {
   await run(executable("node"), [examplePath], consumerDirectory);
 }
 
+function consumerPath(temporaryRoot, packageName) {
+  const slug = packageName.replaceAll("@", "").replaceAll("/", "-");
+  return path.join(temporaryRoot, "consumers", slug);
+}
+
 async function verifyConsumer({
   cacheDirectory,
   manifest,
@@ -579,14 +585,13 @@ async function verifyConsumer({
   topologicalOrder,
   workspaces,
 }) {
-  const slug = name.replaceAll("@", "").replaceAll("/", "-");
-  const consumerDirectory = path.join(temporaryRoot, "consumers", slug);
+  const consumerDirectory = consumerPath(temporaryRoot, name);
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- The packaging harness intentionally reads workspace files and writes fixtures in its generated consumer/cache directories.
   await mkdir(consumerDirectory, { recursive: true });
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- The packaging harness intentionally reads workspace files and writes fixtures in its generated consumer/cache directories.
   await writeFile(
     path.join(consumerDirectory, "package.json"),
-    `${JSON.stringify({ name: `${slug}-closure-consumer`, private: true, type: "module" }, undefined, 2)}\n`,
+    `${JSON.stringify({ name: `${path.basename(consumerDirectory)}-closure-consumer`, private: true, type: "module" }, undefined, 2)}\n`,
   );
 
   const closure = dependencyClosure(name, workspaces);
@@ -749,6 +754,21 @@ try {
       failures.map((result) => result.reason),
       "Package consumers failed",
     );
+
+  await verifyCanonicalFamily({
+    run,
+    typeScriptCli,
+    temporaryRoot,
+    projects: {
+      schema: consumerPath(temporaryRoot, "@counterfact/generator"),
+      simulator: consumerPath(temporaryRoot, simulatorPackageName),
+      fluent: consumerPath(
+        temporaryRoot,
+        "@counterfact/fluent-client-generator",
+      ),
+      sta: consumerPath(temporaryRoot, "@counterfact/sta-client-generator"),
+    },
+  });
 
   process.stdout.write(
     `All isolated package closures and packed-consumer checks passed (${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).\n`,

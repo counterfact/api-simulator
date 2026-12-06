@@ -32,7 +32,10 @@ describe("standalone AST output", () => {
   it("compiles the example contract's quoted literals, nested composition, and whole query", async () => {
     await usingTemporaryFiles(async ($) => {
       const fixture = fileURLToPath(
-        new URL("../fixtures/openapi/example.yaml", import.meta.url),
+        new URL(
+          "../../../../test-fixtures/openapi/example.yaml",
+          import.meta.url,
+        ),
       );
       await new CodeGenerator(fixture, $.path(""), {
         routes: true,
@@ -77,7 +80,10 @@ describe("standalone AST output", () => {
   it("compiles the example's schema-accuracy acceptance cases after regeneration", async () => {
     await usingTemporaryFiles(async ($) => {
       const fixture = fileURLToPath(
-        new URL("../fixtures/openapi/example.yaml", import.meta.url),
+        new URL(
+          "../../../../test-fixtures/openapi/example.yaml",
+          import.meta.url,
+        ),
       );
       const generate = () =>
         new CodeGenerator(fixture, $.path(""), {

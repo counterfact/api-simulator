@@ -21,7 +21,7 @@ const field = (name: string, format?: string) => ({
   ...(format && { collectionFormat: format }),
 });
 const normal = new URL(
-  "../../counterfact/test/fixtures/openapi/swagger2.yaml",
+  "../../../test-fixtures/openapi/swagger2.yaml",
   import.meta.url,
 );
 

@@ -44,7 +44,7 @@ With the playground running, use a second terminal at the repository root to
 generate the Fetch client.
 
 ```sh
-node packages/fluent-client-generator/bin/fluent-client-generator.js packages/counterfact/test/fixtures/openapi/example.yaml out/client
+node packages/fluent-client-generator/bin/fluent-client-generator.js test-fixtures/openapi/example.yaml out/client
 ```
 
 Replace `playground/main.ts` with this example to test a generated client.

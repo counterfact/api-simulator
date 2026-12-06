@@ -77,7 +77,7 @@
     "prepack": "yarn build",
     "go:petstore": "yarn build && node ../../scripts/go.mjs https://petstore3.swagger.io/api/v3/openapi.json out",
     "go:petstore2": "yarn build && node ../../scripts/go.mjs https://petstore.swagger.io/v2/swagger.json out",
-    "go:example": "yarn build && node ../../scripts/go.mjs ./test/fixtures/openapi/example.yaml out",
+    "go:example": "yarn build && node ../../scripts/go.mjs ../../test-fixtures/openapi/example.yaml out",
     "go:multiple-apis": "yarn build && node ../../scripts/go.mjs --config ./test/fixtures/config/multiple-apis.yaml",
     "go:multiple-versions": "yarn build && node ../../scripts/go.mjs --config ./test/fixtures/config/multiple-versions.yaml",
     "counterfact": "./bin/counterfact.js",

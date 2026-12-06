@@ -75,7 +75,7 @@ describe("generateFluentClient", () => {
       await generateFluentClient({
         spec: fileURLToPath(
           new URL(
-            "../../counterfact/test/generation/petstore.yaml",
+            "../../../test-fixtures/openapi/petstore.yaml",
             import.meta.url,
           ),
         ),
@@ -97,7 +97,7 @@ describe("generateFluentClient", () => {
       await generateFluentClient({
         spec: fileURLToPath(
           new URL(
-            "../../counterfact/test/fixtures/openapi/example.yaml",
+            "../../../test-fixtures/openapi/example.yaml",
             import.meta.url,
           ),
         ),
