@@ -1,11 +1,62 @@
-# ADR xxx: Convert Counterfact to a Package-Oriented Monorepo
+# ADR 005: Convert Counterfact to a Package-Oriented Monorepo
 
 ## Status
 
-The original monorepo migration and release preparation were completed on
-2026-08-06. The application boundaries below supersede the single-facade
-architecture for the Counterfact family. The implementation plan records the
-original migration.
+Accepted
+
+The original monorepo migration was completed on 2026-08-06. The application
+boundaries below supersede the original single-facade design. See the
+[release runbook](../development/release-bootstrap.md) for the current workspace
+publication flow.
+
+## Context
+
+Before the migration, Counterfact shipped as one `counterfact` package. Its
+source had subsystems for OpenAPI handling, code generation, the HTTP runtime,
+the request builder, the REPL, migrations, and the CLI. They compiled and
+released as one unit.
+
+That shape makes the complete simulator convenient to install, but it prevents
+other tools from consuming a focused capability without also taking on the
+entire application. In particular, the following roadmap opportunities need
+stable package boundaries before their public APIs can be designed well:
+
+- generating production TypeScript clients;
+- consuming types or clients produced by another generator;
+- using the OpenAPI overlay engine independently;
+- using the TypeScript generator without starting a server; and
+- embedding the request builder without launching the Counterfact REPL.
+
+The original source folders provided a starting point. Several imports
+revealed which boundaries the migration needed to repair:
+
+- the generator imports watcher configuration from `server/`;
+- the runtime imports streaming-media knowledge from the generator;
+- runtime and REPL modules import telemetry directly from `cli/`;
+- OpenAPI loading and overlay application are coordinated in generator,
+  runtime, and web-server modules; and
+- `app.ts` and `api-runner.ts` construct concrete classes from every subsystem.
+
+At the start of the migration the repository used Yarn 1, one root TypeScript
+build, Jest and TSD tests, Python black-box tests, and Changesets. The migration
+had to preserve the existing `counterfact` package while adapting those tools
+to multiple packages.
+
+### Compatibility constraints
+
+Throughout the migration:
+
+- `npx counterfact` and the `counterfact` binary keep working;
+- `import { counterfact } from "counterfact"` and the other existing root
+  exports keep working;
+- existing CLI flags, configuration files, generated directory layout, and
+  hot-reload behavior do not change merely because code moved;
+- the installed `counterfact` package remains self-contained from a user's
+  perspective;
+- generated simulations do not acquire a new runtime dependency without a
+  separate decision; and
+- every intermediate pull request leaves `main` buildable, testable, and
+  releasable.
 
 ## Decision
 
@@ -42,10 +93,11 @@ transport-specific details such as multipart files.
 | `@counterfact/fluent-client-generator` | `client`, `generator`, `openapi`, `types`                    |
 | `@counterfact/sta-client-generator`    | `generator`                                                  |
 
-Dependencies point to libraries. The boundary checker rejects dependencies on
-any application, including imports through the legacy `counterfact` package
+Dependencies point to libraries. The [boundary checker](../../scripts/check-package-boundaries.mjs)
+rejects dependencies on any application, including imports through the legacy `counterfact` package
 name that would reintroduce an application dependency. Workspaces use declared
-public exports and TypeScript project references.
+public exports and TypeScript project references. [CI](../../.github/workflows/ci.yaml)
+runs the checker and its tests to enforce those boundaries.
 
 ### Verification and compatibility
 
@@ -59,7 +111,7 @@ a separate ESM project without a Counterfact runtime installation.
 See the [simulator package contract](../development/public-package-contract.md)
 for retained package behavior and the
 [client migration guide](../../packages/counterfact/docs/features/generated-client.md#migrate-from-the-published-client-generators)
-for the new simulator package name, retired client generation options, and
+for the retained simulator package name, retired client generation options, and
 changes to generated output. User documentation remains under
 `packages/counterfact/docs`. Changesets record compatibility changes and
 workspace versions.

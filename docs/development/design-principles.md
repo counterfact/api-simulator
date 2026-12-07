@@ -2,7 +2,9 @@
 
 These are the guiding principles behind Counterfact's design. When making architectural decisions or evaluating trade-offs, consult this list.
 
----
+An active principle guides current design and review. When a later decision
+supersedes a principle, record the status change with the principle and link
+to the replacement decision. See the [ADR lifecycle](../adr/README.md#decision-lifecycle).
 
 ## Principle of Least Surprise
 
@@ -20,6 +22,8 @@ Startup time matters. Hot-reload latency matters. Response time matters. Every i
 
 ## Simulate Deliberately, Not Faithfully
 
+**Status.** Active.
+
 Counterfact should make client workflows predictable, not reproduce a real
 backend. Prefer deterministic handlers for the workflow being simulated. Contexts, stores, scenarios,
 and the REPL make selected cross-request behavior possible, but the authored
@@ -27,13 +31,40 @@ state model should remain smaller and simpler than production. Prefer explicit,
 client-visible states over databases, background work, and internal service
 architecture.
 
+**Rationale.** A small, deterministic model makes a client result easier to
+reproduce and explain. A test for an expired payment, for example, can set that
+state explicitly and exercise the same client path on every run. Recreating the
+backend's scheduling and storage would add failure modes to diagnose without
+helping verify the client's response to expiry.
+
 ## Make Restarting the Server Unnecessary
 
-Changes to route files, type files, and context files should take effect immediately without restarting the server. Hot-reloading and file watching are first-class concerns. Avoid designs that require a restart to pick up changes.
+**Status.** Active.
+
+With the relevant watchers enabled, route and context edits should take effect
+on the running server, and specification edits should regenerate the affected
+types. Preserve live state where the [reload contract](../../packages/counterfact/docs/features/hot-reload.md)
+allows it.
+
+**Rationale.** Developers often edit a handler after reaching a particular step
+in a client workflow. Applying the edit with the same listener and live state
+lets them retry that step without reconnecting the client or recreating the
+conditions that exposed the problem.
 
 ## Degrade Gracefully Without Breaking
 
-When something is misconfigured, missing, or partially broken, Counterfact should keep running as best it can. A single bad route file should not crash the entire server. A missing OpenAPI spec should produce helpful output rather than a fatal error. The system should always do _something_ useful.
+**Status.** Active.
+
+Keep a running simulator useful when a failure can be isolated. A broken route
+edit should leave unrelated routes and contexts usable while Counterfact
+reports the error. At startup, an explicitly selected spec that cannot load
+should fail with an actionable diagnostic. The simulator also supports an
+explicit [mode without a spec](../../packages/counterfact/docs/features/without-openapi.md).
+
+**Rationale.** File edits often pass through invalid intermediate states. Keeping
+working routes available lets developers repair a local error while continuing
+to use the rest of the simulator. An invalid startup contract has wider impact
+because the simulator cannot serve the API the caller selected.
 
 ## Type Safety as a Feature, Not a Burden
 
@@ -45,4 +76,16 @@ The code generator, server, REPL, transpiler, and proxy are independent componen
 
 ## The OpenAPI Spec Is the Source of Truth
 
-Generated types and route scaffolding are derived from the OpenAPI specification. When the spec changes, the system should update. Manual changes to generated _type_ files are never necessary; manual changes to generated _route_ files (business logic) are encouraged and preserved across regenerations.
+**Status.** Active.
+
+In a spec-driven simulation, derive generated types and route scaffolding from
+the OpenAPI spec after any configured overlays. Change the contract in the spec
+or an overlay and regenerate it. Put business behavior in authored routes and
+contexts. [Regeneration](../../packages/counterfact/docs/features/generated-code.md)
+replaces generated types and preserves edits to existing route files unless the
+user enables pruning and removes the corresponding paths from the contract.
+
+**Rationale.** A single effective contract keeps each operation's generated
+types and scaffold in agreement as the API changes. Keeping behavior in files
+the developer owns allows a team to adopt a contract revision without rewriting
+the workflows it already simulates.

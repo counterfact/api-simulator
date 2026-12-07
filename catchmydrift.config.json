@@ -1223,7 +1223,7 @@
       "groups": ["admin-api", "proxy", "contexts"]
     },
     {
-      "include": ["docs/adr/xxx-package-oriented-monorepo.md"],
+      "include": ["docs/adr/005-package-oriented-monorepo.md"],
       "groups": ["package-contracts", "canonical-family"]
     },
     {
