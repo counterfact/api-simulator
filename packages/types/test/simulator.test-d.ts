@@ -1,9 +1,5 @@
 import { expectType, expectError } from "tsd";
-import {
-  counterfact,
-  type Config,
-  type Simulator,
-} from "@counterfact/api-simulator";
+import { counterfact, type Config, type Simulator } from "counterfact";
 
 declare const config: Config;
 const simulator = await counterfact<{ projects: string[] }>(config);

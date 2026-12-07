@@ -32,7 +32,7 @@ spec:
     group: orders
 ```
 
-Run `npx @counterfact/api-simulator --config counterfact.yaml` to generate both groups. The contracts must declare the operations, bodies, and responses used below, including the orders POST's 201 JSON response. The group names select directories, not URL prefixes; see [multiple APIs](../manual/multiple-apis.md).
+Run `npx counterfact --config counterfact.yaml` to generate both groups. The contracts must declare the operations, bodies, and responses used below, including the orders POST's 201 JSON response. The group names select directories, not URL prefixes; see [multiple APIs](../manual/multiple-apis.md).
 
 Add one custom `_.store.ts` at the root of `basePath`:
 
@@ -148,7 +148,7 @@ The programmatic API also exposes it. Supply the store type explicitly when you
 want typed access from a test or setup script:
 
 ```ts
-import { counterfact } from "@counterfact/api-simulator";
+import { counterfact } from "counterfact";
 import type { Store } from "./api/_.store.js";
 
 const simulator = await counterfact<Store>({ basePath: "api" }, [

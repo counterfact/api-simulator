@@ -6,12 +6,12 @@ entry point.
 
 | Application                            | Executable                | Programmatic entry point                                                                           |
 | -------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `@counterfact/api-simulator`           | `counterfact`             | `counterfact()` configures an API simulator, its watchers, and the optional REPL.                  |
+| `counterfact`                          | `counterfact`             | `counterfact()` configures an API simulator, its watchers, and the optional REPL.                  |
 | `@counterfact/fluent-client-generator` | `fluent-client-generator` | `generateFluentClient()` writes a fluent Fetch client. `watchFluentClient()` watches local inputs. |
 | `@counterfact/sta-client-generator`    | `sta-client-generator`    | `generateStaClient()` writes a self-contained, class-based SDK.                                    |
 
 ```sh
-npx @counterfact/api-simulator openapi.yaml ./mock
+npx counterfact openapi.yaml ./mock
 npx @counterfact/fluent-client-generator openapi.yaml ./client
 npx @counterfact/sta-client-generator openapi.yaml ./sdk
 ```
@@ -20,9 +20,8 @@ For schema modules alone, run `npx @counterfact/generator openapi.yaml ./schemas
 or use the installed `counterfact-schemas` executable. An embedded caller can
 import `generateSchemas()` from `@counterfact/generator`.
 
-Before the scoped applications reach npm, build the checkout using
-the [Getting Started instructions](../getting-started.md). From the repository
-root, run `node packages/counterfact/bin/counterfact.js`,
+To try a development build, run `yarn install --immutable` and `yarn build`
+from the repository root. Then run `node packages/counterfact/bin/counterfact.js`,
 `node packages/fluent-client-generator/bin/fluent-client-generator.js`,
 `node packages/sta-client-generator/bin/sta-client-generator.js`, or
 `node packages/generator/bin/counterfact-schemas.js` with the same arguments.

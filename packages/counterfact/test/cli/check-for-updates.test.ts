@@ -66,7 +66,7 @@ describe("checkForUpdates", () => {
 
     await expect(checkForUpdates("1.0.0")).resolves.toBeUndefined();
     expect(fetch).toHaveBeenCalledWith(
-      "https://registry.npmjs.org/@counterfact%2Fapi-simulator/latest",
+      "https://registry.npmjs.org/counterfact/latest",
     );
   });
 
@@ -75,7 +75,7 @@ describe("checkForUpdates", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("points users to the scoped simulator when an update is available", async () => {
+  it("points users to the counterfact when an update is available", async () => {
     jest
       .mocked(fetch)
       .mockResolvedValue(new Response(JSON.stringify({ version: "2.0.0" })));
@@ -83,8 +83,6 @@ describe("checkForUpdates", () => {
 
     await checkForUpdates("1.0.0");
 
-    expect(output).toHaveBeenCalledWith(
-      "   Run: npx @counterfact/api-simulator@latest\n",
-    );
+    expect(output).toHaveBeenCalledWith("   Run: npx counterfact@latest\n");
   });
 });

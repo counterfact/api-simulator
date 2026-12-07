@@ -107,6 +107,12 @@ workspaceTest(
     const repositoryRoot = await createWorkspace($, [
       { name: "@counterfact/types" },
       {
+        dependencies: { "@counterfact/runtime": "workspace:*" },
+        name: "counterfact",
+        references: ["@counterfact/runtime"],
+        source: 'export { value } from "@counterfact/runtime";\n',
+      },
+      {
         dependencies: { "@counterfact/types": "workspace:*" },
         name: "@counterfact/runtime",
         references: ["@counterfact/types"],
@@ -116,6 +122,7 @@ workspaceTest(
     const allowlist = {
       "@counterfact/runtime": ["@counterfact/types"],
       "@counterfact/types": [],
+      counterfact: ["@counterfact/runtime"],
     };
 
     const { errors } = await validatePackageBoundaries(repositoryRoot, {
@@ -127,33 +134,9 @@ workspaceTest(
 );
 
 workspaceTest(
-  "rejects legacy simulator dependencies and imports",
-  async ($) => {
-    const repositoryRoot = await createWorkspace($, [
-      {
-        dependencies: { counterfact: "4.2.0" },
-        name: "@counterfact/types",
-        source: 'import "counterfact";\nimport("counterfact/dist/app.js");\n',
-      },
-    ]);
-    const { errors } = await validatePackageBoundaries(repositoryRoot, {
-      allowlist: { "@counterfact/types": [] },
-    });
-
-    assertHasError(
-      errors,
-      "depends on the legacy simulator package counterfact",
-    );
-    assertHasError(errors, "imports legacy simulator package at");
-    assertHasError(errors, ":1: counterfact");
-    assertHasError(errors, ":2: counterfact/dist/app.js");
-  },
-);
-
-workspaceTest(
   "rejects application dependencies even if the allowlist permits them",
   async ($) => {
-    const simulator = "@counterfact/api-simulator";
+    const simulator = "counterfact";
     const fluent = "@counterfact/fluent-client-generator";
     const sta = "@counterfact/sta-client-generator";
     const generator = "@counterfact/generator";
@@ -170,7 +153,7 @@ workspaceTest(
         name: generator,
         dependencies: { [simulator]: "workspace:*" },
         references: [simulator],
-        source: `import type { Simulator } from "${simulator}";\n`,
+        source: `import type { Simulator } from "${simulator}";\nimport("${simulator}/dist/app.js");\n`,
       },
     ]);
     const { errors } = await validatePackageBoundaries(repositoryRoot, {
@@ -186,7 +169,19 @@ workspaceTest(
       errors,
       `${generator}: production dependency on application ${simulator}`,
     );
-    assertHasError(errors, `${generator}: imports application ${simulator}`);
+    const sourceFile = path.join("packages", "generator", "src", "index.ts");
+    assertHasError(
+      errors,
+      `${generator}: imports application ${simulator} at ${sourceFile}:1`,
+    );
+    assertHasError(
+      errors,
+      `${generator}: imports application ${simulator} at ${sourceFile}:2`,
+    );
+    assertHasError(
+      errors,
+      `private/deep import is not exported by ${simulator}`,
+    );
     assertHasError(
       errors,
       `${fluent}: production dependency on application ${sta}`,

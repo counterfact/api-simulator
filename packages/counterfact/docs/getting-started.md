@@ -16,22 +16,8 @@ Use Node.js 22.22 or newer. The simulator supports Swagger 2.0 and OpenAPI
 Give Counterfact an OpenAPI document and an output directory:
 
 ```sh
-npx @counterfact/api-simulator@latest https://petstore3.swagger.io/api/v3/openapi.json api
+npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
-
-Before the scoped package is published, run the same example from the
-repository root after building the checkout.
-
-```sh
-yarn install --immutable
-yarn build
-node packages/counterfact/bin/counterfact.js test-fixtures/openapi/petstore.yaml api
-```
-
-For the published simulator, the trial command is
-`npx counterfact@4.2.0 https://petstore3.swagger.io/api/v3/openapi.json api`.
-Use the [migration guide](./features/generated-client.md#migrate-from-the-published-client-generators)
-to move from that package to the scoped simulator and independent generators.
 
 Counterfact writes editable route files and generated TypeScript types to
 `api/`, then starts a local server at `http://localhost:3100`.

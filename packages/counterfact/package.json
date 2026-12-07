@@ -1,5 +1,5 @@
 {
-  "name": "@counterfact/api-simulator",
+  "name": "counterfact",
   "version": "4.2.0",
   "description": "Turn an OpenAPI document into a useful local API for frontend development in one command.",
   "type": "module",
@@ -56,9 +56,7 @@
   "engines": {
     "node": ">=22.22"
   },
-  "bin": {
-    "counterfact": "bin/counterfact.js"
-  },
+  "bin": "bin/counterfact.js",
   "files": [
     "bin",
     "CHANGELOG.md",

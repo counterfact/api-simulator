@@ -202,7 +202,7 @@ test("the site build preserves authored inline whitespace", async (t) => {
         const copy = byId("copy-btn");
         assert.equal(
           textContent(command),
-          "npx counterfact@4.2.0 https://petstore3.swagger.io/api/v3/openapi.json api",
+          "npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api",
         );
         assert.equal(
           command.attrs.find((attr) => attr.name === "tabindex")?.value,
@@ -280,7 +280,7 @@ test("the site build preserves authored inline whitespace", async (t) => {
         );
         assert.ok(
           text.includes(
-            "This command uses the published simulator. See the application packages for the scoped simulator and client generators. Node.js 22.22+. Swagger 2.0 and OpenAPI 3.0–3.2. Install a pinned version for a repeatable project, and commit the lockfile.",
+            "Node.js 22.22+. Swagger 2.0 and OpenAPI 3.0–3.2. Install a pinned version for a repeatable project, and commit the lockfile.",
           ),
         );
       },

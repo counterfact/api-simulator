@@ -9,7 +9,7 @@ Start with a specification and a running API. Add state, scenarios, or multiple 
 A **route** maps a URL path to a file. An **operation** is an HTTP method on that path. A **handler** is the function that implements an operation. For example, `GET /pet/{petId}` uses the `GET` export in `routes/pet/{petId}.ts`.
 
 ```sh
-npx @counterfact/api-simulator@latest openapi.yaml api
+npx counterfact@latest openapi.yaml api
 ```
 
 Here `openapi.yaml` is your spec and `api/` is the output directory. The library calls this directory **`basePath`**; a CLI YAML config sets it with `destination: api`. It is a filesystem location, separate from the server's base URL (`http://localhost:3100` in the default CLI session).
@@ -104,7 +104,7 @@ spec:
     prefix: /api/v2
 ```
 
-Run `npx @counterfact/api-simulator --config counterfact.yaml`. Both versions use handler files under `api/catalog/routes/` and share the group's contexts. Their URLs are `/api/v1/items` and `/api/v2/items` because of the explicit prefixes. Omitting a prefix leaves `/items` unchanged; group and version labels never add URL segments. Version order follows declaration order, which `$.minVersion()` uses in versioned handlers.
+Run `npx counterfact --config counterfact.yaml`. Both versions use handler files under `api/catalog/routes/` and share the group's contexts. Their URLs are `/api/v1/items` and `/api/v2/items` because of the explicit prefixes. Omitting a prefix leaves `/items` unchanged; group and version labels never add URL segments. Version order follows declaration order, which `$.minVersion()` uses in versioned handlers.
 
 To serve independent APIs, use distinct groups such as `customers` and `orders`. They have separate context registries, even if they declare the same route path. A directory such as `routes/admin/` is a route subtree within a group, not a separate API group. A single-spec quick-start project uses the flat `api/routes/` layout and needs no named group configuration.
 

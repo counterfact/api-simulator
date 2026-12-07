@@ -32,8 +32,8 @@ export async function runIntro(): Promise<IntroSelection | undefined> {
     process.stdout.write(
       "Welcome to Counterfact! Run in an interactive terminal for the intro.\n" +
         `Documentation: ${DOCS_URL}\n` +
-        `Start with a spec: npx @counterfact/api-simulator ${PETSTORE_URL} api\n` +
-        "Run without OpenAPI: npx @counterfact/api-simulator _\n",
+        `Start with a spec: npx counterfact ${PETSTORE_URL} api\n` +
+        "Run without OpenAPI: npx counterfact _\n",
     );
     return undefined;
   }
@@ -158,9 +158,7 @@ export async function runIntro(): Promise<IntroSelection | undefined> {
         return { source, destination: destination || "api", port };
       }
     }
-    write(
-      "\nIntro cancelled. Run npx @counterfact/api-simulator again when you're ready.",
-    );
+    write("\nIntro cancelled. Run npx counterfact again when you're ready.");
     return undefined;
   } finally {
     terminal.close();

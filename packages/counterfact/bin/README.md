@@ -1,6 +1,6 @@
 # `bin/` — CLI Entry Point
 
-This directory contains the executable invoked by `npx @counterfact/api-simulator` or an
+This directory contains the executable invoked by `npx counterfact` or an
 installed `counterfact` command. The supported runtime floor is Node.js 22.22,
 as declared in the [package manifest](../package.json).
 
@@ -32,5 +32,5 @@ The [CLI source guide](../src/cli/README.md) describes option/config resolution,
 first-run selection, startup progress, migrations, and telemetry ownership.
 
 Use the canonical [CLI reference](../docs/api/cli.md) for options, configuration
-keys, action defaults, and precedence. Run `npx @counterfact/api-simulator --help` for
+keys, action defaults, and precedence. Run `npx counterfact --help` for
 the installed release's option list.

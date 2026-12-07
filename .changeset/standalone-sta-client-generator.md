@@ -1,5 +1,5 @@
 ---
-"@counterfact/api-simulator": major
+counterfact: major
 "@counterfact/client": major
 "@counterfact/generator": major
 "@counterfact/sta-client-generator": minor

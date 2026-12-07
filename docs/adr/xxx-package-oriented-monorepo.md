@@ -17,7 +17,7 @@ libraries through ordinary TypeScript imports.
 
 | Application                            | Workspace                          | Ownership                                                                                                                                                      |
 | -------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@counterfact/api-simulator`           | `packages/counterfact`             | The `counterfact` executable, simulator API, mock scaffolding, watchers, CLI policy, and runtime and REPL composition.                                         |
+| `counterfact`                          | `packages/counterfact`             | The `counterfact` executable, simulator API, mock scaffolding, watchers, CLI policy, and runtime and REPL composition.                                         |
 | `@counterfact/fluent-client-generator` | `packages/fluent-client-generator` | Its executable, fluent client rendering, versioned entry points, watch mode, and response validator emission. Generated code uses `@counterfact/client/fetch`. |
 | `@counterfact/sta-client-generator`    | `packages/sta-client-generator`    | Its executable, class and module layout, and emitted `http-client.ts`. Generated code runs on web platform APIs.                                               |
 
@@ -38,7 +38,7 @@ transport-specific details such as multipart files.
 | `@counterfact/runtime`                 | `types`, `openapi`                                           |
 | `@counterfact/client`                  | `types`                                                      |
 | `@counterfact/repl`                    | `client`, `runtime`                                          |
-| `@counterfact/api-simulator`           | `client`, `generator`, `openapi`, `repl`, `runtime`, `types` |
+| `counterfact`                          | `client`, `generator`, `openapi`, `repl`, `runtime`, `types` |
 | `@counterfact/fluent-client-generator` | `client`, `generator`, `openapi`, `types`                    |
 | `@counterfact/sta-client-generator`    | `generator`                                                  |
 

@@ -46,7 +46,7 @@ actions:
 Pass `--overlay` one or more times. Overlays are applied in the order they appear:
 
 ```bash
-npx @counterfact/api-simulator@latest openapi.yaml ./out --overlay base-overlay.yaml --overlay env-overlay.yaml
+npx counterfact@latest openapi.yaml ./out --overlay base-overlay.yaml --overlay env-overlay.yaml
 ```
 
 With `--watch`, changes to any local overlay reapply the complete ordered
@@ -58,7 +58,7 @@ polled or watched.
 Pass `overlays` on each specification entry (`SpecConfig`). This example assumes `openapi.yaml`, `base-overlay.yaml`, and `env-overlay.yaml` exist in the working directory. `basePath` names the generated API directory; an empty `group` uses the single-API layout. See [programmatic setup](../features/programmatic-api.md).
 
 ```ts
-import { counterfact } from "@counterfact/api-simulator";
+import { counterfact } from "counterfact";
 
 const api = await counterfact({ basePath: "api" }, [
   {

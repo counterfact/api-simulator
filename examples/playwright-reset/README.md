@@ -16,7 +16,7 @@ ln -s /tmp/counterfact-playwright/node_modules/@playwright node_modules/@playwri
 /tmp/counterfact-playwright/node_modules/.bin/playwright test examples/playwright-reset/projects.spec.ts --workers=1
 ```
 
-When copying this into another project, install `@counterfact/api-simulator`,
+When copying this into another project, install `counterfact`,
 `@playwright/test`, and `using-temporary-files` there, copy the `api/` directory and test files, and run
 `npx playwright test`. Select a free port range in `fixtures.ts`. Keep one
 simulator per worker; separate workers must never reset a shared simulator.

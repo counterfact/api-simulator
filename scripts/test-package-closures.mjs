@@ -19,7 +19,7 @@ import { verifyPackedConsumer } from "../packages/counterfact/test/package/count
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "..");
 const packagesRoot = path.join(repositoryRoot, "packages");
-const simulatorPackageName = "@counterfact/api-simulator";
+const simulatorPackageName = "counterfact";
 const typeScriptCli = path.join(
   repositoryRoot,
   "node_modules",
@@ -653,13 +653,13 @@ async function verifyConsumer({
   }
   if (name === simulatorPackageName) {
     assert.deepEqual([...installedWorkspaces].sort(), [
-      simulatorPackageName,
       "@counterfact/client",
       "@counterfact/generator",
       "@counterfact/openapi",
       "@counterfact/repl",
       "@counterfact/runtime",
       "@counterfact/types",
+      simulatorPackageName,
     ]);
     await verifyPackedConsumer({
       consumerDirectory,

@@ -16,7 +16,7 @@ const flags = [
 const compilerOptions = ["--ignoreConfig", "--target", "ES2022", "--strict"];
 
 const schemaConsumer = `
-import type { RecordAlias as SimulatorRecord } from "../counterfact-api-simulator/canonical/types/components/schemas/RecordAlias.js";
+import type { RecordAlias as SimulatorRecord } from "../counterfact/canonical/types/components/schemas/RecordAlias.js";
 import type { RecordAlias as FluentRecord } from "../counterfact-fluent-client-generator/canonical/types/components/schemas/RecordAlias.js";
 import type { RecordAlias as StaRecord } from "../counterfact-sta-client-generator/canonical/types/RecordAlias.js";
 import type { AnnotatedRecord } from "./canonical/AnnotatedRecord.js";
@@ -192,7 +192,7 @@ export async function verifyCanonicalFamily({
     ],
     [
       projects.simulator,
-      "@counterfact/api-simulator/bin/counterfact.js",
+      "counterfact/bin/counterfact.js",
       ["--generate", "--no-update-check"],
       path.join(output, "types/components/schemas"),
     ],

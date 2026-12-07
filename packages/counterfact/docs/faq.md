@@ -58,7 +58,7 @@ Counterfact is a tool that turns an OpenAPI spec into a live, editable, stateful
 One command:
 
 ```sh
-npx @counterfact/api-simulator@latest https://petstore3.swagger.io/api/v3/openapi.json api
+npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
 Replace the Petstore URL with your own spec. The `routes/`, `types/`, and `client/` directories appear in `api/`, and a server starts at `http://localhost:3100`.
@@ -178,7 +178,7 @@ Yes. The REPL is a JavaScript prompt connected directly to the running server. T
 Use the `--proxy-url` flag to forward requests to the real backend and mock the paths that aren't ready yet:
 
 ```sh
-npx @counterfact/api-simulator@latest openapi.yaml api --proxy-url https://api.example.com
+npx counterfact@latest openapi.yaml api --proxy-url https://api.example.com
 ```
 
 You can toggle individual paths from the REPL at runtime:
@@ -224,7 +224,7 @@ Swagger 2.0 and OpenAPI 3.0, 3.1, and 3.2.
 Yes. Use `--generate-types` or `--generate-routes` to generate only one or the other. Use `--watch-types` or `--watch-routes` to watch selectively. This is useful when you're mid-feature and don't want unrelated type updates cluttering your staging area.
 
 ```sh
-npx @counterfact/api-simulator@latest my-api.yaml api --generate-types
+npx counterfact@latest my-api.yaml api --generate-types
 ```
 
 To write only the TypeScript types and interfaces for API schemas, use `--generate-schemas-only`. It writes `<output>/<SchemaName>.ts` and nothing else:

@@ -16,7 +16,7 @@ Use this skill when you need quick repository orientation, command references, o
 ## What Counterfact is
 
 Counterfact provides three independent OpenAPI applications. Use
-`@counterfact/api-simulator` to generate and run a mock API with hot reload and
+`counterfact` to generate and run a mock API with hot reload and
 the REPL, `@counterfact/fluent-client-generator` for a fluent Fetch client, or
 `@counterfact/sta-client-generator` for a self-contained class-based SDK. Schema
 generation alone uses `counterfact-schemas` from `@counterfact/generator`.
@@ -31,7 +31,7 @@ node packages/counterfact/bin/counterfact.js test-fixtures/openapi/petstore.yaml
 
 ```text
 packages/
-  counterfact/                # @counterfact/api-simulator and counterfact CLI
+  counterfact/                # counterfact and counterfact CLI
     src/
       app.ts                  # Main entry point; generation + server + REPL orchestration
       cli/                    # Options, startup, telemetry, first-run selection

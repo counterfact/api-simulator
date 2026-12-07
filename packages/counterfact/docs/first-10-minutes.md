@@ -16,7 +16,7 @@ Create a project directory, then follow the [project installation setup](./patte
 mkdir counterfact-exercise
 cd counterfact-exercise
 npm init -y
-npm install --save-dev @counterfact/api-simulator@latest
+npm install --save-dev counterfact@latest
 ```
 
 Download the contract and start the installed CLI:

@@ -18,7 +18,7 @@ export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
   ],
   "@counterfact/sta-client-generator": ["@counterfact/generator"],
   "@counterfact/types": [],
-  "@counterfact/api-simulator": [
+  counterfact: [
     "@counterfact/client",
     "@counterfact/generator",
     "@counterfact/openapi",
@@ -29,11 +29,10 @@ export const ADR_DEPENDENCY_ALLOWLIST = Object.freeze({
 });
 
 const APPLICATION_PACKAGES = new Set([
-  "@counterfact/api-simulator",
+  "counterfact",
   "@counterfact/fluent-client-generator",
   "@counterfact/sta-client-generator",
 ]);
-const LEGACY_SIMULATOR_PACKAGE = "counterfact";
 
 const PRODUCTION_DEPENDENCY_FIELDS = [
   "dependencies",
@@ -281,11 +280,6 @@ export async function validatePackageBoundaries(
     const internalDependencies = new Set();
 
     for (const dependency of packageInfo.dependencies) {
-      if (dependency === LEGACY_SIMULATOR_PACKAGE) {
-        errors.push(
-          `${packageInfo.name}: depends on the legacy simulator package ${dependency}`,
-        );
-      }
       if (byName.has(dependency)) {
         internalDependencies.add(dependency);
         if (APPLICATION_PACKAGES.has(dependency)) {
@@ -384,11 +378,6 @@ export async function validatePackageBoundaries(
         }
 
         const targetName = packageNameForSpecifier(specifier);
-        if (targetName === LEGACY_SIMULATOR_PACKAGE) {
-          errors.push(
-            `${packageInfo.name}: imports legacy simulator package at ${relativeFile}:${line}: ${specifier}`,
-          );
-        }
         const targetPackage = byName.get(targetName);
         if (targetPackage === undefined) {
           if (specifier.startsWith("@counterfact/")) {

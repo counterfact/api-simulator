@@ -1,7 +1,7 @@
 # Simulator lifecycle
 
 ```ts
-import { counterfact } from "@counterfact/api-simulator";
+import { counterfact } from "counterfact";
 const api = await counterfact({ basePath: "api", port: 0 });
 const { stop } = await api.start();
 try {

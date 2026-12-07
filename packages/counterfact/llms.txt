@@ -2,17 +2,17 @@
 
 > Build the frontend. Don’t wait for the backend.
 
-Counterfact provides three applications based on OpenAPI contracts. The scoped
+Counterfact provides three applications based on OpenAPI contracts. The `counterfact`
 simulator generates and watches mock routes, runs the HTTP server, and provides
 a REPL. The fluent client generator emits a typed Fetch client backed by
 `@counterfact/client`. The STA-compatible generator emits a self-contained
 class-based SDK. All three share canonical schema generation.
 
 Use Node.js 22.22 or newer. See `docs/api/packages.md` for checkout commands
-for the new application packages. To try the published simulator now, run:
+for the new application packages. To run the simulator:
 
 ```sh
-npx counterfact@4.2.0 https://petstore3.swagger.io/api/v3/openapi.json api
+npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
 ## Start here

@@ -5,7 +5,7 @@ including the simulator’s packed-consumer compatibility checks and cross-appli
 schema conformance. Dependencies
 must already be installed, but a separate `yarn build` is unnecessary.
 
-The runner clears Counterfact's TypeScript build metadata and packs `@counterfact/api-simulator`
+The runner clears Counterfact's TypeScript build metadata and packs `counterfact`
 with lifecycle scripts enabled to exercise its prepack build and shared library
 closure. The runner builds the independent client applications and packs the
 remaining packages. All tarballs are ready before consumer checks start.

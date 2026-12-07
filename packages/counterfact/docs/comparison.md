@@ -100,7 +100,7 @@ Use both when: you need browser-level interception (MSW) plus stateful, logic-ri
 ## Quickstart
 
 ```sh
-npx @counterfact/api-simulator@latest https://petstore3.swagger.io/api/v3/openapi.json api
+npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
 > **Requires Node ≥ 22.0.0**

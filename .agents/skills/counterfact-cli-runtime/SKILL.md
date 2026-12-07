@@ -30,7 +30,7 @@ Use this skill for CLI flags, option precedence, config file loading, startup di
 
 ## Existing conventions to follow
 
-- The scoped simulator installs the `counterfact` executable. The other
+- The `counterfact` package installs the `counterfact` executable. The other
   executables are `fluent-client-generator`, `sta-client-generator`, and
   `counterfact-schemas`.
 - Keep each application's arguments and config independent. Use the same

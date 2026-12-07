@@ -7,7 +7,7 @@ When your API spec changes, regenerate the handler types and run `tsc` to find c
 In a project with `"type": "module"`, install exact versions and commit the lockfile:
 
 ```sh
-npm install --save-dev --save-exact @counterfact/api-simulator typescript@6.0.3
+npm install --save-dev --save-exact counterfact typescript@6.0.3
 ```
 
 Save `status.yaml`:
@@ -33,7 +33,7 @@ paths:
 Generate, then replace the editable route:
 
 ```sh
-npx @counterfact/api-simulator status.yaml api --generate --no-update-check
+npx counterfact status.yaml api --generate --no-update-check
 ```
 
 ```ts
@@ -69,7 +69,7 @@ Run `npx tsc --project tsconfig.counterfact.json`. It should exit successfully.
 In the response schema, replace `required: [status]` with `required: [status, message]` and add `message: { type: string }` under `properties`. Regenerate and check:
 
 ```sh
-npx @counterfact/api-simulator status.yaml api --generate --no-update-check
+npx counterfact status.yaml api --generate --no-update-check
 npx tsc --project tsconfig.counterfact.json
 ```
 

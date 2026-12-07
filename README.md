@@ -38,7 +38,7 @@ returns simulated responses or forwards selected requests to a real service.
 
 | Package                                                                                | What it does                                                                                                       |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [`@counterfact/api-simulator`](./packages/counterfact/README.md)                       | Generates editable mock routes and types, watches local specs, and runs an API server and REPL.                    |
+| [`counterfact`](./packages/counterfact/README.md)                                      | Generates editable mock routes and types, watches local specs, and runs an API server and REPL.                    |
 | [`@counterfact/fluent-client-generator`](./packages/fluent-client-generator/README.md) | Generates a typed fluent Fetch client backed by `@counterfact/client`.                                             |
 | [`@counterfact/sta-client-generator`](./packages/sta-client-generator/README.md)       | Generates a self-contained, class-based SDK compatible with Swagger TypeScript API conventions.                    |
 | [`@counterfact/generator`](./packages/generator/README.md)                             | Provides the shared TypeScript generation library and the `counterfact-schemas` executable for schema-only output. |
@@ -66,18 +66,17 @@ The simulator runs in the foreground at `http://localhost:3100`. Try
 [Swagger UI](http://localhost:3100/counterfact/swagger/). Use another terminal
 for any generators you also want to run.
 
-The scoped application packages on this branch are unpublished. To try the
-published simulator separately, run
-`npx counterfact@4.2.0 https://petstore3.swagger.io/api/v3/openapi.json api` in a
-new directory. See the [migration guide](./packages/counterfact/docs/features/generated-client.md#migrate-from-the-published-client-generators)
-when updating a project that uses that release.
+To try the published simulator, run
+`npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api` in a
+new directory. If your project uses client generation from Counterfact 4.2.0,
+see the [migration guide](./packages/counterfact/docs/features/generated-client.md#migrate-from-the-published-client-generators).
 
 ## Keep going
 
 - [Documentation](https://counterfact.dev/docs/getting-started) · [user manual](./packages/counterfact/docs/manual.md) · [CLI and API reference](./packages/counterfact/docs/api.md)
 - [Custom responses](./packages/counterfact/docs/features/routes.md) · [errors and edge cases](packages/counterfact/docs/manual/edge-cases.md) · [selective proxying](./packages/counterfact/docs/features/proxy.md)
 - [Contributing](./CONTRIBUTING.md) · [issues](https://github.com/counterfact/api-simulator/issues) · [security](./SECURITY.md)
-- [Website](https://counterfact.dev) · [published simulator](https://www.npmjs.com/package/counterfact/v/4.2.0) · [changelog](./packages/counterfact/CHANGELOG.md) · [architecture decisions](./docs/adr/)
+- [Website](https://counterfact.dev) · [published simulator](https://www.npmjs.com/package/counterfact) · [changelog](./packages/counterfact/CHANGELOG.md) · [architecture decisions](./docs/adr/)
 
 The applications share the [OpenAPI](./packages/openapi/README.md),
 [generator](./packages/generator/README.md), [types](./packages/types/README.md),

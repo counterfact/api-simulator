@@ -7,12 +7,11 @@ temporary-consumer tests verify this contract.
 
 ## Package entry point
 
-The simulator package is `@counterfact/api-simulator`. Its supported module
-entry point is the package root. Projects upgrading from the published
-`counterfact` package should update their dependency and imports.
+The simulator is published as `counterfact`. Import its supported module API
+from the package root.
 
 ```ts
-import { counterfact } from "@counterfact/api-simulator";
+import { counterfact } from "counterfact";
 ```
 
 The package exports map exposes only `.`. Paths below the package root,
@@ -53,7 +52,7 @@ package root explicitly exports them.
 ## Command and runtime support
 
 Installing the package provides the `counterfact` command. Use that command
-after installing the package, or invoke `npx @counterfact/api-simulator`.
+after installing the package, or invoke `npx counterfact@latest`.
 The command name and behavior are the compatibility contract.
 
 The simulator manifest requires Node.js 22.22 or newer for
@@ -63,7 +62,7 @@ The [package manifest](../../packages/counterfact/package.json) and
 must agree on this floor. Changing it requires an explicit compatibility
 decision and corresponding consumer validation.
 
-Installing `@counterfact/api-simulator` provides the simulator CLI and
+Installing `counterfact` provides the simulator CLI and
 programmatic API, including its runtime dependencies. Install the
 [client generators](../../packages/counterfact/docs/features/generated-client.md)
 separately for client generation. The shared `@counterfact/generator` package

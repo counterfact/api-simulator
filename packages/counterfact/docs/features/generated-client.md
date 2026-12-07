@@ -98,10 +98,9 @@ const users = new UsersClient(transport);
 
 ### Migrate from the published client generators
 
-Install and import the simulator as `@counterfact/api-simulator`. The installed
-executable is still `counterfact`. For example,
-`import { counterfact } from "@counterfact/api-simulator"` replaces the import
-from the unscoped package.
+Continue to install the simulator with `npx counterfact@latest` or
+import it with `import { counterfact } from "counterfact"`. If your workflow
+also generates clients, move that step to the corresponding generator.
 
 #### CLI and configuration
 

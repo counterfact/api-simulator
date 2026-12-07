@@ -2,7 +2,7 @@
   "engines": {
     "node": ">=22.22"
   },
-  "name": "@counterfact/api-simulator",
+  "name": "counterfact",
   "runtimeExports": [
     "counterfact",
     "createMswHandlers",
