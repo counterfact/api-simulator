@@ -90,7 +90,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 - External shared-type imports need collision-free aliases against reserved names, exports, and other imports. Binary multipart models must preserve the non-binary arms of type unions.
 - Resolve operation context imports from the logical endpoint, not the generated filename. The root endpoint uses index.types.ts but must not inherit a real /index child context.
 
-- Generate Fetch client types and runtime metadata from the same operation traversal. Generate fluent clients through their own application and preserve client files when regenerating simulator artifacts. Compile a generated consumer that explicitly checks when required inputs enable `send()`.
+- Generate Fetch client types and runtime metadata from the same operation traversal. Generate fluent clients through their own application, keep client contracts out of the copied simulator types, and preserve client files when regenerating simulator artifacts. Compile a generated consumer that explicitly checks when required inputs enable `send()`.
 
 - Compile Fetch response validators during generation. Translate Ajv's standalone helper references to static ESM imports and exercise the generated client with string-to-code compilation disabled.
 
