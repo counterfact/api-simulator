@@ -51,7 +51,7 @@ describe("validateHttpClientOnlyOptions", () => {
           { source: "b.yaml", group: "catalog/" },
         ],
       }),
-    ).toThrow('each client gets its own directory ("catalog/http-client")');
+    ).toThrow('each client gets its own directory ("catalog/clients")');
   });
 });
 
@@ -82,7 +82,7 @@ describe("generateHttpClientOnly", () => {
 
       const written = await generateHttpClientOnly({
         basePath: $.path("out"),
-        clientOptions: { typeSuffix: "Dto" },
+        clientOptions: {},
         overlays: [],
         source: "_",
         specs: [
@@ -92,12 +92,17 @@ describe("generateHttpClientOnly", () => {
         typeOptions: { preferInterfaces: true },
       });
 
-      expect(written).toContain("pets/types/PetDto.ts");
-      expect(written).toContain("billing/http-client/Invoices.ts");
-      expect(await $.read("out/pets/types/PetDto.ts")).toContain(
-        "export interface PetDto {",
+      expect(written).toContain("pets/types/Pet.ts");
+      expect(written).toContain("billing/http-client.ts");
+      expect(written).toContain("billing/clients/Invoices.ts");
+      expect(await $.read("out/pets/types/Pet.ts")).toContain(
+        "export interface Pet {",
+      );
+      expect(await $.read("out/pets/clients/Pets.ts")).toContain(
+        'import type { Pet } from "../types/Pet.js";',
       );
       await expect($.read("out/pets/types/index.ts")).rejects.toThrow();
+      await expect($.read("out/pets/http-client/index.ts")).rejects.toThrow();
     });
   });
 });
