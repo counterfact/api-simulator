@@ -30,7 +30,9 @@ dependencies, releases, or contributor workflows. Start with `AGENTS.md`,
 - Preserve documented defaults, response semantics, hot reload, and regeneration
   guarantees: route edits survive regeneration; generated types are replaced.
 - For user-facing behavior changes, update canonical documentation under
-  `packages/counterfact/docs/` and add a changeset.
+  `packages/counterfact/docs/` for simulator behavior and the owning package's
+  README for an independent generator or shared library. Add a changeset for
+  the package whose published behavior changed.
 - Follow `AGENTS.md` for temporary-file helpers and isolated worktrees.
 - When a non-trivial task reveals a reusable lesson, update the owning skill in
   the same change. Keep cross-cutting conventions in `AGENTS.md`; keep one-off

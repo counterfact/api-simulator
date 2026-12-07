@@ -2,13 +2,14 @@
 
 Reserve `test-black-box/` for implementation-unaware behavioral tests that exercise Counterfact as a complete product through user-facing interfaces.
 A test is black-box because it controls product inputs and observes product outputs without depending on implementation details, not because it runs in a particular process.
-The product execution may cross several packages without the harness knowing or selecting which packages are involved.
+The harness selects a shipped CLI by its public command. The CLI may use other packages while it runs.
 These tests may be more sensitive to subtle regressions than they are helpful at pinpointing their source.
 
 Gherkin feature files are the authoritative inventory of black-box behavior.
 Each scenario should describe a coherent developer journey and preserve every distinct user-visible claim, while equal or stronger journey coverage should replace duplicate assertions.
 Python under `test-black-box/` is limited to pytest-bdd scenario bindings, step glue, and lifecycle support; do not add standalone pytest test functions as a second behavioral inventory.
 Create contracts and configurations inside the scenario's temporary project instead of relying on mutable state or shared checked-in fixtures.
+Run fluent and STA client generation through their own executables. Exercise migration diagnostics through the simulator command that previously accepted the retired option.
 Reuse one generated project and server within a scenario, but never share mutable state between scenarios.
 Use dynamic ports, deterministic named examples, bounded polling with complete process diagnostics, and teardown that terminates every child process.
 

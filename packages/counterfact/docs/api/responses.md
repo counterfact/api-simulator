@@ -63,6 +63,9 @@ The request's `Accept` header is matched against the representation supplied by 
 
 Chain `.match(contentType, content)` to offer explicit representations. An unsupported `Accept` header can produce a 406 response. A 406 response may be plain text; inspect its content type before decoding it.
 
+Negotiated `application/json` and `+json` representations serialize strings and
+`null` as JSON values. Use `.text(content)` to send literal text.
+
 ## Cookies
 
 `.cookie(name, value, options?)` appends `Set-Cookie`. Options are `path`, `domain`, `maxAge` (seconds), `expires` (Date), `httpOnly`, `secure`, and `sameSite` (`lax`, `strict`, or `none`).

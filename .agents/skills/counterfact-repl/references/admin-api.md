@@ -15,6 +15,12 @@ every request, including health checks. A missing/invalid token returns 401.
 Without a token, middleware checks the request IP and rejects nonloopback
 requests with 403. Disabled Admin API endpoints normally return 404.
 
+The built-in Koa server handles Admin API requests before body parsing. Its
+JSON context and proxy writes return 400. The POST and PATCH examples describe
+the middleware contract for integrations that supply a parsed request body.
+For live changes on the built-in server, use the REPL or the simulator’s
+programmatic scenario and context APIs.
+
 ### Health Check
 
 **Request:**
@@ -58,8 +64,8 @@ GET /_counterfact/api/contexts
     "paths": ["/", "/pets", "/users"],
     "contexts": {
       "/": { "rootProperty": "value" },
-      "/pets": { "pets": [...] },
-      "/users": { "users": [...] }
+      "/pets": { "pets": [{ "id": 1, "name": "Fido" }] },
+      "/users": { "users": [] }
     }
   }
 }
@@ -118,7 +124,7 @@ Content-Type: application/json
 
 {
   "property": "newValue",
-  "arrayProperty": [...]
+  "arrayProperty": []
 }
 ```
 
@@ -145,7 +151,11 @@ Content-Type: application/json
   "message": "Context updated for path: /pets",
   "data": {
     "path": "/pets",
-    "context": { "pets": [...] }
+    "context": { "pets": [
+      { "id": 1, "name": "Fido" },
+      { "id": 2, "name": "Whiskers" },
+      { "id": 3, "name": "Rex" }
+    ] }
   }
 }
 ```
@@ -201,9 +211,11 @@ GET /_counterfact/api/config
     "port": 3100,
     "proxyUrl": "",
     "prefix": "",
+    "startAdminApi": true,
     "startRepl": true,
     "startServer": true,
     "watch": { "routes": true, "types": true },
+    "adminApiTokenConfigured": false,
     "proxyPaths": []
   }
 }
@@ -279,7 +291,8 @@ Content-Type: application/json
 
 - `proxyUrl` is the base URL to proxy to
 - `proxyPaths` is an array of `[path, enabled]` tuples
-- Path of `""` or `"/"` enables proxy globally
+- Use `""` for the default applied to every path without a more specific entry.
+  Use `"/"` for requests to the API root itself.
 - Setting path `true` routes to real API, `false` uses mock
 - Exact entries take precedence; otherwise the closest configured ancestor
   applies to descendants. Matching is case-sensitive.
@@ -305,16 +318,13 @@ GET /_counterfact/api/routes
       {
         "path": "/pets",
         "methods": {
-          "GET": true,
-          "POST": true
+          "GET": "function GET() { return { body: [] }; }"
         }
       },
       {
         "path": "/pets/{id}",
         "methods": {
-          "GET": true,
-          "PUT": true,
-          "DELETE": true
+          "GET": "function GET() { return { body: { id: 1 } }; }"
         }
       }
     ]

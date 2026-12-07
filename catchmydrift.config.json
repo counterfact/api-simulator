@@ -169,11 +169,15 @@
     "migration": {
       "include": [
         "packages/counterfact/src/cli/run.ts",
+        "packages/counterfact/src/generation/openapi-path.ts",
+        "packages/counterfact/src/generation/operation-type-coder.ts",
+        "packages/counterfact/src/generation/operation-type-name-mapping.ts",
         "packages/counterfact/src/migrate/paths-to-routes.ts",
         "packages/counterfact/src/migrate/update-route-types.ts",
         "packages/counterfact/test/cli/run.test.ts",
         "packages/counterfact/test/migrate/paths-to-routes.test.ts",
-        "packages/counterfact/test/migrate/update-route-types.test.ts"
+        "packages/counterfact/test/migrate/update-route-types.test.ts",
+        "packages/generator/src/specification.ts"
       ],
       "exclude": [
         "**/*.md",
@@ -303,6 +307,7 @@
         "packages/runtime/src/server/context-registry.ts",
         "packages/runtime/src/server/file-discovery.ts",
         "packages/runtime/src/server/module-dependency-graph.ts",
+        "packages/runtime/src/server/module-generation.ts",
         "packages/runtime/src/server/module-loader.ts",
         "packages/runtime/src/server/openapi-watcher.ts",
         "packages/runtime/src/server/store-loader.ts",
@@ -312,6 +317,9 @@
         "packages/runtime/test/server/context-registry.test.ts",
         "packages/runtime/test/server/file-discovery.test.ts",
         "packages/runtime/test/server/module-dependency-graph.test.ts",
+        "packages/runtime/test-native/context-generation-state.test.mjs",
+        "packages/runtime/test-native/module-generation-reuse.test.mjs",
+        "packages/runtime/test-native/module-identity.test.mjs",
         "packages/runtime/test-native/module-loader.test.mjs",
         "packages/runtime/test/server/store-loader.test.ts",
         "packages/runtime/test/server/transpiler.test.ts"
@@ -393,6 +401,7 @@
     },
     "admin-api": {
       "include": [
+        "packages/counterfact/src/app.ts",
         "packages/counterfact/src/cli/run.ts",
         "packages/counterfact/src/config.ts",
         "packages/counterfact/test/cli/run.test.ts",
@@ -1075,7 +1084,7 @@
     },
     {
       "include": ["packages/counterfact/src/migrate/README.md"],
-      "groups": ["migration", "generator"]
+      "groups": ["migration"]
     },
     {
       "include": ["packages/counterfact/src/util/README.md"],

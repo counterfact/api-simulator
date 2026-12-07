@@ -10,7 +10,9 @@ Paths and commands below are relative to the repository root.
 
 - Keep weekly Renovate lockfile maintenance enabled for the root, documentation site, and maintained tutorial. Direct dependency updates can preserve vulnerable transitive versions; each independent lockfile needs its own refresh and validation.
 
-- Keep Renovate `gitIgnoredAuthors` aligned with the author used by the Changesets workflow so automated release-metadata commits do not mark dependency PRs as manually edited.
+- Keep Renovate `gitIgnoredAuthors` aligned with the Git author configured in
+  `.github/workflows/renovate-changesets.yaml`. Renovate can then keep updating a
+  dependency PR after the workflow adds its changeset commit.
 
 - Renovate security-fix ingestion also requires the installed GitHub app to have read access to Dependabot alerts; repository configuration alone does not establish that permission.
 
