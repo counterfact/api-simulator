@@ -224,7 +224,7 @@ describe("schema type options", () => {
         "v2",
       ).generate();
       const written = await generateSchemas({
-        source: file,
+        spec: file,
         destination: $.path("schemas"),
         typeOptions,
         version: "v2",
@@ -256,7 +256,7 @@ describe("schema type options", () => {
         types: true,
       }).generate();
       await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
       });
 

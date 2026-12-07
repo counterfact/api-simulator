@@ -7,7 +7,7 @@ response validation.
 ```sh
 npm install --save-dev @counterfact/fluent-client-generator
 npm install @counterfact/client
-npx fluent-client-generator openapi.yaml ./client
+npx @counterfact/fluent-client-generator openapi.yaml ./client
 ```
 
 Before publication, install the checkout dependencies and build with
@@ -54,13 +54,25 @@ Relative paths resolve from your working directory.
 import {
   generateFluentClient,
   watchFluentClient,
+  type GenerateFluentClientOptions,
 } from "@counterfact/fluent-client-generator";
 
-const options = { spec: "openapi.yaml", destination: "./client" };
-await generateFluentClient(options);
+const options: GenerateFluentClientOptions = {
+  spec: "openapi.yaml",
+  destination: "./client",
+  overlays: ["./client.overlay.yaml"],
+  typeOptions: { preferInterfaces: true },
+};
+const files = await generateFluentClient(options);
 
 const watcher = await watchFluentClient(options, (update) => {
   if ("error" in update) console.error(update.error);
 });
 // Call await watcher.close() when your application no longer needs updates.
 ```
+
+`spec` also accepts an object or a list of objects with the same `source`,
+`group`, `version`, `prefix`, and `overlays` fields as in the YAML example.
+An entry's `overlays` replaces the default ordered list. `generateFluentClient()`
+and the watch results report paths relative to `destination`, with forward
+slashes.

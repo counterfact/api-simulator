@@ -199,7 +199,7 @@ it("generates and type-checks a reusable route prefix against inherited and oper
     ]);
 
     await generateSchemas({
-      source: $.path("api.json"),
+      spec: $.path("api.json"),
       destination: $.path("schemas"),
       typeOptions,
       version: "v1",
@@ -390,7 +390,7 @@ it("shares canonical module spelling and exports with standalone schema generati
     const source = $.path("api.json");
     const typeOptions = { preferInterfaces: true };
     const standalone = await generateSchemas({
-      source,
+      spec: source,
       destination: $.path("standalone"),
       typeOptions,
     });

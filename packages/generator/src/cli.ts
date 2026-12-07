@@ -43,8 +43,8 @@ Options:
     return;
   }
 
-  const [source, destination] = positionals;
-  if (positionals.length !== 2 || !source?.trim() || !destination?.trim()) {
+  const [spec, destination] = positionals;
+  if (positionals.length !== 2 || !spec?.trim() || !destination?.trim()) {
     throw new Error(`Provide an OpenAPI source and a destination.\n${usage}`);
   }
 
@@ -54,7 +54,7 @@ Options:
   }
 
   const files = await generateSchemas({
-    source,
+    spec,
     destination,
     overlays: values.overlay,
     typeOptions: {

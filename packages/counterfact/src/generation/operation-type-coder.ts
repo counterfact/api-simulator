@@ -10,7 +10,6 @@ import {
   functionType,
   literalType,
   neverType,
-  numberType,
   parameter,
   sanitizeIdentifier,
   stringType,
@@ -159,7 +158,7 @@ export class OperationTypeCoder extends TypeCoder {
         const status =
           code === "default"
             ? unionType([
-                numberType(),
+                ts.factory.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
                 ts.factory.createKeywordTypeNode(
                   ts.SyntaxKind.UndefinedKeyword,
                 ),
@@ -445,10 +444,13 @@ export class OperationTypeCoder extends TypeCoder {
       typeReference("COUNTERFACT_RESPONSE"),
     );
 
+    const milliseconds = ts.factory.createKeywordTypeNode(
+      ts.SyntaxKind.NumberKeyword,
+    );
     const delayType = functionType(
       [
-        parameter("milliseconds", numberType()),
-        parameter("maxMilliseconds", numberType(), true),
+        parameter("milliseconds", milliseconds),
+        parameter("maxMilliseconds", milliseconds, true),
       ],
       typeReference("Promise", [
         ts.factory.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),

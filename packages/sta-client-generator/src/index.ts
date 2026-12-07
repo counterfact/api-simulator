@@ -10,15 +10,22 @@ import { resolveOptions, type StaClientOptions } from "./options.js";
 export type { StaClientOptions } from "./options.js";
 
 export interface StaClientSpec {
+  /** OpenAPI document path or URL. */
   source: string;
+  /** Output directory relative to the destination. Required for multiple specs. */
   group?: string;
+  /** Ordered overlay sources for this spec. Replaces the top-level overlays. */
   overlays?: readonly string[];
 }
 
 export interface GenerateStaClientOptions extends StaClientOptions {
+  /** An OpenAPI document path or URL, or one or more spec descriptors. */
   spec: string | StaClientSpec | readonly StaClientSpec[];
+  /** Root directory for generated files. */
   destination: string;
+  /** Overlay document paths or URLs, applied in order. */
   overlays?: readonly string[];
+  /** Schema declaration settings. */
   typeOptions?: SchemaTypeOptions;
 }
 

@@ -47,7 +47,7 @@ describe("generateSchemas", () => {
       await $.add("openapi.yaml", SPEC);
 
       const written = await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
       });
 
@@ -75,7 +75,7 @@ describe("generateSchemas", () => {
       await $.add("out/notes.ts", "export const notes = [];");
 
       const written = await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
         version: "v1",
       });
@@ -92,7 +92,7 @@ describe("generateSchemas", () => {
       await $.add("openapi.yaml", SPEC);
 
       await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
       });
 
@@ -114,7 +114,7 @@ describe("generateSchemas", () => {
       );
 
       const written = await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
       });
 
@@ -129,12 +129,12 @@ describe("generateSchemas", () => {
       await $.add("v2.yaml", versionedSpec("keeper"));
 
       const first = await generateSchemas({
-        source: $.path("v1.yaml"),
+        spec: $.path("v1.yaml"),
         destination: $.path("out"),
         version: "v1",
       });
       const second = await generateSchemas({
-        source: $.path("v2.yaml"),
+        spec: $.path("v2.yaml"),
         destination: $.path("out"),
         version: "v2",
       });
@@ -177,7 +177,7 @@ describe("generateSchemas", () => {
 
       await expect(
         generateSchemas({
-          source: $.path("swagger.yaml"),
+          spec: $.path("swagger.yaml"),
           destination: $.path("out"),
         }),
       ).rejects.toThrow(/Swagger 2\.0/u);
@@ -205,7 +205,7 @@ describe("generateSchemas", () => {
 
       await expect(
         generateSchemas({
-          source: $.path("openapi.yaml"),
+          spec: $.path("openapi.yaml"),
           destination: $.path("out"),
         }),
       ).rejects.toThrow(/schema "Bad".*not a schema/u);

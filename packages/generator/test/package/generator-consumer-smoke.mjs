@@ -147,7 +147,7 @@ components:
     path.join(consumerDirectory, "generate.mjs"),
     `import { generateSchemas } from "@counterfact/generator";
 await generateSchemas({
-  source: ${JSON.stringify(openApiPath)},
+  spec: ${JSON.stringify(openApiPath)},
   destination: ${JSON.stringify(outputPath)},
 });
 `,

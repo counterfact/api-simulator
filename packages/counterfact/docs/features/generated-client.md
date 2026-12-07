@@ -137,7 +137,7 @@ also generates clients, move that step to the corresponding generator.
   `StaClientOptions` in place of `ClientGenerationOptions` and `isClassName`.
 - For mock generation and orchestration, use the simulator's public
   `counterfact()` API. For schema-only work, use
-  `generateSchemas({ source, destination })` from `@counterfact/generator`
+  `generateSchemas({ spec, destination })` from `@counterfact/generator`
   or the `counterfact-schemas` command. For fluent generation, use
   `generateFluentClient()` or `watchFluentClient()` in the fluent package.
   The generator package root provides schema generation and options;

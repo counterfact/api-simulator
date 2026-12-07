@@ -187,7 +187,7 @@ describe("generated types on case-insensitive file systems", () => {
       await $.add("openapi.yaml", SPEC);
 
       const written = await generateSchemas({
-        source: $.path("openapi.yaml"),
+        spec: $.path("openapi.yaml"),
         destination: $.path("out"),
       });
 

@@ -8,12 +8,10 @@ export {
   importDeclaration,
   literalType,
   neverType,
-  numberType,
   objectExpression,
   parameter,
   printNode,
   printStatements,
-  readonlyProperty,
   stringType,
   typeAlias,
   typeLiteral,
@@ -38,6 +36,7 @@ export { buildJsDoc } from "./jsdoc.js";
 export { resolveDestinationPath } from "./output-path.js";
 export { operationParameters, pathOperations } from "./path-operations.js";
 export { Requirement, type RequirementData } from "./requirement.js";
+/** Recognizes reserved identifiers that cannot name a generated declaration. */
 export function isReservedWord(name: string): boolean {
   return RESERVED_WORDS.has(name);
 }

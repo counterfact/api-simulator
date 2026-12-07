@@ -15,17 +15,26 @@ import {
 } from "./generate-versioned-client.js";
 
 export interface FluentClientSpec {
+  /** OpenAPI document path or URL. */
   source: string;
+  /** Output directory relative to the destination. Required for multiple specs. */
   group?: string;
+  /** Optional version subdirectory within the group. */
   version?: string;
+  /** Route prefix for this version in the group and root client. */
   prefix?: string;
+  /** Ordered overlay sources for this spec. Replaces the top-level overlays. */
   overlays?: readonly string[];
 }
 
 export interface GenerateFluentClientOptions {
+  /** An OpenAPI document path or URL, or one or more spec descriptors. */
   spec: string | FluentClientSpec | readonly FluentClientSpec[];
+  /** Root directory for generated files. */
   destination: string;
+  /** Overlay document paths or URLs, applied in order. */
   overlays?: readonly string[];
+  /** Schema declaration settings. */
   typeOptions?: SchemaTypeOptions;
 }
 

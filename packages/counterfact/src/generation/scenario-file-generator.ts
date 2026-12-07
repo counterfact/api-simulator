@@ -14,7 +14,6 @@ import {
   importDeclaration,
   literalType,
   parameter,
-  readonlyProperty,
   stringType,
   typeAlias,
   typeLiteral,
@@ -284,6 +283,22 @@ function interfaceDeclaration(
     undefined,
     undefined,
     members,
+  );
+}
+
+function readonlyProperty(
+  name: string,
+  type: ts.TypeNode,
+  description: string,
+): ts.PropertySignature {
+  return withJsDoc(
+    ts.factory.createPropertySignature(
+      [ts.factory.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+      name,
+      undefined,
+      type,
+    ),
+    { description },
   );
 }
 

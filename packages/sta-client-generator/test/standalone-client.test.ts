@@ -224,7 +224,7 @@ describe("standalone API client", () => {
     await usingTemporaryFiles(async ($) => {
       const written = await generate($);
       const schemaPaths = await generateSchemas({
-        source: $.path("spec.json"),
+        spec: $.path("spec.json"),
         destination: $.path("schemas"),
         typeOptions: { enumStyle: "enum" },
       });
@@ -812,7 +812,7 @@ it("keeps the settled schema paths and symbols when rendering aliased operation 
       resolveOptions(undefined),
     );
     const expected = await generateSchemas({
-      source: $.path("spec.json"),
+      spec: $.path("spec.json"),
       destination: $.path("schemas"),
       typeOptions,
       overlays,

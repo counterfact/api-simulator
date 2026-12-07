@@ -52,7 +52,12 @@ const files = await generateStaClient({
 
 Set `apiClassName` to rename the aggregate class, `moduleNameIndex` to group
 operations by a different path segment, or `unwrapResponseData` to return the
-response body directly. Use `overlays` for ordered overlay sources.
+response body directly. Use `overlays` for ordered overlay sources. If `spec`
+is an object or a list, an entry's `overlays` replaces the default list.
+Use each entry's `group` to put several unversioned SDKs into separate
+subdirectories. For a versioned directory layout, call the generator once
+per version with a different `destination`. The returned paths use forward
+slashes and are relative to `destination`.
 
 The generated code uses web platform APIs. Import `HttpClient` from the emitted
 `http-client.ts` to configure the base URL, credentials, and Fetch

@@ -127,7 +127,7 @@ export async function generateStandalone({
     const destination = spec.group ? pathJoin(basePath, spec.group) : basePath;
     count += (
       await generateSchemas({
-        source: spec.source,
+        spec: spec.source,
         destination,
         overlays: spec.overlays ?? overlays,
         version: spec.version?.trim() ?? "",

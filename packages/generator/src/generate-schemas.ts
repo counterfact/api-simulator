@@ -8,10 +8,15 @@ import type { SchemaTypeOptions } from "./type-options.js";
 import { writeGeneratedFiles } from "./write-generated-files.js";
 
 export interface GenerateSchemasOptions {
-  source: string;
+  /** OpenAPI document path or URL. */
+  spec: string;
+  /** Root directory for generated files. */
   destination: string;
+  /** Overlay document paths or URLs, applied in order. */
   overlays?: readonly string[];
+  /** Optional output subdirectory for the schema modules. */
   version?: string;
+  /** Schema declaration settings. */
   typeOptions?: SchemaTypeOptions;
 }
 
@@ -20,13 +25,13 @@ export interface GenerateSchemasOptions {
  * version subdirectory. Returns generated file paths relative to the destination.
  */
 export async function generateSchemas({
-  source,
+  spec,
   destination,
   overlays,
   version = "",
   typeOptions = {},
 }: GenerateSchemasOptions): Promise<string[]> {
-  const specification = await Specification.fromFile(source, overlays);
+  const specification = await Specification.fromFile(spec, overlays);
   specification.typeOptions = typeOptions;
 
   if (specification.getRequirement("#/swagger") !== undefined) {
