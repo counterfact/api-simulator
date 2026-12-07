@@ -9,6 +9,10 @@ Paths and commands below are relative to the repository root.
   source, configuration, and tests, and record a review only after checking
   those relationships and the document's claims.
 
+- When bringing an ADR up to date, follow the lifecycle in `docs/adr/README.md`.
+  Check implementation and tests against the recorded decision before accepting
+  it. A feature that serves the same goal can still implement a different choice.
+
 - When tightening a drift threshold, inspect the newly flagged documents and
   their source relationships in the same change. Correct stale guidance and
   record verified reviews for accurate documents; evaluate CI enforcement

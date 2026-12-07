@@ -18,7 +18,13 @@ There are many ADR formats. Andrew Harmel-Law's "Architecture Advice" template, 
 
 ## Decision
 
-Introduce an ADR process for Counterfact using Andrew Harmel-Law's "Architecture Advice" template. ADRs live under `docs/adr/`. A CI automation assigns sequential numbers to new ADRs when they are merged.
+Introduce an ADR process for Counterfact using Andrew Harmel-Law's "Architecture
+Advice" template. ADRs live under `docs/adr/`. After a placeholder ADR lands on
+`main`, the [numbering workflow](../../.github/workflows/number-adrs.yaml) runs
+the [numbering script](../../.github/scripts/number_adrs.py) and opens a follow-up
+PR for the new filenames. A filename receives its permanent number when that
+follow-up merges. The [ADR workflow](./README.md#decision-lifecycle) defines
+the decision status independently of the filename.
 
 ## Options
 
