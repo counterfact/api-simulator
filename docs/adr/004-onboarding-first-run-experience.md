@@ -1,12 +1,32 @@
-# ADR: Onboarding — First-Run Experience
+# ADR 004: Onboarding — First-Run Experience
 
 ## Status
 
 Proposed
 
+This status applies to the optional survey. The first-run setup flow shipped
+separately in [PR #2491](https://github.com/counterfact/api-simulator/pull/2491).
+
+## Current First-Run Experience
+
+An argument-free invocation without `counterfact.yaml` offers setup when both
+terminal streams are interactive and CI is disabled. The user can choose a local
+OpenAPI document, enter a path or URL, open the documentation, or quit. Choosing
+a document advances to output directory and port selection before starting the
+simulator. Configured and explicit invocations bypass the intro. Unattended
+invocations print starting instructions and return.
+
+The shipped intro collects setup choices only. The survey questions, PostHog
+survey event, and `onboardingCompleted` flag below are part of the proposal.
+See the [CLI reference](../../packages/counterfact/docs/api/cli.md#first-run-intro)
+for the current entry point.
+
 ## Context
 
-New users who run Counterfact for the first time receive only the ASCII-art startup banner and a set of links (usage guide, Swagger UI, GitHub). There is no structured guidance on what to do next, and we have no signal about who our users are or what they are trying to accomplish.
+When this survey was proposed, new users received only the ASCII-art startup
+banner and links to the usage guide, Swagger UI, and GitHub. The proposal
+explored how the first run could guide users and gather feedback about who uses
+Counterfact and what they are trying to accomplish.
 
 Three onboarding designs were considered:
 

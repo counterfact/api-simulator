@@ -1,20 +1,19 @@
-# ADR xxx: Convert Counterfact to a Package-Oriented Monorepo
+# ADR 005: Convert Counterfact to a Package-Oriented Monorepo
 
 ## Status
 
-Implemented (publication pending)
+Accepted
 
 The repository migration and release preparation were completed on 2026-08-06.
-Initial npm package creation, trusted-publisher configuration, and publication
-remain explicit maintainer-approved release operations rather than work for the
-migration branch.
+The phases below record the original migration. See the [release runbook](../development/release-bootstrap.md)
+for the current workspace publication flow.
 
 ## Context
 
-Counterfact is published as one `counterfact` package. Its source already has
-recognizable subsystems for OpenAPI handling, code generation, the HTTP runtime,
-the request builder, the REPL, migrations, and the CLI, but those subsystems are
-compiled and released as one unit.
+Before the migration, Counterfact shipped as one `counterfact` package. Its
+source had subsystems for OpenAPI handling, code generation, the HTTP runtime,
+the request builder, the REPL, migrations, and the CLI. They compiled and
+released as one unit.
 
 That shape makes the complete simulator convenient to install, but it prevents
 other tools from consuming a focused capability without also taking on the
@@ -27,8 +26,8 @@ stable package boundaries before their public APIs can be designed well:
 - using the TypeScript generator without starting a server; and
 - embedding the request builder without launching the Counterfact REPL.
 
-The source folders are a useful starting point, but they are not independent
-packages today. Several imports reveal the boundaries that need to be repaired:
+The original source folders provided a starting point. Several imports
+revealed which boundaries the migration needed to repair:
 
 - the generator imports watcher configuration from `server/`;
 - the runtime imports streaming-media knowledge from the generator;
@@ -37,10 +36,10 @@ packages today. Several imports reveal the boundaries that need to be repaired:
   runtime, and web-server modules; and
 - `app.ts` and `api-runner.ts` construct concrete classes from every subsystem.
 
-The repository currently uses Yarn 1, one root TypeScript build, Jest and TSD
-tests, Python black-box tests, and Changesets for publishing. The migration must
-preserve the current `counterfact` package while those tools learn about more
-than one package.
+At the start of the migration the repository used Yarn 1, one root TypeScript
+build, Jest and TSD tests, Python black-box tests, and Changesets. The migration
+had to preserve the existing `counterfact` package while adapting those tools
+to multiple packages.
 
 ### Compatibility constraints
 
@@ -163,7 +162,7 @@ does not import CLI telemetry.
 The existing package name remains the user-facing facade. It owns the binary,
 CLI argument and configuration handling, migrations, telemetry policy, top-level
 application orchestration, the current programmatic API, and compatibility
-re-exports. It may depend on every focused package.
+re-exports. It composes the focused packages that implement the simulator.
 
 `api-runner.ts` and `app.ts` stay here until the lower-level packages expose the
 small contracts needed to simplify them. They are composition code, not a
@@ -171,24 +170,28 @@ reason to create a generic `core` package.
 
 ### Allowed dependency direction
 
-| Package                                       | Counterfact packages it may depend on     |
-| --------------------------------------------- | ----------------------------------------- |
-| `@counterfact/types`                          | none                                      |
-| `@counterfact/openapi`                        | `types`                                   |
-| `@counterfact/generator`                      | `types`, `openapi`                        |
-| `@counterfact/runtime`                        | `types`, `openapi`                        |
-| `@counterfact/client`                         | `openapi`, `types`                        |
-| `@counterfact/repl`                           | `client`, narrow contracts from `runtime` |
-| `@counterfact/swagger-typescript-api-adapter` | `client`, `types`                         |
-| `counterfact`                                 | all focused packages                      |
+| Package                                       | Counterfact packages it may depend on                        |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| `@counterfact/types`                          | none                                                         |
+| `@counterfact/openapi`                        | `types`                                                      |
+| `@counterfact/generator`                      | `types`, `openapi`                                           |
+| `@counterfact/runtime`                        | `types`, `openapi`                                           |
+| `@counterfact/client`                         | `openapi`, `types`                                           |
+| `@counterfact/repl`                           | `client`, narrow contracts from `runtime`                    |
+| `@counterfact/swagger-typescript-api-adapter` | `client`, `types`                                            |
+| `counterfact`                                 | `client`, `generator`, `openapi`, `repl`, `runtime`, `types` |
 
 The important rules are that leaf packages do not import orchestration
 concerns, runtime does not depend on generator, and no package depends on the
 facade.
 
-Workspace imports use package names and declared `exports`; cross-package deep
-imports into another package's `src/` directory are prohibited. CI enforces the
-direction with lint restrictions or an equivalent dependency-boundary check.
+Workspace imports use package names and declared `exports`. The one-way graph
+lets a consumer install a focused capability with only its declared
+dependencies and lets the CLI compose those capabilities without becoming a
+dependency of any of them. [The boundary checker](../../scripts/check-package-boundaries.mjs)
+enforces the dependency allowlist, declared public imports and project
+references, and rejects dependency cycles. [CI](../../.github/workflows/ci.yaml)
+runs both the checker and its tests.
 
 ### Workspace and build policy
 
@@ -541,10 +544,9 @@ they do not authorize publication.
 case and the repository is ready for a reviewed multi-package release, while
 existing users can continue installing only `counterfact`.
 
-**Result:** satisfied in the repository. Registry authentication, first package
-creation, trusted-publisher setup, and the actual release remain separately
-approved external operations documented in
-`docs/development/release-bootstrap.md`.
+**Result:** satisfied in the repository. Initial publication was a separate
+step from the migration. See the [release runbook](../development/release-bootstrap.md)
+for initial scoped-package bootstrap and the current release flow.
 
 ## Acceptance Criteria
 
