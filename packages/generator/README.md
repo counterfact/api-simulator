@@ -14,6 +14,10 @@ Pass `--overlay <source>` once for each overlay. Use `--enum-style`,
 `--prefer-interfaces`, `--ignore-nullable`, and `--validation-jsdoc` to control
 schema declarations. Use `counterfact-schemas --help` for command usage.
 
+After removing or renaming schemas or versions, generate into a fresh
+directory and compare with the previous output. The schema generator keeps
+files outside the current output list when their ownership is unknown.
+
 To generate schema modules from a script, use `generateSchemas()`.
 
 ```ts

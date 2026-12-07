@@ -37,6 +37,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 ## Existing conventions to follow
 
 - Keep TypeScript module registration and case-aware naming in `ScriptRegistry`. Applications choose how to write those modules. The mock `Repository` owns route grouping and updates to authored files.
+- Prune obsolete files only when the application can identify their ownership. For editable simulator routes, record the digest when creating a stub and preserve the file if its bytes change or the record is missing. Compare physical paths and keep cleanup out of linked directories.
 - Generate the default Context class with `[key: string]: any` and an instruction to remove it for strict typing. Preserve existing authored context files, including classes where that signature was removed. Compiler-check both the flexible default and the strict opt-in.
 - Preserve regeneration contract: existing route files are not overwritten; generated types are overwritten.
 - Support OpenAPI features through typed coders and requirement traversal rather than ad-hoc string logic.

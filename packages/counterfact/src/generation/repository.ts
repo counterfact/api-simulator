@@ -37,7 +37,7 @@ import {
   missingRouteMapMethods,
   readRoutePaths,
 } from "./route-file-layout.js";
-import { pruneRoutes, pruneTypes } from "./prune.js";
+import { pruneTypes, updateRouteOwnership } from "./prune.js";
 import {
   managedRouteSpellings,
   migrateLegacyRoutes,
@@ -193,6 +193,15 @@ export class Repository extends ScriptRegistry {
           .map((path) => this.outputPath(path)),
       );
 
+    const createdRoutes = new Map<string, string>();
+    const writeRoute = async (
+      fullPath: string,
+      contents: string,
+    ): Promise<void> => {
+      await fs.writeFile(fullPath, contents, { flag: "wx" });
+      createdRoutes.set(pathRelative(destination, fullPath), contents);
+    };
+
     await Promise.all([
       ...Array.from(this.scripts, async ([logical, script]) => {
         const routeScript = logical.startsWith("routes/");
@@ -212,6 +221,8 @@ export class Repository extends ScriptRegistry {
         await ensureDirectoryExists(fullPath);
         if (routeScript && existsSync(fullPath)) {
           await this.appendNewHandlers(fullPath, script);
+        } else if (routeScript) {
+          await writeRoute(fullPath, contents);
         } else {
           await fs.writeFile(fullPath, contents);
         }
@@ -251,31 +262,42 @@ export class Repository extends ScriptRegistry {
             }
             await ensureDirectoryExists(fullPath);
             if (group.length > 1) {
-              await fs.writeFile(fullPath, await collisionRouteContents(group));
+              await writeRoute(fullPath, await collisionRouteContents(group));
               return;
             }
             const contents = await script.contents();
             // Only routes that share a file declare their paths. Every other
             // route keeps the historic layout and case-insensitive matching.
-            await fs.writeFile(fullPath, contents);
+            await writeRoute(fullPath, contents);
           })
         : []),
     ]);
 
-    if (
-      prune &&
-      routes &&
-      !existsSync(nodePath.join(destination, "routes", ROUTE_MIGRATION_RECORD))
-    ) {
-      await pruneRoutes(
-        destination,
-        this.routesByPath.keys(),
-        [...this.specRouteFiles].map((path) => layout.file(path)),
-      );
+    if (routes) {
+      const expectedRoutes =
+        prune &&
+        !existsSync(
+          nodePath.join(destination, "routes", ROUTE_MIGRATION_RECORD),
+        )
+          ? new Set(
+              [...this.specRouteFiles].map((path) =>
+                pathRelative(
+                  destination,
+                  resolveDestinationPath(destination, layout.file(path)),
+                ),
+              ),
+            )
+          : undefined;
+      await updateRouteOwnership(destination, createdRoutes, expectedRoutes);
     }
     if (prune && types) {
       await pruneTypes(destination, [
-        ...Array.from(this.scripts.keys(), (path) => this.outputPath(path)),
+        ...Array.from(this.scripts.keys(), (path) =>
+          pathRelative(
+            destination,
+            resolveDestinationPath(destination, this.outputPath(path)),
+          ),
+        ),
         ...(keepVersionsFile ? ["types/versions.ts"] : []),
       ]);
     }

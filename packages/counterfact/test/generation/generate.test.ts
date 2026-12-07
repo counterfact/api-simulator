@@ -244,15 +244,24 @@ describe("OpenAPI paths with trailing slashes", () => {
 
   it("prunes renamed path types in type-only mode and remains idempotent", async () => {
     await usingTemporaryFiles(async ($) => {
-      const document = (path: string, operationId: string) => ({
+      const document = (
+        path: string,
+        operationId: string,
+        schemaName: string,
+      ) => ({
         openapi: "3.0.3",
         info: { title: "Pruned path types", version: "1.0.0" },
         paths: { [path]: operation(operationId) },
+        components: {
+          schemas: {
+            [schemaName]: { type: "string" },
+          },
+        },
       });
 
       await $.add(
         "openapi.json",
-        JSON.stringify(document("/customers/", "listCustomers")),
+        JSON.stringify(document("/customers/", "listCustomers", "Customer")),
       );
       await new CodeGenerator($.path("openapi.json"), $.path(""), {
         routes: true,
@@ -265,7 +274,7 @@ describe("OpenAPI paths with trailing slashes", () => {
       await $.remove("openapi.json");
       await $.add(
         "openapi.json",
-        JSON.stringify(document("/accounts", "listAccounts")),
+        JSON.stringify(document("/accounts", "listAccounts", "Account")),
       );
       const generateTypes = () =>
         new CodeGenerator($.path("openapi.json"), $.path(""), {
@@ -278,9 +287,19 @@ describe("OpenAPI paths with trailing slashes", () => {
       await expect($.read("types/paths/accounts.types.ts")).resolves.toContain(
         "HTTP_GET",
       );
+      await expect(
+        $.read("types/components/schemas/Customer.ts"),
+      ).resolves.toContain("export type Customer");
+      const index = await $.read("types/index.ts");
+      expect(index).toContain("Account");
+      expect(index).not.toContain("Customer");
       await expect($.read("types/paths/customers.types.ts")).rejects.toThrow();
-      await expect($.read("types/paths/customers/.types.ts")).rejects.toThrow();
-      await expect($.read("types/versions.ts")).rejects.toThrow();
+      await expect($.read("types/paths/customers/.types.ts")).resolves.toBe(
+        "// legacy generated",
+      );
+      await expect($.read("types/versions.ts")).resolves.toBe(
+        "// obsolete version metadata",
+      );
       await expect($.read("routes/customers.ts")).resolves.toContain(
         "export const GET",
       );
@@ -337,7 +356,9 @@ describe("OpenAPI paths with trailing slashes", () => {
       await expect($.read("types/versions.ts")).resolves.toBe(
         "// current version metadata",
       );
-      await expect($.read("types/paths/obsolete.types.ts")).rejects.toThrow();
+      await expect($.read("types/paths/obsolete.types.ts")).resolves.toBe(
+        "// obsolete",
+      );
     });
   });
 });

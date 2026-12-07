@@ -50,6 +50,10 @@ group also gets an entry point, with a version-specific client under its version
 directory. Per-spec `overlays` replace the top-level `overlay` list for that spec.
 Relative paths resolve from your working directory.
 
+Regeneration updates the entries that belong to the current contract. When
+removing or renaming schemas, versions, or API groups, generate into a fresh
+directory and review the old files before replacing the previous output.
+
 ```ts
 import {
   generateFluentClient,

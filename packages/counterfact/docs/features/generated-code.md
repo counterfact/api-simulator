@@ -36,7 +36,7 @@ The output directory is called `basePath` in library options and `destination` i
 
 > **Note:** Files under `types/` are automatically regenerated whenever the OpenAPI spec changes. Never edit them by hand — your changes will be overwritten on the next regeneration.
 
-OpenAPI names are case-sensitive even on case-insensitive filesystems. Case-variant generated type filenames share a module, retaining distinct TypeScript exports. Import from `types/index.ts` where possible, and regenerate with `--prune` after upgrading to remove obsolete generated filenames.
+OpenAPI names are case-sensitive even on case-insensitive filesystems. Case-variant generated type filenames share a module, retaining distinct TypeScript exports. Import from `types/index.ts` so your imports follow the regenerated contract when a schema changes spelling.
 
 Generated types preserve literal names and enum values, including escaped characters. Nested `allOf`, `anyOf`, and `oneOf` schemas retain their grouping. Unsupported schema type strings produce `unknown`; use standard OpenAPI types and `$ref` references for named schemas.
 
@@ -80,7 +80,14 @@ validation-jsdoc: true
 
 With specification watching enabled, save the OpenAPI document to regenerate the enabled artifacts. Types reflect the updated contract; existing route implementations retain your edits. Use your editor or TypeScript checks to find handlers whose assumptions no longer match the specification.
 
-New operations receive route scaffolding. If you want to remove obsolete route files, use `--prune` deliberately and review the resulting diff. Commit your specification and custom behavior so changes to the simulation can be reviewed together.
+New operations receive route scaffolding. Pass `--prune` to delete obsolete
+route stubs whose bytes still match the saved ownership record, and obsolete
+contract types that carry the generated header. Review the resulting diff.
+
+Review and remove retired handler methods, edited routes, older routes without
+an ownership record, and unmarked types yourself. Regeneration updates the
+central exports even if old files remain on disk. When you retire an entire API
+group, review its directory separately, including your routes and contexts.
 
 The `watch` generation options control responses to specification changes. Runtime hot reload of route files is separate. See [CLI configuration](../api/cli.md) and [hot reload](./hot-reload.md).
 

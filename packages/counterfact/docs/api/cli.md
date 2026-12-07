@@ -25,7 +25,7 @@ npx counterfact@latest [spec] [output] [options]
 | `--watch-types`             | `false`            | Watch and regenerate types only                                       |
 | `--watch-routes`            | `false`            | Watch and regenerate routes only                                      |
 | `--always-fake-optionals`   | `false`            | Include optional fields in random responses                           |
-| `--prune`                   | `false`            | Remove route files that no longer exist in the spec                   |
+| `--prune`                   | `false`            | Remove obsolete untouched route stubs and marked generated types      |
 | `--admin-api`               | `false`            | Enable the Admin API at `/_counterfact/api/*`                         |
 | `--admin-api-token <token>` | _(none)_           | Bearer token required for Admin API endpoints                         |
 | `--no-update-check`         | —                  | Disable the npm update check on startup                               |

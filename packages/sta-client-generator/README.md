@@ -18,6 +18,12 @@ The generator writes `http-client.ts`, independently importable module classes
 under `clients/`, an aggregate `Api` class in `clients/index.ts`, and canonical
 schema declarations under `types/`.
 
+Regeneration replaces the client index and drops obsolete modules with the
+Counterfact generation header. Older schema files with that header are also
+removed. Canonical schema files have no ownership header. After removing or
+renaming schemas or groups, review the previous output or generate into a fresh
+directory and compare before replacing it.
+
 Use flags such as `--module-class-suffix Client` or put the inputs and options
 in a YAML file selected with `--config sdk.yaml`.
 

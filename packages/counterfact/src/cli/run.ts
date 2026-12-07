@@ -754,7 +754,7 @@ function buildProgram(
     )
     .option(
       "--prune",
-      "remove route files that no longer exist in the OpenAPI spec",
+      "remove obsolete untouched route stubs and marked generated types",
     )
     .option(
       "--spec <string>",
