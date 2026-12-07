@@ -45,6 +45,8 @@ Run `npx counterfact@latest --help` for the full list.
 | `--validation-jsdoc`   | `false` | Document schema constraints in JSDoc               |
 
 These options apply to simulator types and standalone schemas. Both client generators also accept these schema presentation options. Watch runs use the same settings as initial generation.
+In YAML, use unquoted `true` or `false` for `ignore-nullable`,
+`prefer-interfaces`, and `validation-jsdoc`.
 See [Customize schema declarations](../features/generated-code.md#customize-schema-declarations) for YAML settings and examples.
 
 ## Generate a typed Fetch client

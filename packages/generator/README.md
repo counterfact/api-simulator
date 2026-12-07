@@ -33,8 +33,9 @@ Set `overlays` to apply specification overlays and `typeOptions` to control
 enum style, interfaces, nullable types, and validation JSDoc. Each call takes
 one OpenAPI document path or URL as `spec`. Set `version` to write under a
 version subdirectory, or put the group name in `destination` to choose a group
-directory. The returned paths use forward slashes and are relative to
-`destination`.
+directory. The returned paths match the files on disk, use forward slashes,
+and are relative to `destination`. A version such as `v:1` is written under
+`v∶1` for filesystem compatibility.
 
 The package root exports `generateSchemas`, `GenerateSchemasOptions`, and the
 shared presentation types `SchemaTypeOptions` and `EnumStyle`. Use

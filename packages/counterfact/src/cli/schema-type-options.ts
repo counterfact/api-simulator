@@ -8,6 +8,13 @@ interface SchemaTypeCliOptions {
   validationJsdoc?: unknown;
 }
 
+function readBooleanOption(value: unknown, flag: string): boolean {
+  if (value !== undefined && typeof value !== "boolean") {
+    throw new Error(`${flag} must be a boolean.`);
+  }
+  return value === true;
+}
+
 export function resolveSchemaTypeOptions(
   options: SchemaTypeCliOptions,
 ): SchemaTypeOptions {
@@ -24,9 +31,12 @@ export function resolveSchemaTypeOptions(
     resolved.enumStyle = enumStyle;
   }
 
-  if (options.ignoreNullable) resolved.ignoreNullable = true;
-  if (options.preferInterfaces) resolved.preferInterfaces = true;
-  if (options.validationJsdoc) resolved.validationJsDoc = true;
+  if (readBooleanOption(options.ignoreNullable, "--ignore-nullable"))
+    resolved.ignoreNullable = true;
+  if (readBooleanOption(options.preferInterfaces, "--prefer-interfaces"))
+    resolved.preferInterfaces = true;
+  if (readBooleanOption(options.validationJsdoc, "--validation-jsdoc"))
+    resolved.validationJsDoc = true;
 
   return resolved;
 }

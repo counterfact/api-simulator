@@ -87,6 +87,26 @@ describe("generateSchemas", () => {
     });
   });
 
+  it("returns the physical output paths and reuses the escaped version directory", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("openapi.yaml", SPEC);
+      await $.add("out/V∶1/notes.txt", "keep this file");
+
+      const written = await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+        version: "v:1",
+      });
+
+      expect([...written].sort()).toEqual(["v∶1/Owner.ts", "v∶1/Pet.ts"]);
+      const sources = await Promise.all(
+        written.map((path) => $.read(`out/${path}`)),
+      );
+      expect(sources.join("\n")).toContain('from "./Owner.js"');
+      expect(await $.read("out/v∶1/notes.txt")).toBe("keep this file");
+    });
+  });
+
   it("writes schemas that compile on their own", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("openapi.yaml", SPEC);

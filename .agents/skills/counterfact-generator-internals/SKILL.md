@@ -46,6 +46,7 @@ Use this skill when changing OpenAPI loading/bundling, schema-to-type generation
 - Keep fluent client contracts and operation metadata in one typed route definition. Annotate it as `FetchRouteDefinition<Operations>` so mounted clients can infer the original operation contracts.
 - Keep generated output deterministic and formatted via existing script/repository pipeline.
 - Coalesce case-variant logical type paths into one physical Script and allocate distinct exports in that module. Import and prune using the canonical module path. Test case collisions on a case-sensitive filesystem as well as checking case-insensitive file identity. Middleware helper types for existing handwritten directory variants use a separate migration-safe mapping.
+- Apply filename escaping to generated relative paths within the selected destination. Use the same physical paths for case adoption, writes, and returned paths.
 - Omit unavailable operation argument properties while assembling their AST, including per-version arguments. Keep pruning at the argument boundary: nested schema properties and generic response-builder methods have separate contracts.
 - Type coders return `TypeNode`s and runtime coders return `Expression`s from `write()`. Compose nodes with TypeScript factories and the AST helpers; do not print and reparse fragments or interpolate TypeScript source text.
 - Let the simulator assemble version declarations and resolve context module paths from the authored route layout. Pass those declarations and final import specifiers to `Script` before printing.

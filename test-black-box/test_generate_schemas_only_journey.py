@@ -22,6 +22,14 @@ def test_reject_conflicting_or_incomplete_commands():
     """Bind the rejected schema-only journey to its steps."""
 
 
+@scenario(
+    "features/generate_schemas_only.feature",
+    "Reject a quoted boolean schema setting",
+)
+def test_reject_quoted_schema_setting():
+    """Bind the invalid YAML setting journey to its steps."""
+
+
 @given(
     "a configured portfolio with grouped and versioned specs that also enables serving"
 )
@@ -114,3 +122,24 @@ def destination_is_required(journey):
     assert "requires a destination directory" in result.stderr
     assert written_files(journey.project / "types") == []
     assert not (journey.project / "Widget.ts").exists()
+
+
+@when("I generate schemas with ignore-nullable set to the string false")
+def generate_with_quoted_boolean(journey):
+    config = journey.write_text("counterfact.yaml", 'ignore-nullable: "false"\n')
+    journey.run_cli(
+        journey.spec_path,
+        journey.output,
+        "--config",
+        config,
+        "--generate-schemas-only",
+        "--no-update-check",
+    )
+
+
+@then("the command identifies the invalid setting and writes nothing")
+def reports_invalid_schema_setting(journey):
+    result = journey.command_results["cli"]
+    assert result.returncode == 1, f"{result.stdout}\n{result.stderr}"
+    assert "--ignore-nullable must be a boolean" in result.stderr
+    assert written_files(journey.output) == []

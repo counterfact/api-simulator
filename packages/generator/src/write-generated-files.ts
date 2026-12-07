@@ -2,9 +2,10 @@ import fs from "node:fs/promises";
 
 import { adoptSpellings } from "./adopt-spellings.js";
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
+import { pathRelative } from "./forward-slash-path.js";
 import { resolveDestinationPath } from "./output-path.js";
 
-/** Writes files owned by the generator and returns their relative paths. */
+/** Writes files owned by the generator and returns their physical relative paths. */
 export async function writeGeneratedFiles(
   destination: string,
   outputs: readonly {
@@ -18,7 +19,9 @@ export async function writeGeneratedFiles(
       contents: await contents(),
     })),
   );
-  const paths = outputs.map(({ outputPath }) => outputPath);
+  const paths = files.map(({ fullPath }) =>
+    pathRelative(destination, fullPath),
+  );
   await adoptSpellings(destination, paths);
   await Promise.all(
     files.map(async ({ fullPath, contents }) => {

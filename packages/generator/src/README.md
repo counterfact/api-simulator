@@ -20,8 +20,8 @@ generator that needs to write its own files or render its own operation types.
 | Comments, formatting and names | `withComment`, `withJsDoc`, `buildJsDoc`, `printNode`, `printStatements`, `formatStatements`, `sanitizeIdentifier`, `isReservedWord` | Preserve OpenAPI descriptions and validation annotations, render valid identifiers, and print or format generated TypeScript. |
 
 The caller selects the output files and owns their regeneration policy.
-`writeGeneratedFiles()` replaces the paths it receives and returns them
-relative to the destination with forward slashes. Only pass paths the
+`writeGeneratedFiles()` returns the physical paths it writes, relative to the
+destination with forward slashes. Only pass paths the
 generator owns. Load, plan, and render a complete set before using output
 helpers that depend on the final module spelling. Each application chooses its
 own layout and controls when to generate or watch.

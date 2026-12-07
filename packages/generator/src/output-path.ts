@@ -26,7 +26,10 @@ export function resolveDestinationPath(
   path: string,
 ): string {
   const destinationRoot = nodePath.resolve(destination);
-  const candidatePath = nodePath.resolve(destinationRoot, path);
+  const candidatePath = nodePath.resolve(
+    destinationRoot,
+    escapePathForWindows(path),
+  );
   const relativePath = nodePath.relative(destinationRoot, candidatePath);
 
   if (
@@ -41,5 +44,5 @@ export function resolveDestinationPath(
 
   assertSafeRepositoryPath(path);
 
-  return escapePathForWindows(candidatePath);
+  return candidatePath;
 }
