@@ -2,12 +2,9 @@
 
 These are the guiding principles behind Counterfact's design. When making architectural decisions or evaluating trade-offs, consult this list.
 
-## Status
-
-Active. Each principle below guides current design and review. Use the linked
-product documentation for the behavior a particular mode or configuration
-supports. If an architectural decision changes a principle's scope or replaces
-it, update the principle and link to the [decision record](../adr/README.md).
+An active principle guides current design and review. When a later decision
+supersedes a principle, record the status change with the principle and link
+to the replacement decision. See the [ADR lifecycle](../adr/README.md#decision-lifecycle).
 
 ## Principle of Least Surprise
 
@@ -25,6 +22,8 @@ Startup time matters. Hot-reload latency matters. Response time matters. Every i
 
 ## Simulate Deliberately, Not Faithfully
 
+**Status.** Active.
+
 Counterfact should make client workflows predictable, not reproduce a real
 backend. Prefer deterministic handlers for the workflow being simulated. Contexts, stores, scenarios,
 and the REPL make selected cross-request behavior possible, but the authored
@@ -40,11 +39,12 @@ helping verify the client's response to expiry.
 
 ## Make Restarting the Server Unnecessary
 
+**Status.** Active.
+
 With the relevant watchers enabled, route and context edits should take effect
 on the running server, and specification edits should regenerate the affected
 types. Preserve live state where the [reload contract](../../packages/counterfact/docs/features/hot-reload.md)
-allows it. An explicit [reset](../../packages/counterfact/docs/api/simulator.md#reset-and-state-identity)
-reconstructs state when the user wants a clean baseline.
+allows it.
 
 **Rationale.** Developers often edit a handler after reaching a particular step
 in a client workflow. Applying the edit with the same listener and live state
@@ -52,6 +52,8 @@ lets them retry that step without reconnecting the client or recreating the
 conditions that exposed the problem.
 
 ## Degrade Gracefully Without Breaking
+
+**Status.** Active.
 
 Keep a running simulator useful when a failure can be isolated. A broken route
 edit should leave unrelated routes and contexts usable while Counterfact
@@ -73,6 +75,8 @@ Route handlers are typed directly from the OpenAPI specification. This means Typ
 The code generator, server, REPL, transpiler, and proxy are independent components that cooperate through well-defined interfaces. Each component can be understood, tested, and replaced in isolation. Avoid tight coupling between subsystems.
 
 ## The OpenAPI Spec Is the Source of Truth
+
+**Status.** Active.
 
 In a spec-driven simulation, derive generated types and route scaffolding from
 the OpenAPI spec after any configured overlays. Change the contract in the spec

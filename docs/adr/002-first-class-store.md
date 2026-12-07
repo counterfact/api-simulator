@@ -33,28 +33,14 @@ continue to access domain behavior through their nearest `$.context`. The same
 store is also available directly in the REPL and programmatic API.
 
 The store owns cross-resource domain data, invariants, and initial domain state.
-Route contexts remain responsible for path- or API-local behavior.
+Route contexts remain responsible for path- or API-local behavior. Each simulator
+owns its store, which stays stable across hot reload and stop/start and is
+reconstructed on an explicit reset.
 
-## Store Lifecycle
-
-- **Construction.** Counterfact loads the optional `Store` before constructing
-  route contexts. Each simulator gets its own store. A missing file leaves the
-  store disabled and an invalid initial module fails construction.
-- **Activation and hot reload.** The runtime watches the conventional path even
-  when it is absent. Adding the file activates the store and refreshes each
-  group's contexts. Type watching updates the constructor types. Successful
-  code reloads update the live object's prototype and add new enumerable fields
-  while preserving existing values and object identity. A broken edit or file
-  deletion leaves the last working store available and reports the error.
-- **Stop and start.** The same simulator retains its store across stop/start.
-- **Explicit reset.** `reset()` creates a fresh store from the last successfully
-  loaded code, rebuilds the contexts, and reruns startup scenarios. Code that
-  held the previous instance must read `simulator.store` again.
-
-The [store loader tests](../../packages/runtime/test/server/store-loader.test.ts)
-cover reload behavior. The [application](../../packages/counterfact/test-native/app.test.mjs)
-and [reset](../../packages/counterfact/test-native/reset.test.mjs) tests cover
-cross-group access, instance isolation, and replacement on reset.
+The conventional path is watched even when absent. Adding `_.store.ts`
+activates the store and refreshes each group's contexts. Type watching updates
+the constructor types. A broken edit or removal leaves the last working store
+available to the simulator.
 
 ## Options
 

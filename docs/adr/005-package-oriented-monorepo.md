@@ -4,6 +4,7 @@
 
 Accepted
 
+The package-oriented architecture and its one-way dependency rules are in force.
 The repository migration and release preparation were completed on 2026-08-06.
 The phases below record the original migration. See the [release runbook](../development/release-bootstrap.md)
 for the current workspace publication flow.

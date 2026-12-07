@@ -62,17 +62,11 @@ one root context across every API. Those defaults would tie URLs to contract
 metadata and couple unrelated state. The implemented fields and opt-in store
 make both choices explicit.
 
-## Lifecycle and Consequences
+## Consequences
 
-- Construction establishes the runners and group boundaries. Starting the
-  simulator generates each group's files when generation is enabled and awaits
-  each group's startup scenario once, in first declaration order, before
-  opening the listener.
-- With spec watching enabled, a contract edit regenerates its group. Versions
-  in the same group regenerate together so their shared output stays coherent.
-- REPL bindings expose each group's context, route builder, and scenarios.
-  Simulator reset reconstructs the managed state and reruns each group's
-  startup scenario while keeping the listener bound.
+Generation must coordinate versions that share a group's output. REPL bindings
+expose contexts, route builders, and scenarios by group, matching how simulation
+state is organized.
 
 The [multi-API guide](../../packages/counterfact/docs/manual/multiple-apis.md)
 and [versioning guide](../../packages/counterfact/docs/features/multiple-versions.md)

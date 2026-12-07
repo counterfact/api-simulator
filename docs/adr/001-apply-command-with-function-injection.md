@@ -34,20 +34,10 @@ name and the preceding segments as the module path. A name on its own uses
 `scenarios/index.ts`. In a multi-group simulator, `.scenario <group> <path>`
 selects the group. Counterfact passes a live `Scenario$` with `context`,
 `loadContext`, `routes`, and `route`, awaits the function, and prints `Applied`
-with the selected name on success. The command does not produce a change diff.
+with the selected name on success. See the [scenario guide](../../packages/counterfact/docs/patterns/scenario-scripts.md)
+for command examples.
 
 Solution 1 was chosen because it introduces the smallest possible API surface, imposes no structural requirements on script authors, and integrates naturally with TypeScript `import` for composability. It is the right foundation to build on before adding lifecycle or tracking features.
-
-## Scenario Lifecycle
-
-On-demand functions mutate the current state and can compose through normal
-imports. A `startup` export in `scenarios/index.ts` runs once per API group at
-startup and again after `reset()` reconstructs managed state. Reset gives the
-whole simulator a fresh baseline. To undo a single scenario, the author can
-provide a separate function that reverses the relevant changes. See
-[scenario scripts](../../packages/counterfact/docs/patterns/scenario-scripts.md)
-for examples and the [REPL tests](../../packages/repl/test/repl.test.ts) for
-command resolution and output.
 
 ## Options
 
