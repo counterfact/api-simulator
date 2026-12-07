@@ -49,6 +49,7 @@ const DEFAULT_PORT = 3100;
 
 const RETIRED_GENERATION_FLAGS = [
   "--generate-client",
+  "--generate-client-only",
   "--generate-plugins",
   "--generate-http-client",
   "--generate-http-client-only",

@@ -50,6 +50,11 @@ Paths and commands below are relative to the repository root.
   enforced by `scripts/release-preflight.mjs`. Update the two together and
   keep the prepare and publish jobs on that same runtime.
 
+- Choose the packaging dry run from npm's structured result for the exact
+  version. Use `npm pack --dry-run` for an existing version and
+  `npm publish --dry-run` for `E404`. Surface other registry failures before
+  continuing the preflight.
+
 - Keep the `npm-publish` environment name, OIDC permission, and provenance setting aligned with the npm trusted-publisher configuration.
 
 - When splitting CI into independent jobs, use separate workspaces for commands

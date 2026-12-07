@@ -98,9 +98,11 @@ const users = new UsersClient(transport);
 
 ### Migrate from the published client generators
 
-Continue to install the simulator with `npx counterfact@latest` or
-import it with `import { counterfact } from "counterfact"`. If your workflow
-also generates clients, move that step to the corresponding generator.
+To upgrade a simulator-only project from 4.2.0, keep using
+`npx counterfact@latest` and `import { counterfact } from "counterfact"`.
+If your project pins the simulator in `package.json`, update that dependency
+when you are ready to upgrade. If your workflow also generates clients, move
+that step to the corresponding generator.
 
 #### CLI and configuration
 
@@ -118,6 +120,8 @@ also generates clients, move that step to the corresponding generator.
   `--generate-http-client` or `generateHttpClient: true`, run simulator
   generation separately. The SDK retains the 4.2 standalone layout with
   `http-client.ts`, `clients/`, and `types/`.
+- If your project used the earlier `--generate-client-only` flag or
+  `generateClientOnly` setting for a class client, use the STA command above.
 - If you used experimental `--generate-plugins`, `generatePlugins`, or
   `plugins` for the class SDK, put that spec, destination, and SDK settings in
   `sdk.yaml` and run `npx @counterfact/sta-client-generator --config sdk.yaml`.
@@ -174,6 +178,7 @@ To keep the former CLI flags, runtime adapter, or named SDK while migrating,
 pin the published `counterfact@4.2.0` toolchain. It uses
 `@counterfact/generator@2.2.0`, `@counterfact/client@0.4.0`, and
 `@counterfact/types@0.5.0`. The published
-`@counterfact/swagger-typescript-api-adapter@0.1.0` package provides
-`wrapSta`. Use the checkout commands above or the branch's local tarballs to
-try the new applications.
+`@counterfact/swagger-typescript-api-adapter@0.1.0` package provides `wrapSta`
+and expects the legacy generated `createSdk` contract. Keep that pairing while
+using the adapter. Use the checkout commands above or the branch's local
+tarballs to try the new applications.

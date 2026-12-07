@@ -25,6 +25,7 @@ Feature: Generate a standalone class-based SDK
     Examples:
       | flag                        |
       | --generate-plugins          |
+      | --generate-client-only      |
       | --generate-http-client-only |
       | --generate-http-client      |
 
@@ -37,6 +38,7 @@ Feature: Generate a standalone class-based SDK
       | key                      |
       | plugins                  |
       | generatePlugins          |
+      | generateClientOnly       |
       | generate-http-client     |
       | generate-http-client-only |
       | moduleNameIndex          |
@@ -47,6 +49,11 @@ Feature: Generate a standalone class-based SDK
       | typePrefix               |
       | typeSuffix               |
 
+  Scenario: Explain how to replace a retired schema type prefix
+    Given a configured class client and OpenAPI spec
+    When I run counterfact with the retired flag "--type-prefix=Dto"
+    Then counterfact directs me to the standalone generator without starting
+    And counterfact suggests TypeScript import aliases
 
   Scenario Outline: Report retired nested class client config before simulator startup
     Given a configured class client and OpenAPI spec

@@ -21,5 +21,10 @@ export function retiredGenerationMessage(option: string): string {
     option === "--generate-client" || option === "generateClient"
       ? "Generate Fetch clients separately with npx @counterfact/fluent-client-generator openapi.yaml ./client."
       : "Generate class-based SDKs separately with npx @counterfact/sta-client-generator openapi.yaml ./sdk.";
-  return `${option} is no longer supported by counterfact. ${replacement} See https://counterfact.dev/docs/features/generated-client#migrate-from-the-published-client-generators for migration details.`;
+  const aliases = /^(?:--type-(?:prefix|suffix)|type(?:Prefix|Suffix))$/u.test(
+    option,
+  )
+    ? " Use TypeScript import aliases to rename schema types in your code."
+    : "";
+  return `${option} is no longer supported by counterfact. ${replacement}${aliases} See https://counterfact.dev/docs/features/generated-client#migrate-from-the-published-client-generators for migration details.`;
 }

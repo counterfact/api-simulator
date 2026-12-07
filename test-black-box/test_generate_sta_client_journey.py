@@ -133,3 +133,9 @@ def assert_migration_message(journey):
     assert "npx @counterfact/sta-client-generator openapi.yaml ./sdk" in result.stderr
     assert "Mock server" not in result.stdout
     assert not journey.output.exists()
+
+
+@then("counterfact suggests TypeScript import aliases")
+def assert_type_alias_suggestion(journey):
+    result = journey.command_results["cli"]
+    assert "Use TypeScript import aliases" in result.stderr
