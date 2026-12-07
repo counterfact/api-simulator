@@ -66,3 +66,28 @@ classes, or pass it to the aggregate `Api` to share the transport.
 
 For the former Counterfact HTTP client flags, named SDKs, and published runtime
 adapter, see the [migration guide](https://counterfact.dev/docs/features/generated-client#migrate-from-the-published-client-generators).
+
+## Validate an existing SDK consumer
+
+1. Build this checkout as described above. In a temporary branch of the
+   consuming application, generate into a fresh directory with its real OpenAPI
+   document and existing options. Jared's earlier 46-path test used
+   `--module-name-index 2`. [Grouping check in #2661](https://github.com/counterfact/api-simulator/pull/2661)
+
+   ```sh
+   node /path/to/counterfact/packages/sta-client-generator/bin/sta-client-generator.js \
+     ./openapi.yaml ./sdk-next --module-name-index 2
+   ```
+
+2. Compare `clients/index.ts`, the `JhAch` and `Platform` modules, and the new
+   `types/` file names and exports with the Counterfact 4.2.0 output and the
+   installed `web-ui-api-types` package. Repeat the same overlays and schema
+   presentation flags when comparing generated output. [Root layout in #2663](https://github.com/counterfact/api-simulator/pull/2663)
+3. Point the application's imports at the new SDK and run its strict typecheck,
+   build, and tests. Through the application's shared `HttpClient` or
+   `HttpProvider`, exercise a GET, a JSON request, an error response, credentials,
+   and any custom Fetch options. Include uploads or binary responses if the
+   application uses them. [Transport contract in #2649](https://github.com/counterfact/api-simulator/pull/2649)
+
+The repository's installed-package tests cover these interfaces with fixtures.
+Validation against the actual consuming application is pending.

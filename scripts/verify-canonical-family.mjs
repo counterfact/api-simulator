@@ -6,13 +6,14 @@ import { fileURLToPath } from "node:url";
 const source = fileURLToPath(
   new URL("../test-fixtures/openapi/canonical-family.yaml", import.meta.url),
 );
+const overlay = fileURLToPath(
+  new URL(
+    "../test-fixtures/openapi/canonical-family.overlay.yaml",
+    import.meta.url,
+  ),
+);
 const output = "canonical";
-const flags = [
-  "--enum-style",
-  "enum",
-  "--prefer-interfaces",
-  "--validation-jsdoc",
-];
+const overlayOutput = "canonical-overlay";
 const compilerOptions = ["--ignoreConfig", "--target", "ES2022", "--strict"];
 
 const schemaConsumer = `
@@ -103,6 +104,10 @@ export async function exercise() {
 `;
 
 const staConsumer = `
+import { Api as GroupedApi } from "./grouped-sdk/clients/index.js";
+import { UsersClient } from "./grouped-sdk/clients/UsersClient.js";
+import { HttpClient as GroupedHttpClient, type RequestParams } from "./grouped-sdk/http-client.js";
+import type { RecordAlias as UserDto } from "./grouped-sdk/types/RecordAlias.js";
 import { Api } from "./sdk/clients/index.js";
 import { Uploads } from "./sdk/clients/Uploads.js";
 import { HttpClient } from "./sdk/http-client.js";
@@ -139,6 +144,47 @@ const read: RecordAlias = (await api.records.getRecord(7)).data;
 const uploaded: RecordAlias = (await uploads.uploadFile({ file: new Blob(["a"]) })).data;
 if (read.id !== 7 || uploaded.title !== null || calls.join(",") !== "/records/7,/uploads") {
   throw new Error("Expected both SDK modules to use the injected transport");
+}
+
+declare module "./grouped-sdk/http-client.js" {
+  interface FullRequestParams {
+    preferAsync?: boolean;
+  }
+}
+
+class ExtendedUsersClient extends UsersClient {
+  override getUser = (id: number, params: RequestParams = {}) =>
+    this.http.request<UserDto>({
+      path: "/v1/services/users/" + id,
+      method: "GET",
+      format: "json",
+      secure: true,
+      ...params,
+    });
+}
+
+const user = { id: 7, state: "draft", title: "User", details: { label: "root" } } satisfies UserDto;
+const userCalls: [string, boolean | undefined][] = [];
+const groupedTransport = new GroupedHttpClient<string>({
+  baseUrl: "https://example.test",
+  securityWorker: (token) => ({ headers: { authorization: "Bearer " + token } }),
+  customFetch: async (input, init: (RequestInit & { preferAsync?: boolean }) | undefined) => {
+    if (new Headers(init?.headers).get("authorization") !== "Bearer fixture-token") {
+      throw new Error("Expected the shared security worker to supply credentials");
+    }
+    userCalls.push([new URL(String(input)).pathname, init?.preferAsync]);
+    return Response.json(user);
+  },
+});
+groupedTransport.setSecurityData("fixture-token");
+const grouped = new GroupedApi(groupedTransport);
+const generated: UserDto = (await grouped.usersClient.getUser(7, { preferAsync: true })).data;
+const extended: UserDto = (await new ExtendedUsersClient(groupedTransport).getUser(8)).data;
+if (
+  generated.id !== 7 || extended.id !== 7 ||
+  JSON.stringify(userCalls) !== JSON.stringify([["/v1/services/users/7", true], ["/v1/services/users/8", undefined]])
+) {
+  throw new Error("Expected grouped and extended clients to forward typed options to custom Fetch");
 }
 `;
 
@@ -177,36 +223,37 @@ async function compileConsumer(
   );
 }
 
-export async function verifyCanonicalFamily({
+async function verifyCanonicalSchemas(
   run,
-  typeScriptCli,
   projects,
-  temporaryRoot,
-}) {
+  destination,
+  flags,
+  staFlags = [],
+) {
   const inputs = [
     [
       projects.schema,
       "@counterfact/generator/bin/counterfact-schemas.js",
       [],
-      output,
+      "",
     ],
     [
       projects.simulator,
       "counterfact/bin/counterfact.js",
       ["--generate", "--no-update-check"],
-      path.join(output, "types/components/schemas"),
+      "types/components/schemas",
     ],
     [
       projects.fluent,
       "@counterfact/fluent-client-generator/bin/fluent-client-generator.js",
       [],
-      path.join(output, "types/components/schemas"),
+      "types/components/schemas",
     ],
     [
       projects.sta,
       "@counterfact/sta-client-generator/bin/sta-client-generator.js",
-      [],
-      path.join(output, "types"),
+      staFlags,
+      "types",
     ],
   ];
   let expected;
@@ -216,36 +263,88 @@ export async function verifyCanonicalFamily({
       [
         path.join(project, "node_modules", bin),
         source,
-        output,
+        destination,
         ...flags,
         ...options,
       ],
       project,
     );
-    const schemas = await generatedSchemas(path.join(project, schemaPath));
+    const schemas = await generatedSchemas(
+      path.join(project, destination, schemaPath),
+    );
     if (expected === undefined) {
-      assert.deepEqual(
-        schemas.map(([name]) => name),
-        [
-          "AnnotatedRecord.ts",
-          "Record.ts",
-          "RecordAlias.ts",
-          "Selection.ts",
-          "State.ts",
-          "Unused.ts",
-          "Upload.ts",
-        ],
-      );
-      assert.match(schemas[1][1].toString("utf8"), /@min 1/u);
       expected = schemas;
     } else {
       assert.deepEqual(
         schemas,
         expected,
-        `${bin} disagrees with standalone canonical schema files`,
+        `${bin} disagrees with standalone canonical schema files for ${destination}`,
       );
     }
   }
+  return new Map(
+    expected.map(([name, contents]) => [name, contents.toString("utf8")]),
+  );
+}
+
+export async function verifyCanonicalFamily({
+  run,
+  typeScriptCli,
+  projects,
+  temporaryRoot,
+}) {
+  const standard = await verifyCanonicalSchemas(run, projects, output, [
+    "--enum-style",
+    "enum",
+    "--prefer-interfaces",
+    "--validation-jsdoc",
+  ]);
+  assert.deepEqual(
+    [...standard.keys()],
+    [
+      "AnnotatedRecord.ts",
+      "Record.ts",
+      "RecordAlias.ts",
+      "Selection.ts",
+      "State.ts",
+      "Unused.ts",
+      "Upload.ts",
+    ],
+  );
+  assert.match(standard.get("Record.ts"), /@min 1/u);
+  assert.match(standard.get("Record.ts"), /title: string \| null;/u);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The installed simulator just generated this isolated output directory.
+  const simulatorEntries = await readdir(path.join(projects.simulator, output));
+  assert.deepEqual(
+    simulatorEntries.filter((entry) =>
+      ["client", "clients", "http-client", "http-client.ts"].includes(entry),
+    ),
+    [],
+    "Generating the simulation must leave client generation to the client CLIs",
+  );
+
+  const alternate = await verifyCanonicalSchemas(
+    run,
+    projects,
+    overlayOutput,
+    ["--overlay", overlay, "--enum-style", "const", "--ignore-nullable"],
+    ["--module-name-index", "2", "--module-class-suffix", "Client"],
+  );
+  const record = alternate.get("Record.ts");
+  assert.match(record, /export type Record =/u);
+  assert.match(record, /title: string;/u);
+  assert.match(record, /overlayTag\?: "from-overlay";/u);
+  assert.doesNotMatch(record, /@min 1/u);
+  assert.match(alternate.get("State.ts"), /export const State =/u);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- This is the grouped client module just generated in the isolated STA consumer.
+  const groupedModule = await readFile(
+    path.join(projects.sta, overlayOutput, "clients", "UsersClient.ts"),
+    "utf8",
+  );
+  assert.match(
+    groupedModule,
+    /\* @summary Find a user\.\r?\n\s+\* Preserve a multiline summary\./u,
+  );
 
   await compileConsumer(
     run,
@@ -285,6 +384,11 @@ export async function verifyCanonicalFamily({
   await cp(path.join(projects.sta, output), path.join(detached, "sdk"), {
     recursive: true,
   });
+  await cp(
+    path.join(projects.sta, overlayOutput),
+    path.join(detached, "grouped-sdk"),
+    { recursive: true },
+  );
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- Mark only the detached SDK consumer as ESM.
   await writeFile(path.join(detached, "package.json"), '{"type":"module"}\n');
   await run(

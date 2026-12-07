@@ -720,7 +720,8 @@
     "canonical-family": {
       "include": [
         "scripts/verify-canonical-family.mjs",
-        "test-fixtures/openapi/canonical-family.yaml"
+        "test-fixtures/openapi/canonical-family.yaml",
+        "test-fixtures/openapi/canonical-family.overlay.yaml"
       ]
     },
     "shared-spec-fixtures": {
