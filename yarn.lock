@@ -2295,19 +2295,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@posthog/core@npm:^1.60.1":
-  version: 1.62.0
-  resolution: "@posthog/core@npm:1.62.0"
+"@posthog/core@npm:^1.68.0":
+  version: 1.72.1
+  resolution: "@posthog/core@npm:1.72.1"
   dependencies:
-    "@posthog/types": "npm:^1.418.0"
-  checksum: 10c0/b6f46ee816ec4d5dc503e76a9a08e22890710260da838cb9fbede730653757c3c53ac69dd3c0b39ca8be2be683f689934ce909d9cdf178f63a0c1aef1864e9a1
+    "@posthog/types": "npm:^1.428.1"
+  checksum: 10c0/42ec3d333549bf6aed4afb06474b6d190b0aa8edd6ea60c6bfd94d5b8e82fc6521f8cea2504d2159669fd81e40a9e12f7d6b4258ca08c6469cc31a22cd3a1cd6
   languageName: node
   linkType: hard
 
-"@posthog/types@npm:^1.418.0":
-  version: 1.419.0
-  resolution: "@posthog/types@npm:1.419.0"
-  checksum: 10c0/335d7da35e46f2cbe1bebb8bfaadfe5a34d561cf816b97bb3b33b7216158c44a2242069ac09d49c24e431348168a5c7e34f07245d79c503d8161a414bfa98672
+"@posthog/types@npm:^1.428.1":
+  version: 1.428.1
+  resolution: "@posthog/types@npm:1.428.1"
+  checksum: 10c0/a609e28a3e1a8c7266159b1906ed2909aa12d2e83794ed744ef94f18d9b023bb0dc5308ee2b1b11eedba8b73830b5fd212fc8adea1bc897df1d345e2f5a2db87
   languageName: node
   linkType: hard
 
@@ -4589,7 +4589,7 @@ __metadata:
     http-terminator: "npm:3.2.0"
     js-yaml: "npm:5.5.0"
     open: "npm:11.0.4"
-    posthog-node: "npm:5.57.2"
+    posthog-node: "npm:5.74.0"
     typescript: "npm:6.0.3"
   bin:
     counterfact: bin/counterfact.js
@@ -9379,20 +9379,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"posthog-node@npm:5.57.2":
-  version: 5.57.2
-  resolution: "posthog-node@npm:5.57.2"
+"posthog-node@npm:5.74.0":
+  version: 5.74.0
+  resolution: "posthog-node@npm:5.74.0"
   dependencies:
-    "@posthog/core": "npm:^1.60.1"
+    "@posthog/core": "npm:^1.68.0"
   peerDependencies:
     "@opentelemetry/api": ^1.2.0
+    "@react-email/render": ^2.1.0
     rxjs: ^7.0.0
   peerDependenciesMeta:
     "@opentelemetry/api":
       optional: true
+    "@react-email/render":
+      optional: true
     rxjs:
       optional: true
-  checksum: 10c0/c0c99aae1ebd6ec6d501508002027b8bf733daff300bb5fadbc6b3a2c708da9e17dd36f29d6f7fe84989d1a246fa92aaa668cbf981c2fd022e86c8507ab64c68
+  checksum: 10c0/a923591da11b176e3a31dd94087a3459201cbb261a4ee9a96f4b71e5599d9aad0d9b49c5bd9949c4f3180ab479200af04afbf7c56b15913ecc49da22f351d335
   languageName: node
   linkType: hard
 
