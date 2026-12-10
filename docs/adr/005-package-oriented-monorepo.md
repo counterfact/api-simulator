@@ -181,10 +181,14 @@ reason to create a generic `core` package.
 | `@counterfact/repl`                           | `client`, narrow contracts from `runtime`                    |
 | `@counterfact/swagger-typescript-api-adapter` | `client`, `types`                                            |
 | `counterfact`                                 | `client`, `generator`, `openapi`, `repl`, `runtime`, `types` |
+| `@counterfact/playwright`                     | `counterfact` (public orchestration API)                    |
 
 The important rules are that leaf packages do not import orchestration
-concerns, runtime does not depend on generator, and no package depends on the
-facade.
+concerns and runtime does not depend on generator. Test-framework adapters sit
+above the facade: `@counterfact/playwright` depends on its public orchestration
+API, while the facade and foundational packages must never depend on that
+adapter or Playwright. Playwright is a peer of the adapter, keeping the host
+test runner authoritative and avoiding a second runner installation.
 
 Workspace imports use package names and declared `exports`. The one-way graph
 lets a consumer install a focused capability with only its declared
