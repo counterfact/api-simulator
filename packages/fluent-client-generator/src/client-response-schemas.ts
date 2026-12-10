@@ -111,6 +111,9 @@ export class ClientResponseSchemas {
             return value && typeof limit === "number" ? [[key, limit]] : [];
           }
         }
+        // OpenAPI 3.0 applies nullable only beside a type, as generated types do.
+        // Ajv rejects nullable without a type, which is common beside $ref.
+        if (key === "nullable" && !keywords.has("type")) return [];
         if (key === "$ref" && typeof value === "string" && !localResource) {
           return [[key, this.reference(value) ?? value]];
         }

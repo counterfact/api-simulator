@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@counterfact/client": "0.4.0",
-    "@counterfact/generator": "2.2.0",
+    "@counterfact/generator": "2.2.1",
     "@counterfact/openapi": "0.1.7",
     "@counterfact/types": "0.5.0",
     "ajv": "8.20.0",

@@ -1066,7 +1066,7 @@ __metadata:
   resolution: "@counterfact/fluent-client-generator@workspace:packages/fluent-client-generator"
   dependencies:
     "@counterfact/client": "npm:0.4.0"
-    "@counterfact/generator": "npm:2.2.0"
+    "@counterfact/generator": "npm:2.2.1"
     "@counterfact/openapi": "npm:0.1.7"
     "@counterfact/types": "npm:0.5.0"
     ajv: "npm:8.20.0"
@@ -1080,7 +1080,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@counterfact/generator@npm:2.2.0, @counterfact/generator@workspace:packages/generator":
+"@counterfact/generator@npm:2.2.1, @counterfact/generator@workspace:packages/generator":
   version: 0.0.0-use.local
   resolution: "@counterfact/generator@workspace:packages/generator"
   dependencies:
@@ -1143,7 +1143,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@counterfact/sta-client-generator@workspace:packages/sta-client-generator"
   dependencies:
-    "@counterfact/generator": "npm:2.2.0"
+    "@counterfact/generator": "npm:2.2.1"
     commander: "npm:15.0.0"
     js-yaml: "npm:5.5.0"
     typescript: "npm:6.0.3"
@@ -4411,7 +4411,7 @@ __metadata:
   resolution: "counterfact@workspace:packages/counterfact"
   dependencies:
     "@counterfact/client": "npm:0.4.0"
-    "@counterfact/generator": "npm:2.2.0"
+    "@counterfact/generator": "npm:2.2.1"
     "@counterfact/openapi": "npm:0.1.7"
     "@counterfact/repl": "npm:0.1.15"
     "@counterfact/runtime": "npm:1.0.1"
