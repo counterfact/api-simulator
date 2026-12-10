@@ -1,13 +1,13 @@
 import { describe, expect, it } from "@jest/globals";
 import ts from "typescript";
 
-import { Repository } from "../src/repository.js";
+import { ScriptRegistry } from "../src/script-registry.js";
 import { Requirement } from "../src/requirement.js";
 import { SchemaTypeCoder } from "../src/schema-type-coder.js";
 import { typeDiagnostics } from "./type-diagnostics.js";
 
 async function generateType(schema: Record<string, unknown>): Promise<string> {
-  const script = new Repository().get("types/example.ts");
+  const script = new ScriptRegistry("types/").get("types/example.ts");
   script.exportType(new SchemaTypeCoder(new Requirement(schema, "#/Example")));
   return script.contents();
 }

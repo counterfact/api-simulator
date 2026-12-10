@@ -1,0 +1,52 @@
+import type ts from "typescript";
+
+import {
+  type Requirement,
+  SchemaTypeCoder,
+  type Script,
+  TypeCoder,
+  neverType,
+  typeLiteral,
+  typeProperty,
+} from "@counterfact/generator/typescript";
+import { pathJoin } from "../util/forward-slash-path.js";
+
+export class ParametersTypeCoder extends TypeCoder {
+  public placement: string;
+
+  public constructor(requirement: Requirement, version = "", placement = "") {
+    super(requirement, version);
+    this.placement = placement;
+  }
+
+  public override names(): Generator<string> {
+    return super.names("parameters");
+  }
+
+  public override writeCode(script: Script): ts.TypeNode {
+    const members = ((this.requirement?.data as unknown as unknown[]) ?? [])
+      .map((_, index) => this.requirement.get(index)!)
+      .filter((parameter) => parameter.get("in")!.data === this.placement)
+      .map((parameter) => {
+        const name = parameter.get("name")?.data as string | undefined;
+        const required = parameter.get("required")?.data as boolean | undefined;
+        const schema = parameter.get("schema") ?? parameter;
+        return typeProperty(
+          String(name),
+          new SchemaTypeCoder(schema, this.version).write(script),
+          !required,
+          parameter.data,
+        );
+      });
+
+    return members.length === 0 ? neverType() : typeLiteral(members);
+  }
+
+  public override modulePath(): string {
+    const pathString = this.requirement.url
+      .split("/")
+      .at(-2)!
+      .replaceAll("~1", "/");
+    return `${pathJoin("parameters", pathString)}.types.ts`;
+  }
+}

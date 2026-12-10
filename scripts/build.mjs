@@ -8,8 +8,8 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const elapsed = (start) =>
   `${((performance.now() - start) / 1000).toFixed(1)}s`;
 
-// Build dependencies before consumers. The CLI's separate prepack build
-// covers its own dependencies; the adapter is an independent workspace.
+// Keep this order aligned with the counterfact workspace's build script.
+// That script remains self-contained for prepack and published-package builds.
 const stages = [
   {
     label: "Generator (including shared types and OpenAPI)",
@@ -22,19 +22,21 @@ const stages = [
     commands: [["build"]],
   },
   { label: "Client", workspace: "@counterfact/client", commands: [["build"]] },
+  { label: "REPL", workspace: "@counterfact/repl", commands: [["build"]] },
   {
-    label: "STA adapter",
-    workspace: "@counterfact/swagger-typescript-api-adapter",
+    label: "Fluent client generator",
+    workspace: "@counterfact/fluent-client-generator",
     commands: [["build"]],
   },
-  { label: "REPL", workspace: "@counterfact/repl", commands: [["build"]] },
+  {
+    label: "STA client generator",
+    workspace: "@counterfact/sta-client-generator",
+    commands: [["build"]],
+  },
   {
     label: "Counterfact CLI",
     workspace: "counterfact",
-    commands: [
-      ["exec", "rimraf", "dist"],
-      ["exec", "tsc", "--build", "--force"],
-    ],
+    commands: [["build:app"]],
   },
 ];
 

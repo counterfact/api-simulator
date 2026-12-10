@@ -36,6 +36,39 @@ async function waitUntil(predicate) {
   throw new Error("Condition was not met within five seconds");
 }
 describe("counterfact", () => {
+  for (const [key, value] of [
+    ["httpClient", true],
+    ["moduleNameFirstTag", false],
+    ["moduleNameIndex", 0],
+  ]) {
+    it(`rejects the retired generate.${key} setting before generation or startup`, async () => {
+      await usingTemporaryFiles(async ($) => {
+        await $.add(
+          "openapi.json",
+          JSON.stringify({
+            openapi: "3.0.3",
+            info: { title: "Pets", version: "1" },
+            paths: {},
+          }),
+        );
+        const options = {
+          basePath: $.path("output"),
+          openApiPath: $.path("openapi.json"),
+        };
+        const expected = `generate.${key} is no longer supported by counterfact. Generate class-based SDKs separately with npx @counterfact/sta-client-generator openapi.yaml ./sdk.`;
+        const generate = { routes: true, types: true, [key]: value };
+        await expect(app.counterfact({ ...options, generate })).rejects.toThrow(
+          expected,
+        );
+
+        const simulator = await app.counterfact(options);
+        await expect(simulator.start({ generate })).rejects.toThrow(expected);
+        expect(simulator.status().listening).toBe(false);
+        await expect($.read("output/.gitignore")).rejects.toThrow();
+      });
+    });
+  }
+
   it("merges a startup port override with configured defaults and reports the listening port", async () => {
     await usingTemporaryFiles(async ($) => {
       const first = await app.counterfact({

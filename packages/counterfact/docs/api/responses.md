@@ -28,7 +28,7 @@ The example requires a response declaring `x-request-id`. If only the 200 respon
 | `.text(content)`                 | Plain-text body                                                                 |
 | `.html(content)`                 | HTML body                                                                       |
 | `.xml(content)`                  | XML body                                                                        |
-| `.binary(body)`                 | Raw bytes or decoded base64 with `application/octet-stream`                     |
+| `.binary(body)`                  | Raw bytes or decoded base64 with `application/octet-stream`                     |
 | `.match(contentType, content)`   | Body with an explicit content type; chain multiple for content negotiation      |
 | `.header(name, value)`           | Adds a response header                                                          |
 | `.cookie(name, value, options?)` | Adds a `Set-Cookie` header                                                      |
@@ -62,6 +62,9 @@ The request's `Accept` header is matched against the representation supplied by 
 ## Content negotiation
 
 Chain `.match(contentType, content)` to offer explicit representations. An unsupported `Accept` header can produce a 406 response. A 406 response may be plain text; inspect its content type before decoding it.
+
+Negotiated `application/json` and `+json` representations serialize strings and
+`null` as JSON values. Use `.text(content)` to send literal text.
 
 ## Cookies
 

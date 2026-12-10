@@ -3,32 +3,29 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /* eslint-disable security/detect-non-literal-fs-filename -- CLI migration cleanup operates on known child directories under config.basePath. */
 
-import type {
-  ClientGenerationOptions,
-  SchemaTypeOptions,
-} from "@counterfact/generator";
-import { Command, InvalidArgumentError } from "commander";
+import { Command } from "commander";
 import createDebug from "debug";
 import open from "open";
+import type { SchemaTypeOptions } from "@counterfact/generator";
 
 import { counterfact, type SpecConfig } from "../app.js";
+import {
+  retiredGenerationKey,
+  retiredGenerationMessage,
+} from "../generation/retired-client-options.js";
 import { pathsToRoutes } from "../migrate/paths-to-routes.js";
 import { updateRouteTypes } from "../migrate/update-route-types.js";
 import { pathResolve } from "../util/forward-slash-path.js";
 import { loadConfigFile } from "../util/load-config-file.js";
 import { checkForUpdates } from "./check-for-updates.js";
-import { resolveClientOptions, resolveTypeOptions } from "./client-options.js";
-import {
-  generateHttpClientOnly,
-  HTTP_CLIENT_ONLY_CONFLICTING_OPTIONS,
-  validateHttpClientOnlyOptions,
-} from "./generate-http-client-only.js";
 import {
   generateStandalone,
+  SCHEMAS_ONLY_FLAG,
   STANDALONE_CONFLICTING_OPTIONS,
   validateStandaloneOptions,
 } from "./generate-standalone.js";
 import { runIntro } from "./intro.js";
+import { resolveSchemaTypeOptions } from "./schema-type-options.js";
 import {
   createGeneratedArtifactsSummary,
   createRuntimeProgressMessage,
@@ -49,6 +46,33 @@ const debug = createDebug("counterfact:cli:run");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_PORT = 3100;
+
+const RETIRED_GENERATION_FLAGS = [
+  "--generate-client",
+  "--generate-client-only",
+  "--generate-plugins",
+  "--generate-http-client",
+  "--generate-http-client-only",
+  "--module-name-first-tag",
+  "--module-name-index",
+  "--unwrap-response-data",
+  "--api-class-name",
+  "--module-class-suffix",
+  "--type-prefix",
+  "--type-suffix",
+];
+
+const RETIRED_GENERATION_CONFIG_KEYS = new Set([
+  ...RETIRED_GENERATION_FLAGS.map((flag) =>
+    flag
+      .slice(2)
+      .replaceAll(/-(?<letter>[a-z])/gu, (_, letter: string) =>
+        letter.toUpperCase(),
+      ),
+  ),
+  "plugins",
+  "httpClient",
+]);
 
 type SpecOptionEntry = {
   source: string;
@@ -115,7 +139,6 @@ type StartupTelemetryOptions = {
   alwaysFakeOptionals?: boolean;
   buildCache?: boolean;
   generate?: boolean;
-  generateHttpClient?: boolean;
   generateRoutes?: boolean;
   generateTypes?: boolean;
   open?: boolean;
@@ -146,13 +169,9 @@ export function buildStartupTelemetryProperties(
     alwaysFakeOptionals: Boolean(options.alwaysFakeOptionals),
     apiFileLocationHashes,
     buildCache: Boolean(options.buildCache),
-    generateHttpClient: Boolean(options.generateHttpClient),
     generateRoutes:
       Boolean(options.generate) || Boolean(options.generateRoutes),
-    generateTypes:
-      Boolean(options.generate) ||
-      Boolean(options.generateTypes) ||
-      Boolean(options.generateHttpClient),
+    generateTypes: Boolean(options.generate) || Boolean(options.generateTypes),
     mode:
       specs !== undefined
         ? "multi-spec"
@@ -185,7 +204,21 @@ function buildProgram(
   noArguments: boolean,
   onServerReady?: (port: number) => Promise<void>,
 ): Command {
-  const program = new Command();
+  const program = new Command().configureOutput({
+    outputError(message, write) {
+      const unknownFlag = /^error: unknown option '(?<flag>[^'=]+)/u.exec(
+        message,
+      )?.groups?.["flag"];
+      if (
+        unknownFlag !== undefined &&
+        RETIRED_GENERATION_FLAGS.includes(unknownFlag)
+      ) {
+        write(`${retiredGenerationMessage(unknownFlag)}\n`);
+      } else {
+        write(message);
+      }
+    },
+  });
 
   async function main(source: string, destination: string): Promise<void> {
     debug("executing the main function");
@@ -194,38 +227,28 @@ function buildProgram(
       adminApi: boolean;
       adminApiToken?: string;
       alwaysFakeOptionals?: boolean;
-      apiClassName?: string;
       buildCache?: boolean;
       config?: string;
-      enumStyle?: string;
+      enumStyle?: unknown;
       generate?: boolean;
-      generateClient?: boolean;
-      generateHttpClient?: boolean;
-      generateHttpClientOnly?: boolean;
       generateRoutes?: boolean;
       generateSchemasOnly?: boolean;
       generateTypes?: boolean;
-      ignoreNullable?: boolean;
-      moduleClassSuffix?: string;
-      moduleNameFirstTag?: boolean;
-      moduleNameIndex?: number;
+      ignoreNullable?: unknown;
       open?: boolean;
       overlay?: string[];
       port: number;
-      preferInterfaces?: boolean;
+      preferInterfaces?: unknown;
       prefix: string;
       prune?: boolean;
       proxyUrl?: string;
       repl?: boolean;
       serve?: boolean;
       spec?: SpecOption;
-      typePrefix?: string;
-      typeSuffix?: string;
       updateCheck: boolean;
       validateRequest: boolean;
-      unwrapResponseData?: boolean;
       validateResponse: boolean;
-      validationJsdoc?: boolean;
+      validationJsdoc?: unknown;
       watch?: boolean;
       watchRoutes?: boolean;
       watchTypes?: boolean;
@@ -238,7 +261,13 @@ function buildProgram(
       configFilePath,
       options.config !== undefined,
     );
-    debug("fileConfig: %o", fileConfig);
+    debug("config keys: %o", Object.keys(fileConfig));
+    const retiredKey =
+      Object.keys(fileConfig).find((key) =>
+        RETIRED_GENERATION_CONFIG_KEYS.has(key),
+      ) ?? retiredGenerationKey(fileConfig["generate"]);
+    if (retiredKey !== undefined)
+      program.error(retiredGenerationMessage(retiredKey));
     // Even an empty config file signals an existing project. Only a truly
     // argument-free, unconfigured invocation enters the first-run flow.
     if (noArguments && !fs.existsSync(configFilePath)) {
@@ -248,21 +277,13 @@ function buildProgram(
       options.port = selection.port;
     }
 
-    // One-shot generation never checks for updates.
+    // Standalone generation runs once and skips the update check.
     const schemasOnly =
-      (options.generateSchemasOnly ?? fileConfig["generateSchemasOnly"]) ===
-      true;
-    const clientOnly =
-      (options.generateClient ?? fileConfig["generateClient"]) === true;
-    const httpClientOnly =
-      (options.generateHttpClientOnly ??
-        fileConfig["generateHttpClientOnly"]) === true;
+      options.generateSchemasOnly === true ||
+      fileConfig["generateSchemasOnly"] === true;
 
     const updateCheckPromise =
-      options.updateCheck === false ||
-      schemasOnly ||
-      clientOnly ||
-      httpClientOnly
+      options.updateCheck === false || schemasOnly
         ? Promise.resolve()
         : checkForUpdates(version);
 
@@ -315,9 +336,8 @@ function buildProgram(
     const basePath = pathResolve(destinationPath);
 
     let typeOptions: SchemaTypeOptions;
-
     try {
-      typeOptions = resolveTypeOptions(options);
+      typeOptions = resolveSchemaTypeOptions(options);
     } catch (error) {
       process.stderr.write(
         `\n❌ ${error instanceof Error ? error.message : String(error)}\n\n`,
@@ -325,51 +345,30 @@ function buildProgram(
       process.exit(1);
     }
 
-    const startupOutput = createStartupOutput(
-      shouldUseColor({
-        isTTY: process.stdout.isTTY,
-        noColor: process.env["NO_COLOR"],
-      }),
-    );
-
-    /**
-     * Splits the enabled options in `candidates` into flags typed on the
-     * command line, which contradict a one-shot run, and config-file defaults
-     * for the normal workflow, which simply do not apply to it.
-     */
-    function partitionOneShotConflicts(candidates: readonly string[]): {
-      conflictingOptions: string[];
-      ignoredConfigOptions: string[];
-    } {
+    if (schemasOnly) {
+      const startupOutput = createStartupOutput(
+        shouldUseColor({
+          isTTY: process.stdout.isTTY,
+          noColor: process.env["NO_COLOR"],
+        }),
+      );
       const conflictingOptions: string[] = [];
       const ignoredConfigOptions: string[] = [];
 
-      for (const option of candidates) {
-        // eslint-disable-next-line security/detect-object-injection -- option names come from a local allowlist.
+      for (const option of STANDALONE_CONFLICTING_OPTIONS) {
+        // eslint-disable-next-line security/detect-object-injection -- option names come from the local allowlist above.
         if (!(options as Record<string, unknown>)[option]) continue;
 
+        // Flags typed on the command line are contradictory; config-file
+        // defaults for the normal workflow are simply not applicable here.
         (program.getOptionValueSource(option) === "cli"
           ? conflictingOptions
           : ignoredConfigOptions
         ).push(option);
       }
 
-      return { conflictingOptions, ignoredConfigOptions };
-    }
-
-    if (schemasOnly || clientOnly) {
-      const flag = clientOnly ? "--generate-client" : "--generate-schemas-only";
-      const { conflictingOptions, ignoredConfigOptions } =
-        partitionOneShotConflicts(STANDALONE_CONFLICTING_OPTIONS);
-
       try {
-        if (schemasOnly && clientOnly) {
-          throw new Error(
-            "--generate-client cannot be combined with --generate-schemas-only.",
-          );
-        }
         validateStandaloneOptions({
-          flag,
           conflictingOptions,
           destinationProvided:
             fileConfig["destination"] !== undefined ||
@@ -380,16 +379,13 @@ function buildProgram(
 
         if (ignoredConfigOptions.length > 0) {
           process.stderr.write(
-            `ℹ️  Ignoring config file options that do not apply to ${flag}: ${ignoredConfigOptions.join(", ")}\n`,
+            `ℹ️  Ignoring config file options that do not apply to ${SCHEMAS_ONLY_FLAG}: ${ignoredConfigOptions.join(", ")}\n`,
           );
         }
 
         const count = await generateStandalone({
-          target: clientOnly ? "client" : "schemas",
           basePath,
           overlays: options.overlay ?? [],
-          moduleNameFirstTag: options.moduleNameFirstTag,
-          moduleNameIndex: options.moduleNameIndex,
           source,
           specs,
           typeOptions,
@@ -397,51 +393,12 @@ function buildProgram(
 
         process.stdout.write(
           `${
-            clientOnly
-              ? startupOutput.success(`Generated Fetch client (${count} files)`)
-              : count === 0
-                ? startupOutput.warning("No schemas found; nothing was written")
-                : startupOutput.success(
-                    `Generated ${count} schema file${count === 1 ? "" : "s"}`,
-                  )
+            count === 0
+              ? startupOutput.warning("No schemas found; nothing was written")
+              : startupOutput.success(
+                  `Generated ${count} schema file${count === 1 ? "" : "s"}`,
+                )
           }\n`,
-        );
-      } catch (error) {
-        process.stderr.write(
-          `\n${startupOutput.error(`❌ ${error instanceof Error ? error.message : String(error)}`)}\n\n`,
-        );
-        process.exit(1);
-      }
-
-      return;
-    }
-
-    if (httpClientOnly) {
-      const { conflictingOptions, ignoredConfigOptions } =
-        partitionOneShotConflicts(HTTP_CLIENT_ONLY_CONFLICTING_OPTIONS);
-
-      try {
-        validateHttpClientOnlyOptions({ conflictingOptions, source, specs });
-
-        if (ignoredConfigOptions.length > 0) {
-          process.stderr.write(
-            `ℹ️  Ignoring config file options that do not apply to --generate-http-client-only: ${ignoredConfigOptions.join(", ")}\n`,
-          );
-        }
-
-        const written = await generateHttpClientOnly({
-          basePath,
-          clientOptions: resolveClientOptions(options),
-          overlays: options.overlay ?? [],
-          source,
-          specs,
-          typeOptions,
-        });
-
-        process.stdout.write(
-          `${startupOutput.success(
-            `Generated a standalone HTTP client (${written.length} files)`,
-          )}\n`,
         );
       } catch (error) {
         process.stderr.write(
@@ -477,19 +434,6 @@ function buildProgram(
       specs,
     );
 
-    let clientOptions: ClientGenerationOptions | false = false;
-
-    if (options.generateHttpClient) {
-      try {
-        clientOptions = resolveClientOptions(options);
-      } catch (error) {
-        process.stderr.write(
-          `\n❌ ${error instanceof Error ? error.message : String(error)}\n\n`,
-        );
-        process.exit(1);
-      }
-    }
-
     const openBrowser = options.open;
     const origin = `http://localhost:${options.port}`;
     const url = `${origin}${options.prefix}`;
@@ -504,8 +448,6 @@ function buildProgram(
       basePath,
 
       generate: {
-        moduleNameFirstTag: options.moduleNameFirstTag,
-        moduleNameIndex: options.moduleNameIndex,
         routes:
           Boolean(options.generate) ||
           Boolean(options.generateRoutes) ||
@@ -516,15 +458,11 @@ function buildProgram(
         types:
           Boolean(options.generate) ||
           Boolean(options.generateTypes) ||
-          Boolean(options.generateHttpClient) ||
           Boolean(options.watch) ||
           Boolean(options.watchTypes) ||
           Boolean(options.buildCache),
 
         prune: Boolean(options.prune),
-
-        httpClient: clientOptions,
-
         typeOptions,
       },
 
@@ -554,6 +492,12 @@ function buildProgram(
 
     debug("loading counterfact (%o)", configForLogging);
 
+    const startupOutput = createStartupOutput(
+      shouldUseColor({
+        isTTY: process.stdout.isTTY,
+        noColor: process.env["NO_COLOR"],
+      }),
+    );
     const startupReporter = createStartupReporter(
       startupOutput,
       process.stdout,
@@ -769,59 +713,11 @@ function buildProgram(
       "--generate-schemas-only",
       "write only the #/components/schemas types, directly into [destination] (requires a destination; no routes, scenarios, or server)",
     )
-    .option(
-      "--generate-client",
-      "generate a standalone Fetch client (requires a destination)",
-    )
-    .option(
-      "--module-name-first-tag",
-      "group named SDK operations by their first tag",
-    )
-    .option(
-      "--module-name-index <index>",
-      "group named SDK operations by a zero-based path segment",
-      (value) => {
-        if (!/^\d+$/u.test(value) || !Number.isSafeInteger(Number(value))) {
-          throw new InvalidArgumentError(
-            "expected a non-negative safe integer",
-          );
-        }
-        return Number(value);
-      },
-    )
-    .option(
-      "--generate-http-client-only",
-      "write only a standalone HTTP client: [destination]/http-client.ts, one class per module in [destination]/clients, and the schema types in [destination]/types, as --generate-schemas-only writes them (no routes, shared types, scenarios, or server)",
-    )
     .option("--generate-types", "generate types")
     .option("--generate-routes", "generate routes")
     .option(
-      "--generate-http-client",
-      "generate an HTTP client with one class per module in http-client/ (also generates types)",
-    )
-    .option(
-      "--unwrap-response-data",
-      "client methods resolve with the response body instead of the response",
-    )
-    .option(
-      "--api-class-name <name>",
-      "name of the class that combines every client module (default Api)",
-    )
-    .option(
-      "--module-class-suffix <suffix>",
-      "appended to every client module class name (e.g. Client for UsersClient)",
-    )
-    .option(
-      "--type-prefix <prefix>",
-      "prepended to every client data contract type name",
-    )
-    .option(
-      "--type-suffix <suffix>",
-      "appended to every client data contract type name (e.g. Dto for UserDto)",
-    )
-    .option(
       "--enum-style <style>",
-      "declare enums that name their members (x-enumNames) as a union (default), enum, or const",
+      "declare enums that name their members as a union (default), enum, or const",
     )
     .option("--ignore-nullable", "omit | null from nullable schema types")
     .option(
@@ -858,7 +754,7 @@ function buildProgram(
     )
     .option(
       "--prune",
-      "remove route files that no longer exist in the OpenAPI spec",
+      "remove obsolete untouched route stubs and marked generated types",
     )
     .option(
       "--spec <string>",

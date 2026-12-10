@@ -158,8 +158,10 @@ class JourneyWorld:
     responses: dict[str, requests.Response] = field(default_factory=dict)
 
     @classmethod
-    def create(cls, prefix: str = "counterfact-journey-") -> JourneyWorld:
-        temporary_project = tempfile.TemporaryDirectory(prefix=prefix)
+    def create(
+        cls, prefix: str = "counterfact-journey-", parent: Path | None = None
+    ) -> JourneyWorld:
+        temporary_project = tempfile.TemporaryDirectory(prefix=prefix, dir=parent)
         project = Path(temporary_project.name)
         return cls(
             temporary_project=temporary_project,
@@ -192,9 +194,12 @@ class JourneyWorld:
         path.write_text(value, encoding="utf-8")
         return path
 
-    def run_cli(self, *arguments: object, name: str = "cli", timeout: float = 30) -> subprocess.CompletedProcess:
+    def run_cli(
+        self, *arguments: object, name: str = "cli", timeout: float = 30,
+        executable: Path = COUNTERFACT_BIN,
+    ) -> subprocess.CompletedProcess:
         result = subprocess.run(
-            ["node", str(COUNTERFACT_BIN), *map(str, arguments)],
+            ["node", str(executable), *map(str, arguments)],
             cwd=self.project,
             env=self.environment,
             timeout=timeout,

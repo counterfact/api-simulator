@@ -2,17 +2,18 @@
 
 This directory contains one-time migration scripts that update the on-disk file structure when Counterfact changes how it organises generated files.
 
-The CLI runs these compatibility checks during startup. Layout migration runs
-when a legacy `paths/` directory exists; route type-name migration checks the
-configured API groups and changes only eligible legacy bindings. Programmatic
-`counterfact()` startup does not invoke these CLI migration checks.
+The simulator CLI runs these compatibility checks during startup. Layout
+migration checks for a legacy `paths/` directory in the output root. Route
+type-name migration checks the configured API groups for legacy TypeScript
+imports. Run the simulator CLI to migrate a project you normally start with
+`counterfact()`. Standalone schema generation takes a separate CLI path.
 
 ## Files
 
 | File                    | Description                                                                                                            |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `paths-to-routes.ts`    | Copies files from the old `paths/` directory to the new `routes/` directory, rewriting internal import paths as needed |
-| `update-route-types.ts` | Updates route handler type imports and exported type names to match the current type format                            |
+| `paths-to-routes.ts`    | Copies files from `paths/` to `routes/` and rewrites `path-types` references to `types/paths`                           |
+| `update-route-types.ts` | Changes legacy type imports in handlers to stable names such as `HTTP_GET`                                             |
 
 ## When to Use
 

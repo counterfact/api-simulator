@@ -4,7 +4,7 @@ import path from "node:path";
 
 import ts from "typescript";
 import createDebug from "debug";
-import { buildOperationTypeNameMapping } from "@counterfact/generator";
+import { buildOperationTypeNameMapping } from "../generation/operation-type-name-mapping.js";
 
 import { toForwardSlashPath } from "../util/forward-slash-path.js";
 

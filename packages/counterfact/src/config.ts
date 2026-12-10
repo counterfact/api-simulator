@@ -1,7 +1,4 @@
-import type {
-  ClientGenerationOptions,
-  SchemaTypeOptions,
-} from "@counterfact/generator";
+import type { SchemaTypeOptions } from "@counterfact/generator";
 
 /** Runtime configuration for a Counterfact server instance. */
 export interface Config {
@@ -15,22 +12,13 @@ export interface Config {
   buildCache: boolean;
   /** Controls which artefacts are (re-)generated from the OpenAPI spec. */
   generate: {
-    /** Group named client operations by their first OpenAPI tag when present. */
-    moduleNameFirstTag?: boolean | undefined;
-    /** Zero-based path segment used to group named client operations. */
-    moduleNameIndex?: number | undefined;
-    /**
-     * Generate a typed HTTP client in `http-client/`, with one class per
-     * module. `true` uses the default options.
-     */
-    httpClient?: ClientGenerationOptions | boolean;
     /** Remove route files that no longer correspond to a spec path. */
     prune?: boolean;
     /** Generate route handler stubs. */
     routes: boolean;
     /** Generate TypeScript type files. */
     types: boolean;
-    /** How schema types are declared in `types/` and the client's data contracts. */
+    /** How generated schema types are declared. */
     typeOptions?: SchemaTypeOptions;
   };
   /** Path or URL to the OpenAPI document. Use `"_"` to skip spec loading. */

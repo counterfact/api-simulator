@@ -19,12 +19,13 @@ state.
 
 - Put scenario modules in `scenarios/`.
 - Keep `scenarios/index.ts` as the primary export surface.
-- Use `startup` in `scenarios/index.ts` for automatic boot-time seeding.
+- Export `startup` from `scenarios/index.ts` for automatic seeding. Counterfact
+  awaits it once per API group before listening and reruns it on simulator reset.
 
 ## Scenario function API
 
 A scenario is a function receiving `$` and using it to access context and route
-helpers.
+helpers. This example assumes you wrote `createThing` in the root context.
 
 ```ts
 // Path is relative to the scenarios directory at the generated project root.
@@ -37,8 +38,11 @@ export const startup: Scenario = ($) => {
 
 Typical `$` usage in scenarios:
 
-- `$.context` for state changes
-- `$.route("/path")` for calling routes from scenario setup flows
+- `$.context` for changing the group's root context.
+- `$.loadContext("/path")` for changing the nearest context to a route path.
+- `$.route("/path")` for building requests and `$.routes` for saving them in the
+  group's collection. The generated scenario types expose builders as `unknown`.
+  Wait until the listener is ready before sending requests to this simulator.
 
 ## Required rules
 
@@ -69,5 +73,5 @@ avoid assertions tied only to helper call order.
 
 ## References
 
-- https://counterfact.dev/docs/features/scenarios.html
-- https://counterfact.dev/docs/features/state.html
+- [Scenario scripts](https://counterfact.dev/docs/patterns/scenario-scripts)
+- [State and context objects](https://counterfact.dev/docs/features/state)

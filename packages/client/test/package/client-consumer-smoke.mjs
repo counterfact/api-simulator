@@ -124,7 +124,11 @@ try {
     `import assert from "node:assert/strict";
 import http from "node:http";
 import { createFetchRoute } from "@counterfact/client/fetch";
+import { equal, ucs2length } from "@counterfact/client/validation-helpers";
 import { createOpenApiRouteCatalog, createRouteFunction } from "@counterfact/client";
+
+assert.equal(equal({ id: 43 }, { id: 43 }), true);
+assert.equal(ucs2length("🐈"), 1);
 
 let captured;
 const server = http.createServer((request, response) => {

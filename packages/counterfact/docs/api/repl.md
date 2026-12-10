@@ -12,8 +12,9 @@ The terminal REPL evaluates JavaScript against the running simulator. Start it f
 | `routes`                    | Loaded routes, grouped for multiple APIs.                                        |
 | `client`                    | Raw HTTP client supporting standard HTTP methods.                                |
 | `route(path)`               | Immutable OpenAPI-aware request builder; grouped by API group for multiple APIs. |
-| `.scenario`                 | List available scenarios.                                                        |
-| `.scenario module/function` | Execute a named scenario.                                                        |
+| `.scenario`                 | Show scenario command usage. Press Tab after `.scenario ` to discover choices. |
+| `.scenario module/function` | Execute a named scenario. With multiple specs, use `.scenario group module/function`. |
+| `.proxy on [path]` / `.proxy off [path]` | Change the routing rule for a path or the root default. Configure the upstream URL at startup. |
 
 ## Request builder methods
 

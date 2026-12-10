@@ -7,8 +7,8 @@ temporary-consumer tests verify this contract.
 
 ## Package entry point
 
-The published package remains named `counterfact`. It has one supported module
-entry point: the package root.
+The simulator is published as `counterfact`. Import its supported module API
+from the package root.
 
 ```ts
 import { counterfact } from "counterfact";
@@ -51,21 +51,23 @@ package root explicitly exports them.
 
 ## Command and runtime support
 
-Installing the package provides the `counterfact` command. Both an installed
-binary and `npx counterfact` must continue to invoke the CLI. The filename that
-implements the command is internal; the command name and behavior are the
-compatibility contract.
+Installing the package provides the `counterfact` command. Use that command
+after installing the package, or invoke `npx counterfact@latest`.
+The command name and behavior are the compatibility contract.
 
-The current `counterfact` manifest requires Node.js 22.22 or newer for
+The simulator manifest requires Node.js 22.22 or newer for
 Chokidar 6 compatibility.
 The [package manifest](../../packages/counterfact/package.json) and
 [consumer compatibility fixture](../../packages/counterfact/test/package/fixtures/compatibility-manifest.json)
 must agree on this floor. Changing it requires an explicit compatibility
 decision and corresponding consumer validation.
 
-Installing `counterfact` is sufficient to use its CLI and library API. A
-consumer must not need to know the workspace layout or separately install a
-focused Counterfact package to retain existing behavior.
+Installing `counterfact` provides the simulator CLI and
+programmatic API, including its runtime dependencies. Install the
+[client generators](../../packages/counterfact/docs/features/generated-client.md)
+separately for client generation. The shared `@counterfact/generator` package
+provides schema-only generation through `generateSchemas()` and its
+`counterfact-schemas` command.
 
 ## Generated output
 
@@ -76,7 +78,7 @@ generated project also receives a local `counterfact-types/` directory.
 Generated type files import the shared Counterfact types from that local
 directory with relative imports. As a result, generated handlers remain
 self-contained: they do not acquire a dependency on `@counterfact/types`,
-another new workspace package, or a deep path in the installed `counterfact`
+another new workspace package, or a deep path in the installed simulator
 package. Extracting `@counterfact/types` for Counterfact's own internal use does
 not change this generated-code behavior.
 
@@ -127,7 +129,7 @@ Compatibility checks should assert consumer-observable behavior:
 
 They should not freeze incidental implementation details such as:
 
-- release numbers such as the current `counterfact` version;
+- release numbers such as the current simulator version;
 - dependency versions;
 - compiled targets such as `dist/app.js` or declaration-file locations;
 - the internal path of the binary implementation;
