@@ -14,3 +14,8 @@ Feature: Generate only the schema types
     Then the command fails and writes nothing
     When I omit the destination
     Then the command requires a destination and writes nothing
+
+  Scenario: Reject a quoted boolean schema setting
+    Given a single contract with schemas
+    When I generate schemas with ignore-nullable set to the string false
+    Then the command identifies the invalid setting and writes nothing

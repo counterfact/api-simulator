@@ -5,6 +5,12 @@ Admin API at port 3100. Substitute the actual port/group and send the configured
 bearer token on every request. Use the [endpoint reference](references/admin-api.md)
 for response shapes.
 
+On the built-in Koa server, perform live changes through the REPL and use the
+Admin API to verify the result. The JSON write examples below show the payloads
+for integrations that supply parsed request bodies to the Admin middleware.
+On the built-in server these requests return 400 because Admin API routing runs
+before body parsing.
+
 Before a state mutation, inspect the context implementation and consuming
 handlers. JSON examples assume compatible plain-object contexts with the named
 fields and existing route behavior. Use existing context/scenario methods in the
@@ -84,8 +90,10 @@ For “Proxy /users but keep /pets mocked”, inspect existing routing first:
 GET http://localhost:3100/_counterfact/api/config/proxy
 ```
 
-Then update the intended entries using the upstream URL supplied by the user or
-project configuration:
+On the built-in simulator, configure the upstream URL at startup and enter
+`.proxy on /users` and `.proxy off /pets` in the REPL. For middleware
+integrations with pre-parsed JSON bodies, the equivalent configuration payload
+uses the upstream URL supplied by the user or project.
 
 ```http
 PATCH http://localhost:3100/_counterfact/api/config/proxy
@@ -102,8 +110,9 @@ closest configured ancestor applies, case-sensitively. A more specific `false`
 can keep a descendant mocked. Read back the proxy configuration and exercise
 both served endpoints before reporting the routing result.
 
-To restore `/users` to mock mode, PATCH `{"proxyPaths":[["/users",false]]}` and
-verify the response again.
+To restore `/users` to mock mode, enter `.proxy off /users` in the REPL, or
+send `{"proxyPaths":[["/users",false]]}` to an integration that supports
+the PATCH request. Verify the served response again.
 
 ## Set up users and products
 

@@ -10,7 +10,7 @@ requested, and simulate a failure.
 
 Stop the Getting Started server with Ctrl+C in its terminal before continuing. This lesson uses a separate project and a pinned Petstore document so its request fields and examples stay consistent. The new `api/` directory will not reuse the trial’s custom handlers.
 
-Create a project directory, then follow the [project installation setup](./patterns/lifecycle-setup.md) to install the latest Counterfact release:
+Create a project directory, then follow the [project installation setup](./patterns/lifecycle-setup.md) to install the simulator:
 
 ```sh
 mkdir counterfact-exercise
@@ -141,7 +141,7 @@ behavior needs a delay.
 - [REPL](./features/repl.md) is useful for inspecting a running local API while exploring.
 - [Proxy](./features/proxy.md) lets selected paths use an upstream backend while the rest stay local.
 - [Generated code](./features/generated-code.md) explains regeneration and the boundary between `routes/` and `types/`.
-- The [verified first-10-minutes example](https://github.com/counterfact/api-simulator/tree/main/examples/first-10-minutes) is a checked-in, CI-verified variant with a minimal contract.
+- The [verified first-10-minutes example](https://github.com/counterfact/api-simulator/tree/main/examples/first-10-minutes) is a checked-in, CI-verified variant with a minimal contract and the published `counterfact@3.0.1` pinned in its lockfile.
 
 For more guides, see [Find your workflow](./usage.md) and
 [Reference](./api.md).

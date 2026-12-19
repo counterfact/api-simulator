@@ -1,16 +1,3 @@
-const VALIDATION_TAGS = [
-  ["minLength", "minLength"],
-  ["maxLength", "maxLength"],
-  ["minimum", "min"],
-  ["maximum", "max"],
-  ["exclusiveMinimum", "exclusiveMin"],
-  ["exclusiveMaximum", "exclusiveMax"],
-  ["multipleOf", "multipleOf"],
-  ["pattern", "pattern"],
-  ["minItems", "minItems"],
-  ["maxItems", "maxItems"],
-] as const;
-
 /**
  * Builds a JSDoc comment string from OpenAPI schema metadata.
  * Returns an empty string if there is no relevant metadata.
@@ -51,8 +38,19 @@ export function buildJsDoc(data: unknown, validation = false): string {
   }
 
   if (validation) {
-    for (const [keyword, tag] of VALIDATION_TAGS) {
-      const value = record[keyword];
+    const constraints = [
+      ["minLength", record["minLength"]],
+      ["maxLength", record["maxLength"]],
+      ["min", record["minimum"]],
+      ["max", record["maximum"]],
+      ["exclusiveMin", record["exclusiveMinimum"]],
+      ["exclusiveMax", record["exclusiveMaximum"]],
+      ["multipleOf", record["multipleOf"]],
+      ["pattern", record["pattern"]],
+      ["minItems", record["minItems"]],
+      ["maxItems", record["maxItems"]],
+    ] as const;
+    for (const [tag, value] of constraints) {
       // OpenAPI 3.0 exclusive bounds are booleans that modify minimum/maximum.
       if (typeof value === "number" || typeof value === "string") {
         lines.push(` * @${tag} ${String(value).replace(/\*\//gu, "* /")}`);

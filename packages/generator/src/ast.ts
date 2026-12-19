@@ -51,10 +51,6 @@ export function stringType(): ts.TypeNode {
   return ts.factory.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
 }
 
-export function numberType(): ts.TypeNode {
-  return ts.factory.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword);
-}
-
 export function literalType(
   value: string | number | boolean | null,
 ): ts.LiteralTypeNode {
@@ -197,22 +193,6 @@ export function exportedConst(
       [ts.factory.createVariableDeclaration(name, undefined, type, value)],
       ts.NodeFlags.Const,
     ),
-  );
-}
-
-export function readonlyProperty(
-  name: string,
-  type: ts.TypeNode,
-  description: string,
-): ts.PropertySignature {
-  return withJsDoc(
-    ts.factory.createPropertySignature(
-      [ts.factory.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
-      name,
-      undefined,
-      type,
-    ),
-    { description },
   );
 }
 

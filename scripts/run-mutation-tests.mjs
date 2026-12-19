@@ -5,10 +5,12 @@ import { fileURLToPath } from "node:url";
 const mutablePackages = new Set([
   "client",
   "counterfact",
+  "fluent-client-generator",
   "generator",
   "openapi",
   "repl",
   "runtime",
+  "sta-client-generator",
 ]);
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

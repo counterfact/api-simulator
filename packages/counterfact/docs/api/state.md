@@ -9,7 +9,7 @@ Export `class Context` from `routes/_.context.ts` or a nested `_.context.ts`. Ro
 | Constructor member  | Purpose                                                  |
 | ------------------- | -------------------------------------------------------- |
 | `loadContext(path)` | Access another context by route path.                    |
-| `readJson(path)`    | Asynchronously load JSON relative to the context module. |
+| `readJson(path)`    | Asynchronously load JSON relative to the loaded module.  |
 | `store`             | Access the optional application-level store.             |
 
 ### `loadContext(path: string)`
@@ -20,7 +20,11 @@ Constructor lookup stays within the current API group. A URL prefix does not sel
 
 ### `readJson(relativePath: string): Promise<unknown>`
 
-Reads and parses a JSON file asynchronously. The path resolves relative to the source `_.context.ts` module, rather than the process working directory or compiled cache. The promise resolves to the parsed JSON value as `unknown`; validate or narrow it before using application-specific fields.
+Reads and parses a JSON file asynchronously. Relative paths start at the
+loaded context module's directory. In compiled mode that directory is under
+`.cache/`. In native mode it is under `routes/`. The promise resolves to the
+parsed JSON value as `unknown`. Validate or narrow it before using
+application-specific fields.
 
 The promise rejects if the file cannot be read or does not contain valid JSON. Errors identify the resolved file; read failures also identify the supplied path and context directory. See [loading JSON data](../features/state.md#loading-json-data-with-readjson) for an example that stores the helper for later calls.
 
@@ -38,4 +42,4 @@ See [scenario scripts](../patterns/scenario-scripts.md) for function selection a
 
 ## Middleware
 
-Export `middleware` from a route subtree's `_.middleware.ts`, using `Middleware["/directory"]` from the generated `types/index.js` entry point (`Middleware["/"]` at the root). Its signature is `async ($, respondTo) => response`. Return an early response or call and await `respondTo($)` to continue through the subtree. See [middleware](../features/middleware.md).
+Export `middleware` from a route subtree's `_.middleware.ts`, using `Middleware["/directory"]` from the generated `types/index.js` entry point (`Middleware["/"]` at the root). The function receives `$` and `respondTo`. Return an early response or return `respondTo($)` to continue through the subtree. Await it if you need to inspect or change the response. See [middleware](../features/middleware.md).

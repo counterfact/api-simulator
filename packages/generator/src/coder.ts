@@ -10,7 +10,7 @@ import type { Script } from "./script.js";
  * knows how to emit TypeScript code for it.  Subclasses override
  * {@link writeCode} to produce an AST node.
  *
- * Coders are used by {@link Script} and {@link Repository} to lazily generate
+ * Coders are used by {@link Script} and {@link ScriptRegistry} to lazily generate
  * exports and imports, resolving `$ref` references through the
  * {@link Specification} before writing.
  */
@@ -156,8 +156,7 @@ export class Coder {
    * Returns the repository-relative path of the script where this coder's
    * export should live when imported by another script.
    *
-   * Subclasses override this to place type exports in `types/paths/…` and
-   * route exports in `routes/…`.
+   * Subclasses choose the output module for their declarations.
    */
   public modulePath(): string {
     return "did-not-override-coder-modulePath.ts";

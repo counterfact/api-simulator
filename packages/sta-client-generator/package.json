@@ -1,0 +1,46 @@
+{
+  "name": "@counterfact/sta-client-generator",
+  "version": "0.1.0",
+  "description": "Generate self-contained, swagger-typescript-api-compatible SDKs from OpenAPI.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "examples",
+    "templates",
+    "README.md",
+    "License.md"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/counterfact/api-simulator.git",
+    "directory": "packages/sta-client-generator"
+  },
+  "engines": {
+    "node": ">=22.22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc --build --force",
+    "prepack": "yarn build",
+    "test": "node --experimental-vm-modules ../../node_modules/jest-cli/bin/jest.js --config ../../jest.config.js packages/sta-client-generator/test"
+  },
+  "dependencies": {
+    "@counterfact/generator": "2.2.1",
+    "commander": "15.0.0",
+    "js-yaml": "5.5.0",
+    "typescript": "6.0.3"
+  },
+  "bin": "./bin/sta-client-generator.js"
+}

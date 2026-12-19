@@ -3,9 +3,10 @@
 `yarn release:preflight` performs a frozen install under Node 24 with npm
 11.5.1 or newer, then runs package boundaries, exact tarball closures, and
 registry-aware npm packaging dry runs for every public workspace before
-checking Changesets status. Unpublished versions use `npm publish --dry-run`;
-versions already present on npm use `npm pack --dry-run`. The preflight never
-authenticates or publishes.
+checking Changesets status. Unpublished versions use `npm publish --dry-run`.
+Versions already present on npm use `npm pack --dry-run`. A registry error
+other than a missing package or version fails preflight. An npm maintainer
+verifies account permissions and trusted-publisher settings.
 
 ## Current release flow
 
@@ -29,22 +30,29 @@ authenticates or publishes.
 5. Verify package contents, provenance, and installability on npm before a
    release announcement. Announcement requires separate authorization.
 
-## Initial scoped-package bootstrap
+## First release of the client generators
 
-These steps describe the initial package-oriented monorepo release, rather than
-work to repeat for every release:
+`counterfact` and `@counterfact/generator` already have npm release histories.
+The independent `@counterfact/fluent-client-generator` and
+`@counterfact/sta-client-generator` need first-publication arrangements.
+Before merging the Changesets version PR, coordinate the following with a
+maintainer who has publishing rights in the `@counterfact` npm organization.
 
-- A maintainer must explicitly approve npm authentication and initial package
-  creation. From a clean checkout of `main`, run `yarn release:preflight`, then
-  `yarn release` while authenticated as a publisher for the `@counterfact`
-  scope. Changesets skips package versions already present on npm and publishes
-  new public workspaces with their manifest-defined public access. Do not store
-  that credential in the repository.
-- After each package exists, configure its npm trusted publisher for
-  `counterfact/api-simulator` and `.github/workflows/release.yaml`. Verify the
-  six scoped package settings and configure the workflow environment's
-  protection rules before relying on automated publication.
-
-The migration branch must not authenticate, create packages, publish, change
-trusted-publisher settings, or announce a release. This document does not verify
-current registry or GitHub environment settings.
+1. Confirm who will establish both package names and when the required shared
+   package versions will be available. npm supports an initial interactive
+   public scoped publication and a staged first publication. Staging a new name
+   creates a public `0.0.0-stage` placeholder and requires a maintainer's 2FA
+   approval for the actual version. Coordinate any staged version with the
+   version the release workflow will try to publish.
+   [npm organization publishing](https://docs.npmjs.com/creating-and-publishing-an-organization-scoped-package/)
+   · [npm staged publishing](https://docs.npmjs.com/staged-publishing/)
+2. Once the package settings are available, configure each new trusted
+   publisher for organization `counterfact`, repository `api-simulator`,
+   workflow filename `release.yaml`, and environment `npm-publish`. Enable
+   direct `npm publish` for the current Changesets workflow. A new connection
+   expires unless a trusted publication succeeds within two days. Verify the
+   publisher settings on the existing packages in the release plan as well.
+   [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+3. Review the GitHub environment's protection policy with the release owner.
+   The version PR merge can trigger publication, so schedule that merge after
+   the first-publication plan and approval requirements are settled.

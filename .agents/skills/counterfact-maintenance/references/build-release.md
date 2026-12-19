@@ -11,11 +11,15 @@ Paths and commands below are relative to the repository root.
 
 - When spawning Yarn from a package script, use the Yarn command on PATH with Windows command-shim handling. Yarn 4 can set `npm_execpath` to a shell wrapper; passing that path to Node treats shell code as JavaScript. Validate the runner with `yarn test:build` on both CI operating systems.
 
-- Keep the root development build stages aligned with `packages/counterfact/package.json` build order and commands. Preserve the self-contained workspace build for packaging; repository-only progress scripts must not become required files in published packages.
+- Keep the root development build stages aligned with workspace dependencies.
+  Preserve self-contained workspace builds for packaging. Keep repository-only
+  progress scripts out of the published package scripts.
 
 - `yarn test:package-closures` includes the Counterfact packed-consumer assertions.
-  Prefer it over running both suites: it exercises the Counterfact prepack
-  lifecycle once and shares tarballs across fresh consumers. Only the npm
+  Prefer it over running both suites. It exercises the simulator prepack
+  lifecycle, builds the independent client applications, and shares tarballs
+  across fresh consumers. It also compares canonical schemas across the four
+  installed CLI entry points and compiles representative consumers. Only the npm
   download cache is reused (`COUNTERFACT_PACKAGE_CACHE` overrides its location).
   Finish all builds and packs before running consumers concurrently, and await
   all active consumers before cleaning up after a failure.
@@ -45,6 +49,11 @@ Paths and commands below are relative to the repository root.
 - Keep the Release workflow’s shared Node version aligned with the major
   enforced by `scripts/release-preflight.mjs`. Update the two together and
   keep the prepare and publish jobs on that same runtime.
+
+- Choose the packaging dry run from npm's structured result for the exact
+  version. Use `npm pack --dry-run` for an existing version and
+  `npm publish --dry-run` for `E404`. Surface other registry failures before
+  continuing the preflight.
 
 - Keep the `npm-publish` environment name, OIDC permission, and provenance setting aligned with the npm trusted-publisher configuration.
 

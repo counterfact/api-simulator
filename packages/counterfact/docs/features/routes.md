@@ -2,7 +2,7 @@
 
 Use the [project installation setup](../patterns/lifecycle-setup.md) to run these examples with Counterfact 3 or newer.
 
-Each file in `routes/` corresponds to an API path. For example, `/users/{userId}` maps to `routes/users/{userId}.ts`. The root path `/` maps to `routes/index.ts`.
+A file in `routes/` usually corresponds to one API path. For example, `/users/{userId}` maps to `routes/users/{userId}.ts`. The root path `/` maps to `routes/index.ts`. Paths that would share a case-insensitive filename use a [shared route file](./generated-code.md#case-sensitive-paths-in-shared-route-files) with handlers keyed by their exact URL paths.
 
 Use typed function expressions for route handlers. This example assumes your spec declares GET and POST on `/pets` with 200 responses; retain the imports generated for your own path:
 
@@ -111,14 +111,16 @@ return $.response
 
 ## Reading request data
 
-The request is exposed through four typed properties:
+The generated handler type exposes the inputs defined by your operation.
 
-| Property    | Contents                                                     |
-| ----------- | ------------------------------------------------------------ |
-| `$.path`    | Path parameters (e.g. `$.path.userId` for `/users/{userId}`) |
-| `$.query`   | Query string parameters                                      |
-| `$.headers` | Request headers                                              |
-| `$.body`    | Parsed request body; `undefined` for GET and HEAD            |
+| Property        | Contents                                                               |
+| --------------- | ---------------------------------------------------------------------- |
+| `$.path`        | Path parameters (e.g. `$.path.userId` for `/users/{userId}`)           |
+| `$.query`       | Query string parameters                                                |
+| `$.querystring` | The entire parsed query for an OpenAPI 3.2 `in: querystring` parameter |
+| `$.headers`     | Request headers                                                        |
+| `$.cookie`      | Declared cookie parameters                                             |
+| `$.body`        | Parsed request body. An optional body can be `undefined`.              |
 
 This example assumes a generated `POST /groups/{groupName}/search` operation with a required string path parameter `groupName`, required string query parameter `keyword`, a string `x-token` header, and a required JSON body containing a required `tags` array of strings. Its 200 and 401 responses both declare `text/plain`.
 
@@ -141,7 +143,7 @@ export const POST: Route["POST"] = function ($) {
 };
 ```
 
-All four properties are typed from your OpenAPI spec, so autocomplete works for parameter names and values. GET and HEAD handlers receive no body; put their inputs in path, query, or header parameters.
+Each property is typed from your OpenAPI spec, so autocomplete works for parameter names and values. When the operation has no request body, the generated type omits `$.body`.
 
 Cookie and query parameter names such as `constructor` and `__proto__` are
 request data. They are present only when supplied by the client. Duplicate
@@ -197,7 +199,8 @@ await $.delay(1000, 5000);
 
 Counterfact translates your OpenAPI spec into strict TypeScript types. If your spec is incomplete, or you need to return something outside the spec (like a `500` error that isn't documented), the strict types can get in the way.
 
-`$.x` is an alias for `$` with all types widened to `any`, giving you an escape hatch:
+`$.x` provides wider types, including an unrestricted header map and status
+selection. Its request body and context are `unknown`.
 
 ```ts
 import type { Routes } from "../types/index.js";
@@ -205,12 +208,12 @@ import type { Routes } from "../types/index.js";
 type Route = Routes["/pets"];
 
 export const GET: Route["GET"] = function ($) {
-  // header not defined in OpenAPI spec
+  // @ts-expect-error This operation does not declare the header.
   $.headers["my-undocumented-header"]; // TypeScript error
   $.x.headers["my-undocumented-header"]; // ok
 
   // status code not defined in OpenAPI spec
-  return $.response.status(500).text("Error!"); // TypeScript error
+  // $.response.status(500).text("Error!"); // TypeScript error
   return $.x.response.status(500).text("Error!"); // ok
 };
 ```

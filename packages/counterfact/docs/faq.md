@@ -61,9 +61,9 @@ One command:
 npx counterfact@latest https://petstore3.swagger.io/api/v3/openapi.json api
 ```
 
-Replace the Petstore URL with your own spec. The `routes/`, `types/`, and `client/` directories appear in `api/`, and a server starts at `http://localhost:3100`. No config file required.
+Replace the Petstore URL with your own spec. The `routes/`, `types/`, and `client/` directories appear in `api/`, and a server starts at `http://localhost:3100`.
 
-> **Requires Node ≥ 22.0.0**
+> **Requires Node ≥ 22.22**
 
 For a complete worked example — the Swagger Petstore fully implemented with custom logic and state — see [counterfact/example-petstore](https://github.com/counterfact/example-petstore).
 
@@ -230,7 +230,7 @@ npx counterfact@latest my-api.yaml api --generate-types
 To write only the TypeScript types and interfaces for API schemas, use `--generate-schemas-only`. It writes `<output>/<SchemaName>.ts` and nothing else:
 
 ```sh
-npx counterfact@latest my-api.yaml schemas --generate-schemas-only
+npx @counterfact/generator my-api.yaml schemas
 ```
 
 ---
