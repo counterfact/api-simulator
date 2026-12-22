@@ -425,6 +425,81 @@ const verifyMediaContracts = `
   assert.deepEqual((await mediaAdapter.media.getProfile()).data, { id: 42 });
 `;
 
+const verifyCustomProviders = `
+  {
+    const received: FullRequestParams[] = [];
+    // The original generated HTTP provider needs only request(), and uses
+    // narrower content-type and response-format types than the adapter.
+    enum LegacyContentType {
+      Json = "application/json",
+      FormData = "multipart/form-data",
+    }
+    type LegacyParams = Omit<FullRequestParams, "type" | "format"> & {
+      type?: LegacyContentType;
+      format?: Exclude<ResponseFormat, "bytes">;
+    };
+    class LegacyProvider {
+      async request<Data = unknown, Error = unknown>(params: LegacyParams) {
+        received.push(params);
+        return Object.assign(Response.json({ id: 42 }), {
+          data: { id: 42 } as Data,
+          error: null as Error,
+        });
+      }
+    }
+    const provider = new LegacyProvider() satisfies HttpRequestProvider;
+    const ProviderApi = wrapSta(createSdk);
+    const custom = new ProviderApi(provider);
+    assert.equal(custom.http, provider);
+    const result = await custom.users.getUser(42, undefined, { preferAsync: true });
+    assert.deepEqual(result.data, { id: 42 });
+    assert.equal(received[0]?.path, "/users/42");
+    assert.equal(received[0]?.method, "GET");
+    assert.equal(received[0]?.format, "json");
+    assert.equal(received[0]?.preferAsync, true);
+    assert.throws(() => custom.baseUrl, /does not expose baseUrl/);
+    assert.throws(() => { custom.baseUrl = "https://example.test"; }, /does not expose baseUrl/);
+    assert.throws(() => custom.setSecurityData(null), /does not support setSecurityData/);
+    assert.throws(() => custom.abortRequest("token"), /does not support abortRequest/);
+    const UnwrappedProviderApi = wrapSta(createSdk, { unwrapResponseData: true });
+    assert.deepEqual(await new UnwrappedProviderApi(provider).users.getUser(42), { id: 42 });
+
+    const withBaseUrl = Object.assign(new LegacyProvider(), { baseUrl: "https://example.test" });
+    const partiallyManaged = new ProviderApi(withBaseUrl);
+    partiallyManaged.baseUrl = "https://other.test";
+    assert.equal(withBaseUrl.baseUrl, "https://other.test");
+    if (false) {
+      // @ts-expect-error request-only providers need not expose cancellation
+      custom.http.abortRequest("token");
+      // @ts-expect-error a baseUrl alone does not make a fully managed provider
+      partiallyManaged.http.abortRequest("token");
+      // @ts-expect-error custom options retain their declared type
+      custom.users.getUser(42, undefined, { preferAsync: "yes" });
+    }
+
+    const seen: Array<boolean | undefined> = [];
+    const http = new HttpClient({
+      baseUrl: "https://example.test",
+      baseApiParams: { preferAsync: false },
+      customFetch: async (input, init) => {
+        const preferAsync: boolean | undefined = init?.preferAsync;
+        seen.push(preferAsync);
+        assert.equal(String(input), "https://example.test/users/42");
+        return Response.json({ id: 42 });
+      },
+    });
+    const full = new ProviderApi(http);
+    // The existing full-provider overload retains its management controls.
+    full.http.setSecurityData(null);
+    full.http.abortRequest("unused");
+    await full.users.getUser(42, undefined, { preferAsync: true });
+    await full.users.getUser(42);
+    custom.http = http;
+    await custom.users.getUser(42);
+    assert.deepEqual(seen, [true, false, false]);
+  }
+`;
+
 const verifyWholeQuery = `
   const QueryApi = wrapSta(createSdk);
   const queryAdapter = new QueryApi({
@@ -634,13 +709,22 @@ it.each([
         `
         import assert from "node:assert/strict";
         import { createClient, createSdk } from "./native/index.js";
-        import { wrapSta } from "@counterfact/swagger-typescript-api-adapter";
+        import {
+          HttpClient, wrapSta, type FullRequestParams,
+          type HttpRequestProvider, type ResponseFormat,
+        } from "@counterfact/swagger-typescript-api-adapter";
+        declare module "@counterfact/swagger-typescript-api-adapter" {
+          interface FullRequestParams {
+            preferAsync?: boolean;
+          }
+        }
         const api = createSdk({
           baseUrl: "https://example.test",
           auth: { token: () => "secret" },
           fetch: async () => Response.json({ id: "wrong type" }),
         });
         await assert.rejects(api.users.getUser(99), { reason: "schema-mismatch" });
+        ${verifyCustomProviders}
         ${swagger2 ? "" : verifyMultipart}
         ${swagger2 ? "" : verifyAdapterResponseTypes}
         ${swagger2 ? "" : verifyMediaContracts}

@@ -41,13 +41,29 @@ export type RequestParams = Omit<
   "body" | "method" | "query" | "path"
 >;
 
+/** Fetch options after the adapter has resolved its own request fields. */
+export type FetchRequestInit = Omit<
+  FullRequestParams,
+  | "path"
+  | "query"
+  | "body"
+  | "secure"
+  | "type"
+  | "format"
+  | "baseUrl"
+  | "cancelToken"
+> & RequestInit;
+
 export interface ApiConfig<SecurityData = unknown> {
   baseUrl?: string;
   baseApiParams?: Omit<RequestParams, "baseUrl" | "cancelToken" | "signal">;
   securityWorker?: (
     data: SecurityData | null,
   ) => RequestParams | void | Promise<RequestParams | void>;
-  customFetch?: typeof fetch;
+  customFetch?: (
+    input: Parameters<typeof fetch>[0],
+    init?: FetchRequestInit,
+  ) => ReturnType<typeof fetch>;
 }
 
 export interface HttpResponse<Data, Error = unknown> extends Response {
@@ -55,11 +71,21 @@ export interface HttpResponse<Data, Error = unknown> extends Response {
   error: Error;
 }
 
-export interface HttpProvider<SecurityData = unknown> {
-  baseUrl: string;
+/** A custom transport owns its configuration and need only send requests. */
+export interface HttpRequestProvider<SecurityData = unknown> {
   request<Data = unknown, Error = unknown>(
     params: FullRequestParams,
   ): Promise<HttpResponse<Data, Error>>;
+  baseUrl?: string;
+  setSecurityData?(data: SecurityData | null): void;
+  abortRequest?(token: CancelToken): void;
+}
+
+/** A provider that also exposes STA's transport management controls. */
+export interface HttpProvider<
+  SecurityData = unknown,
+> extends HttpRequestProvider<SecurityData> {
+  baseUrl: string;
   setSecurityData(data: SecurityData | null): void;
   abortRequest(token: CancelToken): void;
 }
@@ -158,7 +184,9 @@ class StaTransport<
   private readonly pending = new Map<CancelToken, PendingRequests>();
   private readonly defaults: RequestParams;
   private readonly securityWorker: ApiConfig<SecurityData>["securityWorker"];
-  private readonly fetchRequest: typeof fetch;
+  private readonly fetchRequest: NonNullable<
+    ApiConfig<SecurityData>["customFetch"]
+  >;
 
   public constructor(config: ApiConfig<SecurityData> = {}) {
     this.baseUrl = config.baseUrl ?? "";
@@ -332,9 +360,9 @@ export class HttpClient<
 }
 
 export function resolveHttpClient<SecurityData>(
-  configOrHttp: ApiConfig<SecurityData> | HttpProvider<SecurityData>,
+  configOrHttp: ApiConfig<SecurityData> | HttpRequestProvider<SecurityData>,
   baseUrl: string,
-): HttpProvider<SecurityData> {
+): HttpRequestProvider<SecurityData> {
   const http =
     "request" in configOrHttp ? configOrHttp : new HttpClient(configOrHttp);
   if (http instanceof HttpClient) {

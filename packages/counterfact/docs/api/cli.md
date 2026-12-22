@@ -340,6 +340,17 @@ If your STA Fetch client used `--single-http-client`, import `HttpClient` from
 the adapter package and continue passing the instance to `new Api(http)`.
 To keep body-only responses, use `wrapSta(createSdk, { unwrapResponseData: true })`.
 
+Custom providers can also be passed directly to `new Api(provider)`. Implement
+`HttpRequestProvider` when your transport only needs to send requests; the
+optional base URL, authentication and cancellation controls are delegated when
+present and throw a descriptive error otherwise. The existing `HttpProvider`
+interface and built-in `HttpClient` retain their full management capabilities.
+
+Augment `FullRequestParams` from the adapter package to add optional
+application-specific request fields. Those fields are available on generated
+operation request options, provider defaults, security worker results and
+`customFetch`'s typed init argument.
+
 ## Generate only the HTTP client
 
 ```sh
