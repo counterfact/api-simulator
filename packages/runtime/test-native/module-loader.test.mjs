@@ -610,8 +610,7 @@ it("warns about legacy context filenames without registering them", async (t) =>
                 new Error(
                   `Timed out waiting for ${stage}: ${JSON.stringify({
                     platform: process.platform,
-                    polling:
-                      process.env.CHOKIDAR_USEPOLLING ?? "platform default",
+                    polling: loader.watcher?.options.usePolling,
                     watched: loader.watcher?.getWatched(),
                     events,
                   })}`,
