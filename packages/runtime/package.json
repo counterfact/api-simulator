@@ -1,6 +1,6 @@
 {
   "name": "@counterfact/runtime",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Run Counterfact routes with hot reload, validation, proxying, Koa, or MSW.",
   "type": "module",
   "main": "./dist/index.js",
