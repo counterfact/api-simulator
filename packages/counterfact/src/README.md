@@ -1,17 +1,18 @@
 # `src/` — Source Directory
 
-This directory contains Counterfact's facade and orchestration source code. The entry point for the library API is `app.ts`. Each subdirectory contains a cohesive set of modules; see the README in each subdirectory for details.
+This directory contains the API simulator's orchestration source code. The entry point for the library API is `app.ts`. Each subdirectory contains a cohesive set of modules; see the README in each subdirectory for details.
 
 ## Subdirectories
 
-| Directory                                             | Description                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| [`@counterfact/repl`](../../repl/README.md)           | Interactive REPL for inspecting and controlling a running server                             |
-| [`@counterfact/generator`](../../generator/README.md) | Workspace package that reads an OpenAPI spec and produces typed TypeScript route scaffolding |
-| [`@counterfact/runtime`](../../runtime/README.md)     | Workspace package that dispatches routes and owns the HTTP, Koa, and MSW runtime             |
-| [`cli/`](./cli/README.md)                             | CLI configuration, startup output, and runtime bootstrap orchestration                       |
-| [`migrate/`](./migrate/README.md)                     | One-time migration utilities for upgrading the generated file structure                      |
-| [`util/`](./util/README.md)                           | Small, general-purpose helper functions shared across the codebase                           |
+| Directory                                             | Description                                                                      |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`@counterfact/repl`](../../repl/README.md)           | Interactive REPL for inspecting and controlling a running server                 |
+| [`@counterfact/generator`](../../generator/README.md) | Shared OpenAPI schema and TypeScript generation library                          |
+| [`@counterfact/runtime`](../../runtime/README.md)     | Workspace package that dispatches routes and owns the HTTP, Koa, and MSW runtime |
+| [`generation/`](./generation/README.md)               | Simulator route and type generation, scaffold preservation, and spec watching    |
+| [`cli/`](./cli/README.md)                             | CLI configuration, startup output, and runtime bootstrap orchestration           |
+| [`migrate/`](./migrate/README.md)                     | One-time migration utilities for upgrading the generated file structure          |
+| [`util/`](./util/README.md)                           | Small, general-purpose helper functions shared across the codebase               |
 
 ## Files
 
@@ -29,7 +30,7 @@ self-contained import paths.
 
 The server, dispatcher, registries, module loading, validation, and Koa/MSW
 adapters live in the sibling
-[`@counterfact/runtime`](../../runtime/README.md) workspace. This facade wires
+[`@counterfact/runtime`](../../runtime/README.md) workspace. This application wires
 that runtime to generation, the CLI, telemetry policy, and the REPL.
 
 ## Architecture Overview

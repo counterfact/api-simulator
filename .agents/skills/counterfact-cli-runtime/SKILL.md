@@ -8,6 +8,9 @@ applyTo:
   - "packages/counterfact/src/cli/**/*.ts"
   - "packages/counterfact/src/util/load-config-file.ts"
   - "packages/counterfact/test/cli/**/*.test.ts"
+  - "packages/fluent-client-generator/src/cli.ts"
+  - "packages/sta-client-generator/src/cli.ts"
+  - "packages/generator/src/cli.ts"
 ---
 
 # Counterfact CLI Runtime Skill
@@ -27,12 +30,20 @@ Use this skill for CLI flags, option precedence, config file loading, startup di
 
 ## Existing conventions to follow
 
+- The `counterfact` package installs the `counterfact` executable. The other
+  executables are `fluent-client-generator`, `sta-client-generator`, and
+  `counterfact-schemas`.
+- Keep each application's arguments and config independent. Use the same
+  schema-presentation option names where the transformations are shared.
+
 - Keep `packages/counterfact/bin/counterfact.js` minimal: version gate + runtime capability probe + delegate to `runCli`.
 - Keep CLI precedence explicit: CLI flags override config file values (`program.getOptionValueSource`).
+- Require actual YAML booleans for schema presentation options after applying CLI precedence. Report the option name when a supplied value has the wrong type.
 - First-run prompts require no CLI arguments, an absent default config file (an empty file still counts as configured), interactive stdin and stdout, and a non-CI environment. Resolve config errors before offering the intro, and defer startup side effects until the user confirms project creation. Discover local contracts only after the user chooses their own document.
 - Discover local specs with a bounded asynchronous walk in the CLI process, without changing cwd, dereferencing `$ref`, or fetching URLs. Skip symlinks, hidden, dependency, and build directories, and check paths against the starting directory. Treat these as practical local-project safeguards, not race-free filesystem confinement. Check cancellation and the time budget between operations; synchronous parsing cannot be forcibly interrupted. Test terminal prompts/cancellation through the shipped CLI on a real PTY, alongside noninteractive and configured startup regressions.
 - Pass selected local specs with an explicit `./` prefix so URL-like filenames remain local and watched. Report the spec limit only when another supported spec is omitted.
 - Treat sensitive values carefully in logs/telemetry (hash file locations, avoid raw secrets/paths).
+- Reject retired generation flags and config keys before startup and point users to the separate generator command.
 - Preserve existing defaults where no action flags are passed (serve/repl/watch/generate/buildCache behavior).
 - Wrap asynchronous startup work in the startup reporter so its transient spinner clears on both success and failure. Animate only on interactive stdout; keep redirected output free of cursor controls. `NO_COLOR` disables colour, not progress animation. Treat a reported terminal width of zero as unknown and use a fallback width. Keep progress within the terminal width, clear reflowed rows after resizing, and defer concurrent stdout/stderr notices until progress clears.
 - Keep startup status truthful and compact: report only work that has actually completed, do not expose local input/output paths in normal status lines, and use ANSI colour only for an interactive stdout that has not opted out through `NO_COLOR`.

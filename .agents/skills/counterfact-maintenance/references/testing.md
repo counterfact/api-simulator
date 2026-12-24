@@ -15,13 +15,14 @@ Paths and commands below are relative to the repository root.
   unreliable on Windows). Explicitly control environment variables and mock external network
   calls in unit tests; do not assume Jest sets `CI`.
 
-- Run module loading, simulator startup/reset, and versioned-spec watching under
-  `node:test` in each workspace's `test-native/` directory against built output.
-  Keep pure unit tests in `test/` under Jest. Use `yarn test:native` for both
-  native suites or `yarn workspace @counterfact/runtime test:native:coverage`
-  for the loader boundary. Native application tests retain standalone `expect`
-  assertions and `jest-mock` spies without running the Jest module sandbox;
-  restore all spies after each test. Do not mock away module-hook rejection.
+- Run module loading, simulator startup and reset, and fluent-client watch
+  tests under `node:test` against built output in their owning workspaces'
+  `test-native/` directories. Keep pure unit tests in `test/` under Jest. Use
+  `yarn test:native` for all native suites or
+  `yarn workspace @counterfact/runtime test:native:coverage` for the loader
+  boundary. Native application tests use standalone `expect` assertions and
+  `jest-mock` spies. Restore all spies after each test and preserve real
+  module-hook rejection.
 - Use `usingTemporaryFiles()` for filesystem-heavy tests in both frameworks.
 
 - When compiler-checking multiple files in one unchanged generated fixture,
@@ -39,7 +40,11 @@ Paths and commands below are relative to the repository root.
   they do not replace installed-consumer tests for runtime resolution. Keep
   regression coverage for null exclusions and overlapping export patterns.
 
-- Keep tests beside their owning workspace: CLI/application tests in `packages/counterfact/test/`, server tests in `packages/runtime/test/`, generator tests in `packages/generator/test/`, and the corresponding `test/` directory for client, OpenAPI, and REPL.
+- Keep tests beside their owning workspace. Simulator CLI and mock generation
+  tests live in `packages/counterfact/test/`. Shared schema generation tests
+  live in `packages/generator/test/`, and each client generator owns its
+  generator tests. Runtime, client, OpenAPI, and REPL tests live in the
+  corresponding workspace's `test/` directory.
 
 - Use OS-assigned ephemeral ports for tests that start network servers; fixed high ports can collide on shared CI hosts.
 

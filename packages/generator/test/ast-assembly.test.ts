@@ -3,7 +3,7 @@ import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 
 import { stringType } from "../src/ast.js";
-import { Repository } from "../src/repository.js";
+import { ScriptRegistry } from "../src/script-registry.js";
 import { Requirement } from "../src/requirement.js";
 import { SchemaTypeCoder } from "../src/schema-type-coder.js";
 import { Specification } from "../src/specification.js";
@@ -24,7 +24,7 @@ describe("AST module assembly", () => {
           return stringType();
         }
       }
-      const repository = new Repository();
+      const repository = new ScriptRegistry("types/");
       const script = repository.get("types/consumer.ts");
       expect(
         script.importType(
@@ -80,7 +80,7 @@ describe("AST module assembly", () => {
         "#",
         specification,
       );
-      const repository = new Repository();
+      const repository = new ScriptRegistry("types/");
       repository
         .get("types/components/schemas/Tree.ts")
         .exportType(

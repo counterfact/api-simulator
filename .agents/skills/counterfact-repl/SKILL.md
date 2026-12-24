@@ -43,8 +43,8 @@ restarting. An HTTP error alone does not establish that the simulator is stopped
 | Inspect runtime state                  | `GET /contexts`, then `GET /contexts/{path}`                                     |
 | Discover endpoint behavior             | `GET /routes`, inspect the contract and consuming handlers                       |
 | Inspect configuration                  | `GET /config` or `GET /config/proxy`                                             |
-| Add data or change a failure condition | Inspect implementation, then choose the mutation interface below                 |
-| Switch proxy routing                   | `PATCH /config/proxy`; inspect existing settings and verify the affected request |
+| Add data or change a failure condition | Use a context method or scenario in the REPL on the built-in server             |
+| Switch proxy routing                   | Use `.proxy on` or `.proxy off` with an upstream configured at startup           |
 
 For exact payloads and responses, read the
 [endpoint reference](references/admin-api.md). Context paths are hierarchical:
@@ -57,11 +57,18 @@ path even when it returns a parent's context. Discover registered paths with
 Inspect the context implementation and the routes that consume it. JSON
 readback does not expose prototype methods or prove a route uses a posted flag.
 
+The built-in Koa server handles Admin API requests before parsing JSON bodies.
+Its `POST /contexts/{path}` and `PATCH /config/proxy` requests return 400
+even when the request JSON is valid. Use the REPL for live changes on this
+server. The JSON formats in the [endpoint reference](references/admin-api.md)
+describe the middleware contract when it receives a parsed request body.
+
 - For class-backed contexts or domain operations, use existing context/scenario
   methods through the interactive REPL. If that interface is unavailable, report
   the limitation before changing state.
-- Use `POST /contexts/{path}` only when plain-object JSON update semantics fit
-  the context and the consuming routes already support the intended behavior.
+- Where the Admin middleware already receives a parsed body, use
+  `POST /contexts/{path}` only when plain-object JSON update semantics fit the
+  context and the consuming routes already support the intended behavior.
   Target an exact registered path from `GET /contexts` unless creating an
   override is intentional: a POST to an unregistered descendant creates a new
   context there, while a GET at that path can return its parent. For example,

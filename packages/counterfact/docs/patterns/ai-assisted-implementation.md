@@ -51,7 +51,8 @@ the backend’s business rules.
 - The pattern works best when context types are already defined; ask the agent to implement the context before the route handlers.
 - Keep that context deliberately small; generated code should model observable
   workflow states, not infer a production domain model.
-- Unit-test the context class to keep shared logic reliable; handlers are intentionally thin and meant to be edited freely, so they do not need unit tests.
+- Unit-test the context class for shared logic. Exercise the HTTP route when
+  request parsing, response mapping, status selection, or serialization changes.
 
 For a reproducible noninteractive task and review handoff, use [AI-assisted workflows](./agentic-sandbox.md).
 
@@ -63,5 +64,5 @@ For a reproducible noninteractive task and review handoff, use [AI-assisted work
 - [Model the Workflow, Not the Backend](./model-the-workflow.md) — give the agent
   an explicit boundary for state and behavior
 - [Test the Context, Not the Handlers](./test-context-not-handlers.md) — keep the context logic that the agent generates covered by tests
-- [Mock APIs with Dummy Data](../manual/sample-responses.md) — the manual alternative when you need precise control over response content
+- [Automatic sample responses](../manual/sample-responses.md) — try generated data and named examples before adding custom logic
 - [Reference Implementation](model-the-workflow.md) — use reviewed AI-generated handlers as a reference for supported behavior

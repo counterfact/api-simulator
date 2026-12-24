@@ -12,7 +12,11 @@ Use the REPL to try things out. When you find yourself entering the same setup c
 
 ## How it works
 
-Write _scenario scripts_ — TypeScript files in the `scenarios/` directory that export named functions. Each function receives a single `$` argument that exposes the full live context and route builder. Run any export on demand from the REPL with `.scenario`, or have one run automatically at startup.
+Write scenario scripts as named TypeScript functions in `scenarios/`.
+Counterfact passes `$` when it invokes a scenario. The group's root context is
+available as `$.context`, and `$.loadContext(path)` looks up the nearest context
+to a route path in the same group. Use `.scenario` to call a named function
+from the REPL, or export `startup` for automatic setup.
 
 ### Writing a scenario
 
@@ -23,7 +27,7 @@ Scenario functions are typed with the generated `Scenario` type:
 import type { Scenario } from "../types/index.js";
 
 export const soldPets: Scenario = ($) => {
-  // Mutate context directly — the same object route handlers see as $.context
+  // Add a pet to the group's root context.
   $.context.add({ name: "Fluffy", photoUrls: [], status: "sold" });
 };
 ```
@@ -141,7 +145,8 @@ export const addThreeDogs: Scenario = ($) => addPets($, 3, "dog");
 
 - Scenario functions are plain TypeScript — no special framework, fully type-checked, easy to test in isolation.
 - `.scenario` provides on-demand state changes without editing handler files or restarting the server.
-- `startup` applies your initialization code on every restart. Fixed seed data and controlled inputs make that initial state repeatable; the hook does not make random or time-dependent initialization deterministic.
+- `startup` applies initialization whenever the simulator starts or resets. Use
+  fixed seed data and controlled inputs for a repeatable baseline.
 - Helper functions accepting extra arguments let the same logic create a repeatable baseline at startup and smaller targeted variants during debugging.
 - Scenarios live alongside your handler code, making them easy to discover and keep in sync with the API.
 

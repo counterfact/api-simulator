@@ -16,8 +16,9 @@ export const GET: Route["GET"] = function ($) {
 ```
 
 A handler receives one `$` argument. Its type includes the request inputs,
-response builders, and nearest context. To name an input type outside a handler,
-derive it from the same contract:
+response builders, and nearest context. The generated type exposes only the
+request input properties defined for that operation. Derive input types from
+the same contract when you need them outside a handler.
 
 ```ts
 import type { Routes } from "./api/types/index.js";
@@ -37,15 +38,16 @@ update their imports and annotations explicitly when adopting the central maps.
 The startup migration for older operationId-based names remains a compatibility
 step; it does not migrate deep imports to `Routes` automatically.
 
-| Property               | Type               | Description                                                                                     |
-| ---------------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
-| `$.path`               | typed object       | Path parameters from the URL                                                                    |
-| `$.query`              | typed object       | Query string parameters                                                                         |
-| `$.querystring`        | typed object       | Entire query string as a single typed object (OpenAPI 3.2 `in: querystring` parameters)         |
-| `$.headers`            | typed object       | Request headers                                                                                 |
-| `$.body`               | typed object       | Parsed request body                                                                             |
-| `$.context`            | `Context` instance | Shared state for this route subtree                                                             |
-| `$.response.status(N)` | response builder   | Fluent builder for HTTP status code N (e.g. `$.response.status(200)`, `$.response.status(404)`) |
+| Property               | Type                | Description                                                                                     |
+| ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `$.path`               | typed object        | Path parameters from the URL                                                                    |
+| `$.query`              | typed object        | Query string parameters                                                                         |
+| `$.querystring`        | typed object        | Entire query string as a single typed object (OpenAPI 3.2 `in: querystring` parameters)         |
+| `$.headers`            | typed object        | Request headers                                                                                 |
+| `$.cookie`             | typed object        | Declared cookie parameters                                                                      |
+| `$.body`               | schema-derived type | Parsed request body. An optional body can be `undefined`.                                       |
+| `$.context`            | `Context` instance  | Shared state for this route subtree                                                             |
+| `$.response.status(N)` | response builder    | Fluent builder for HTTP status code N (e.g. `$.response.status(200)`, `$.response.status(404)`) |
 
 | Member                | Contract                                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

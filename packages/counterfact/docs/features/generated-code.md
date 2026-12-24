@@ -1,16 +1,13 @@
 # Generated Code
 
-Counterfact generates these directories from your OpenAPI document:
+Counterfact generates two directories from your OpenAPI document:
 
 - 📂 **`types/`** — fully typed request/response interfaces, auto-regenerated whenever the OpenAPI document changes. Don't edit these by hand.
 - 📂 **`routes/`** — one TypeScript file per API path. These are yours to edit. Out of the box each file returns a random, schema-valid response. You can leave them as-is or customize as much as you like.
-- **`client/`** contains the [generated Fetch client](../api/cli.md#generate-a-typed-fetch-client) for Swagger 2.0 and OpenAPI 3.x specs.
 
 See the [FAQ](../faq.md) for common questions about source control, editing, and regeneration.
 
 No OpenAPI document? See [using Counterfact without OpenAPI](./without-openapi.md).
-
-Pass `--generate-http-client` to also generate a typed HTTP client in `http-client/` that reuses these types. See [generated HTTP client](./generated-client.md).
 
 ## Generated file structure
 
@@ -19,9 +16,6 @@ The output directory is called `basePath` in library options and `destination` i
 ```
 <output-directory>/
 ├── _.store.ts                 # application-level state shared across API groups (optional)
-├── client/
-│   ├── index.ts               # Fetch client entry point
-│   └── response-validators.ts # precompiled response validators
 ├── routes/
 │   ├── _.context.ts           # shared in-memory state (optional)
 │   ├── _.middleware.ts        # Counterfact middleware (optional)
@@ -42,7 +36,7 @@ The output directory is called `basePath` in library options and `destination` i
 
 > **Note:** Files under `types/` are automatically regenerated whenever the OpenAPI spec changes. Never edit them by hand — your changes will be overwritten on the next regeneration.
 
-OpenAPI names are case-sensitive even on case-insensitive filesystems. Case-variant generated type filenames share a module, retaining distinct TypeScript exports. Import from `types/index.ts` where possible, and regenerate with `--prune` after upgrading to remove obsolete generated filenames.
+OpenAPI names are case-sensitive even on case-insensitive filesystems. Case-variant generated type filenames share a module, retaining distinct TypeScript exports. Import from `types/index.ts` so your imports follow the regenerated contract when a schema changes spelling.
 
 Generated types preserve literal names and enum values, including escaped characters. Nested `allOf`, `anyOf`, and `oneOf` schemas retain their grouping. Unsupported schema type strings produce `unknown`; use standard OpenAPI types and `$ref` references for named schemas.
 
@@ -61,38 +55,39 @@ Generated operation argument types include only the request inputs available for
 
 ## Customize schema declarations
 
-By default, enums are unions of their values and named object schemas are type aliases. These options change the declarations in `types/` (and so the client's data contracts):
+Counterfact uses unions for enums and type aliases for named object schemas by default.
+These options apply to both the simulator types and standalone schema files.
 
-- `--enum-style enum` declares an enum whose schema names every value with `x-enumNames` (or `x-enum-varnames`) as a TypeScript enum. `--enum-style const` declares an object of the values plus a type of the same name. Enums without member names remain unions. The generated client re-exports these values from `data-contracts.ts`; a standalone client imports them from `types/`.
-- `--ignore-nullable` omits `| null` from nullable schemas, including OpenAPI 3.1 type unions with `null`.
-- `--prefer-interfaces` declares named object schemas as interfaces. Compositions such as `allOf` stay type aliases.
-- `--validation-jsdoc` adds `@minLength`, `@maxLength`, `@min`, `@max`, `@exclusiveMin`, `@exclusiveMax`, `@multipleOf`, `@pattern`, `@minItems`, and `@maxItems` to the JSDoc of schemas and properties.
+- `--enum-style enum` declares a TypeScript enum when the schema names every member with `x-enumNames` or `x-enum-varnames`. `--enum-style const` declares an object of values and a union type with the same name. Enums without member names use unions.
+- `--ignore-nullable` omits `null` from generated types for nullable schemas, including OpenAPI 3.1 type arrays such as `["string", "null"]`. Runtime validation continues to follow the spec.
+- `--prefer-interfaces` declares named object schemas as interfaces. Compositions such as `allOf` use type aliases.
+- `--validation-jsdoc` documents constraints such as `minLength`, `maximum`, `pattern`, and `minItems` on generated schemas and properties.
+
+Use the same settings to get matching schema files from either generation mode.
+For example, save these settings in `counterfact.yaml` and run either `--generate-types`
+or `--generate-schemas-only`.
 
 ```yaml
-# counterfact.yaml
-generateHttpClient: true
-typeSuffix: Dto
-enumStyle: enum
-ignoreNullable: true
-preferInterfaces: true
-validationJsdoc: true
+spec: ./openapi.yaml
+destination: ./api
+enum-style: enum
+ignore-nullable: true
+prefer-interfaces: true
+validation-jsdoc: true
 ```
-
-```ts
-// types/components/schemas/ChallengeMethodType.ts
-export enum ChallengeMethodType {
-  None = 0,
-  OutOfBand = 1,
-}
-```
-
-Route handlers use the same types. With an enum style, string enum properties accept the enum members, not plain string literals. With `--ignore-nullable`, the types no longer admit `null` even though the specification and runtime validation do.
 
 ## Update a specification
 
 With specification watching enabled, save the OpenAPI document to regenerate the enabled artifacts. Types reflect the updated contract; existing route implementations retain your edits. Use your editor or TypeScript checks to find handlers whose assumptions no longer match the specification.
 
-New operations receive route scaffolding. If you want to remove obsolete route files, use `--prune` deliberately and review the resulting diff. Commit your specification and custom behavior so changes to the simulation can be reviewed together.
+New operations receive route scaffolding. Pass `--prune` to delete obsolete
+route stubs whose bytes still match the saved ownership record, and obsolete
+contract types that carry the generated header. Review the resulting diff.
+
+Review and remove retired handler methods, edited routes, older routes without
+an ownership record, and unmarked types yourself. Regeneration updates the
+central exports even if old files remain on disk. When you retire an entire API
+group, review its directory separately, including your routes and contexts.
 
 The `watch` generation options control responses to specification changes. Runtime hot reload of route files is separate. See [CLI configuration](../api/cli.md) and [hot reload](./hot-reload.md).
 

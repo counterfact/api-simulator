@@ -327,6 +327,11 @@ export default [
   // The site/ directory has its own package.json, tsconfig, and ESLint config;
   // exclude it from the root ESLint run entirely.
   { ignores: ["site/**"] },
+  // Published workspace examples exercise conditional package exports.
+  {
+    files: ["packages/*/examples/**/*.mjs"],
+    settings: { "import/resolver": { typescript: true, node: true } },
+  },
   // The examples/ directories have their own package.json files with local
   // dependencies not installed at the root; suppress import resolution errors.
   {

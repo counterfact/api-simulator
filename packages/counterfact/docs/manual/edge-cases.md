@@ -159,4 +159,7 @@ await $.delay(Math.random() * 500 + 100); // 100–600ms
 
 Delays run inside the handler; they do not model connection setup, packet loss, or network jitter. Use fixed values for repeatable checks and restore zero delay for fast development. Controlled state and delays do not make generated random data deterministic.
 
-Hot reload preserves live state. Resetting state in tests is an explicit [programmatic operation](../api/simulator.md). See [validation](./validation.md) for contract boundaries.
+Route edits preserve live context state. If you change a context field's source
+initializer, [hot reload](../features/hot-reload.md) applies the new initial
+value. For a fresh baseline in a test, use the [simulator reset](../api/simulator.md)
+operation. See [validation](./validation.md) for contract boundaries.

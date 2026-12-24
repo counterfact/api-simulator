@@ -11,12 +11,15 @@ export function isJsonMediaType(value: string): boolean {
 
 function parameters(value: string): [string, string][] {
   return Array.from(
-    value.matchAll(/;\s*([^=\s;]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)/gu),
-    ([, name, raw]) => {
+    value.matchAll(
+      /;\s*(?<name>[^=\s;]+)\s*=\s*(?<raw>"(?:[^"\\]|\\.)*"|[^;]*)/gu,
+    ),
+    ({ groups }) => {
+      const { name, raw } = groups!;
       const key = name!.toLowerCase();
       const trimmed = raw!.trim();
       const parameter = trimmed.startsWith('"')
-        ? trimmed.slice(1, -1).replaceAll(/\\(.)/gu, "$1")
+        ? trimmed.slice(1, -1).replaceAll(/\\(?<character>.)/gu, "$<character>")
         : trimmed;
       return [key, key === "charset" ? parameter.toLowerCase() : parameter];
     },

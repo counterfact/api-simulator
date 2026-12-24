@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Canonical family
+  version: "1.0"
+paths:
+  /records/{id}:
+    get:
+      operationId: getRecord
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordAlias"
+  /uploads:
+    post:
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/Upload"
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordAlias"
+components:
+  schemas:
+    Record:
+      type: object
+      required: [id, state, title, details]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        state:
+          $ref: "#/components/schemas/State"
+        title:
+          type: [string, "null"]
+        details:
+          type: object
+          required: [label]
+          properties:
+            label:
+              type: string
+            child:
+              $ref: "#/components/schemas/Record"
+        selection:
+          $ref: "#/components/schemas/Selection"
+    record:
+      type: boolean
+    RecordAlias:
+      $ref: "#/components/schemas/Record"
+    State:
+      type: string
+      enum: [draft, published]
+      x-enumNames: [Draft, Published]
+    Selection:
+      oneOf:
+        - type: object
+          required: [kind, message]
+          properties:
+            kind:
+              const: text
+            message:
+              type: string
+        - type: object
+          required: [kind, quantity]
+          properties:
+            kind:
+              const: count
+            quantity:
+              type: integer
+    AnnotatedRecord:
+      allOf:
+        - $ref: "#/components/schemas/RecordAlias"
+        - type: object
+          required: [note]
+          properties:
+            note:
+              type: string
+    Upload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        caption:
+          type: string
+    Unused:
+      type: string

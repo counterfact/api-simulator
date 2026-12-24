@@ -7,27 +7,32 @@ has no runtime dependencies on another Counterfact package.
 Counterfact copies the generated-handler-compatible source contracts into each
 generated project as `counterfact-types/`. Generated type files use those local
 contracts, keeping projects self-contained without an installed
-`@counterfact/types` dependency. Runtime streaming media constants are exported
-separately from `@counterfact/types/streaming-content-types` and excluded from
-the copied templates.
+`@counterfact/types` dependency. The published package also exposes two
+subpaths.
+
+- `@counterfact/types/client-route` provides the TypeScript contracts used by
+  the fluent Fetch client, including `ClientRouteFunction`.
+- `@counterfact/types/streaming-content-types` provides the
+  `STREAMING_CONTENT_TYPES` runtime constant.
+
+Counterfact excludes both subpath modules from the copied templates.
 
 ## Files
 
 | File                          | Description                                                                                                                                                                                                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `index.ts`                    | Re-exports all public types from the individual files below                                                                                                                                                                                                                          |
+| `index.ts`                    | Entry point for the package’s shared simulator types                                                                                                                                                                                                                          |
 | `cookie-options.ts`           | `CookieOptions` — options for setting an HTTP cookie (domain, path, maxAge, etc.)                                                                                                                                                                                                    |
 | `counterfact-response.ts`     | `COUNTERFACT_RESPONSE` — the terminal branded type returned by a completed response builder                                                                                                                                                                                          |
 | `example.ts`                  | `Example` — a named example entry from an OpenAPI document (summary, description, value)                                                                                                                                                                                             |
 | `example-names.ts`            | `ExampleNames<Response>` — the allowed names for the response builder's `.example(name)` method                                                                                                                                                                                      |
-| `example-names.ts`            | `ExampleNames<Response>` — extracts the union of named example keys from an OpenAPI response                                                                                                                                                                                         |
 | `generic-response-builder.ts` | `GenericResponseBuilderInner<Response>` and `GenericResponseBuilder<Response>` — the strongly-typed fluent response builder generated for each route handler, along with its internal helper types (`NeverIfEmpty`, `SchemasOf`, `MaybeShortcut`, `MatchFunction`, `HeaderFunction`) |
 | `http-status-code.ts`         | `HttpStatusCode` — the standard numeric HTTP status codes                                                                                                                                                                                                                            |
-| `http-status-code.ts`         | `HttpStatusCode` — union of all standard HTTP status code numbers                                                                                                                                                                                                                    |
 | `if-has-key.ts`               | `IfHasKey<SomeObject, Keys, Yes, No>` — conditional type that resolves to `Yes` when `SomeObject` has a key matching any string in `Keys`                                                                                                                                            |
 | `maybe-promise.ts`            | `MaybePromise<T>` — a value that is either `T` or `Promise<T>`                                                                                                                                                                                                                       |
 | `media-type.ts`               | `MediaType` — a string in the form `type/subtype` representing an IANA media type                                                                                                                                                                                                    |
 | `middleware.ts`               | `Middleware<Context>` and related request/response types for custom `_.middleware.ts` files                                                                                                                                                                                          |
+| `multipart-file.ts`           | `MultipartFile` — metadata and in-memory bytes for a multipart upload                                                                                                                                                                                                                 |
 | `omit-all.ts`                 | `OmitAll<T, K>` — removes all keys from `T` whose names contain any string in `K` as a substring                                                                                                                                                                                     |
 | `omit-value-when-never.ts`    | `OmitValueWhenNever<Base>` — strips keys from `Base` whose value type is `never`                                                                                                                                                                                                     |
 | `open-api-content.ts`         | `OpenApiContent` — a single content entry in an OpenAPI response (schema only)                                                                                                                                                                                                       |

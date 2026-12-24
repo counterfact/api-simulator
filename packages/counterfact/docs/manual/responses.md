@@ -14,7 +14,7 @@ Use a custom response when a screen needs a specific body, status, header, or co
 | `.text(content)`               | Returns a plain-text body                                                               |
 | `.html(content)`               | Returns an HTML body                                                                    |
 | `.xml(content)`                | Returns an XML body                                                                     |
-| `.binary(body)`               | Returns raw bytes or decoded base64 as `application/octet-stream`                       |
+| `.binary(body)`                | Returns raw bytes or decoded base64 as `application/octet-stream`                       |
 | `.match(contentType, content)` | Returns a body with an explicit content type; chain multiple for content negotiation    |
 | `.header(name, value)`         | Adds a response header                                                                  |
 

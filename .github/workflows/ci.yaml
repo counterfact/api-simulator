@@ -138,7 +138,7 @@ jobs:
       - name: Packaging Runner Tests
         if: matrix.check == 'Packaging'
         run: yarn test:packaging-runner
-      - name: Package Consumer Tests
+      - name: Installed Package Consumers and Canonical Conformance
         if: matrix.check == 'Packaging'
         timeout-minutes: 20
         env:
@@ -177,6 +177,10 @@ jobs:
         timeout-minutes: 5
         # Build Workspaces already compiled this job's isolated checkout.
         run: yarn test:black-box:run
+      - name: Fluent Client Native Tests on Windows
+        if: matrix.check == 'Black-box tests' && matrix.os == 'windows-latest'
+        timeout-minutes: 2
+        run: node --test --test-concurrency=1 --test-timeout=30000 "packages/fluent-client-generator/test-native/*.test.mjs"
       - name: Type Tests
         if: matrix.check == 'Public type tests'
         timeout-minutes: 2
