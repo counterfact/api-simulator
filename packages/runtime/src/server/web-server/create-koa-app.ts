@@ -172,7 +172,11 @@ export function createKoaApp({
   });
 
   app.use(multipartBodyParser());
-  const parseBody = bodyParser({ strict: false });
+  const parseBody = bodyParser({
+    strict: false,
+    // Also parse structured-suffix types such as application/merge-patch+json.
+    extendTypes: { json: ["+json"] },
+  });
   app.use(async (ctx, next) => {
     await parseBody(ctx, async () => {
       const raw = ctx.request.rawBody;
