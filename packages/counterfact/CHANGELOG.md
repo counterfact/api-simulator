@@ -1,5 +1,21 @@
 # counterfact
 
+## 4.2.2
+
+### Patch Changes
+
+- Updated dependencies [aa0a2f0]
+  - @counterfact/runtime@1.0.2
+  - @counterfact/repl@0.1.16
+
+## 4.2.1
+
+### Patch Changes
+
+- f81090a: Generate the Fetch client for OpenAPI documents that put `nullable` beside `$ref`, `allOf`, or other schemas without a `type`. Generation previously failed with `"nullable" cannot be used without "type"`. As in the generated types, response validators now apply `nullable` only beside a `type`.
+- Updated dependencies [f81090a]
+  - @counterfact/generator@2.2.1
+
 ## 4.2.0
 
 ### Minor Changes

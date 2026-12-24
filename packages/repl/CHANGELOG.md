@@ -1,5 +1,12 @@
 # @counterfact/repl
 
+## 0.1.16
+
+### Patch Changes
+
+- Updated dependencies [aa0a2f0]
+  - @counterfact/runtime@1.0.2
+
 ## 0.1.15
 
 ### Patch Changes
