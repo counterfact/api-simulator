@@ -1,5 +1,11 @@
 # @counterfact/runtime
 
+## 1.0.2
+
+### Patch Changes
+
+- aa0a2f0: Parse request bodies with a JSON-suffix content type, such as `application/merge-patch+json`, before validating them.
+
 ## 1.0.1
 
 ### Patch Changes
