@@ -20,6 +20,11 @@ async function loadDocument(
 
     if (overlays.length > 0) {
       await applyOverlays(document, overlays);
+
+      // Overlays can add $refs of their own, which the first pass never saw.
+      if (mode === "dereference") {
+        await dereference(source, document, parserOptions);
+      }
     }
 
     return document;

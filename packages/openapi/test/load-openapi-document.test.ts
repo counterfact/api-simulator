@@ -71,6 +71,56 @@ describe("OpenAPI document loading", () => {
     }
   });
 
+  it("dereferences the $refs that an overlay adds", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add(
+        "openapi.yaml",
+        [
+          "openapi: 3.0.3",
+          "info: { title: Toggles, version: 1.0.0 }",
+          "paths: {}",
+          "components:",
+          "  schemas:",
+          "    Toggle:",
+          "      type: object",
+          "      properties:",
+          "        enabled: { type: boolean }",
+          "    Node:",
+          "      type: object",
+          "      properties:",
+          "        next: { $ref: '#/components/schemas/Node' }",
+        ].join("\n"),
+      );
+      await $.add(
+        "overlay.yaml",
+        [
+          "overlay: 1.0.0",
+          "actions:",
+          "  - target: $.components.schemas",
+          "    update:",
+          "      Either:",
+          "        oneOf:",
+          "          - $ref: '#/components/schemas/Toggle'",
+          "          - type: string",
+        ].join("\n"),
+      );
+
+      const document = await loadOpenApiDocument($.path("openapi.yaml"), [
+        $.path("overlay.yaml"),
+      ]);
+      const { schemas } = document.components as {
+        schemas: {
+          Either: { oneOf: unknown[] };
+          Toggle: unknown;
+          Node: { properties: { next: unknown } };
+        };
+      };
+
+      expect(schemas.Either.oneOf[0]).toBe(schemas.Toggle);
+      expect(schemas.Node.properties.next).toBe(schemas.Node);
+    });
+  });
+
   it("applies overlays in argument order", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add(
