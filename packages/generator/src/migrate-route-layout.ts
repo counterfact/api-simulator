@@ -3,6 +3,10 @@ import fs from "node:fs/promises";
 import { METHODS } from "node:http";
 import path from "node:path";
 import ts from "typescript";
+import {
+  filePathToRoutePath,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 
 /* eslint-disable security/detect-non-literal-fs-filename -- The migration enumerates and stages only validated paths inside the caller's routes tree. */
 
@@ -336,6 +340,7 @@ function relocate(
 async function middlewareWrapper(
   target: string,
   files: File[],
+  pathParameterStyle: PathParameterStyle,
 ): Promise<string> {
   const entries: ts.PropertyAssignment[] = [];
   const imports: ts.ImportDeclaration[] = [];
@@ -379,8 +384,12 @@ async function middlewareWrapper(
     const directory = path.posix.dirname(file.name);
     entries.push(
       ts.factory.createPropertyAssignment(
+        // The runtime matches middleware keys against brace-style route paths.
         ts.factory.createStringLiteral(
-          directory === "." ? "/" : "/" + directory,
+          filePathToRoutePath(
+            directory === "." ? "/" : "/" + directory,
+            pathParameterStyle,
+          ),
         ),
         ts.factory.createPropertyAccessExpression(
           ts.factory.createIdentifier(alias),
@@ -446,6 +455,7 @@ export async function managedRouteSpellings(
 export async function migrateLegacyRoutes(
   destination: string,
   groups: ReadonlyMap<string, Group>,
+  pathParameterStyle: PathParameterStyle = "braces",
 ): Promise<void> {
   const root = path.join(destination, "routes");
   if (groups.size === 0) return;
@@ -558,7 +568,10 @@ export async function migrateLegacyRoutes(
     }
     for (const file of candidates)
       outputs.set(file.name, archive(file, target));
-    wrappers.set(target, await middlewareWrapper(target, candidates));
+    wrappers.set(
+      target,
+      await middlewareWrapper(target, candidates, pathParameterStyle),
+    );
   }
   const taken = new Set([...wrappers.keys()].map((name) => name.toLowerCase()));
   const staged = files.map((file) => {

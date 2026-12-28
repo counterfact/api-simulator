@@ -100,6 +100,21 @@ describe("pathParameterStyleIssue", () => {
     );
   });
 
+  it("rejects a final parameter that would name a declaration file", () => {
+    expect(pathParameterStyleIssue("/files/{types.d}", "underscore")).toMatch(
+      /final path parameter name "types\.d"/u,
+    );
+    expect(pathParameterStyleIssue("/files/{types.d}//", "underscore")).toMatch(
+      /final path parameter name "types\.d"/u,
+    );
+  });
+
+  it("allows a .d parameter that names a directory", () => {
+    expect(
+      pathParameterStyleIssue("/files/{types.d}/raw", "underscore"),
+    ).toBeUndefined();
+  });
+
   it("rejects parameter names that are not safe in file names", () => {
     expect(pathParameterStyleIssue("/pets/{pet$id}", "underscore")).toMatch(
       /path parameter name "pet\$id"/u,

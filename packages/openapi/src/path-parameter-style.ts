@@ -93,17 +93,22 @@ export function pathParameterStyleIssue(
 ): string | undefined {
   if (style === "braces") return undefined;
 
-  for (const segment of openApiPath.split("/")) {
+  const segments = openApiPath.split("/");
+  // Terminal slashes do not create a file segment, so the route file is named
+  // after the last non-empty segment.
+  let fileSegmentIndex = segments.length - 1;
+  while (fileSegmentIndex > 0 && segments.at(fileSegmentIndex) === "") {
+    fileSegmentIndex -= 1;
+  }
+
+  for (const [index, segment] of segments.entries()) {
     const name = BRACED_SEGMENT.exec(segment)?.groups?.["name"];
 
     if (name !== undefined) {
       if (!FILE_SAFE_NAME.test(name)) {
         return `the path parameter name "${name}" can only contain letters, digits, "_", "-" and "." with the underscore path parameter style`;
       }
-      if (
-        name.endsWith(".d") &&
-        openApiPath.replace(/\/+$/u, "").endsWith(`/${segment}`)
-      ) {
+      if (name.endsWith(".d") && index === fileSegmentIndex) {
         return `the final path parameter name "${name}" would produce a TypeScript declaration file (.d.ts) with the underscore path parameter style`;
       }
     } else if (segment.includes("{") || segment.includes("}")) {

@@ -6,14 +6,20 @@ import { ContextRegistry } from "../dist/server/context-registry.js";
 import { ModuleLoader } from "../dist/server/module-loader.js";
 import { Registry } from "../dist/server/registry.js";
 
-const route = (body) =>
-  `export function GET($) { return { body: ${JSON.stringify(body)}, path: $?.path }; }`;
-
 async function addUnderscoreRoutes($) {
   await $.add("package.json", '{ "type": "module" }');
-  await $.add("pets/mine.js", route("mine"));
-  await $.add("pets/__petId.js", route("pet"));
-  await $.add("pets/__petId/toys/__toyId.js", route("toy"));
+  await $.add(
+    "pets/mine.js",
+    'export function GET() { return { body: "mine" }; }',
+  );
+  await $.add(
+    "pets/__petId.js",
+    'export function GET() { return { body: "pet" }; }',
+  );
+  await $.add(
+    "pets/__petId/toys/__toyId.js",
+    'export function GET() { return { body: "toy" }; }',
+  );
 }
 
 function underscoreLoader(
@@ -86,6 +92,30 @@ describe("a module loader with the underscore path parameter style", () => {
       assert.equal(contextRegistry.find("/pets/{petId}/toys").name, "pet");
       assert.equal(contextRegistry.find("/pets/mine").name, "root");
       assert.equal(middleware.get("/pets/{petId}"), "pet");
+    });
+  });
+
+  it("falls back to the parent context when a parameter context is deleted", async (t) => {
+    await usingTemporaryFiles(async ($) => {
+      await addUnderscoreRoutes($);
+      await $.add("_.context.js", 'export class Context { name = "root" }');
+      await $.add(
+        "pets/__petId/_.context.js",
+        'export class Context { name = "pet" }',
+      );
+      const contextRegistry = new ContextRegistry();
+      const loader = underscoreLoader($, new Registry(), contextRegistry);
+      await loader.load();
+      t.after(() => loader.stopWatching());
+      await loader.watch();
+      assert.equal(contextRegistry.find("/pets/{petId}").name, "pet");
+
+      const removed = once(loader, "remove");
+      await $.remove("pets/__petId/_.context.js");
+      await removed;
+
+      assert.equal(contextRegistry.find("/pets/{petId}").name, "root");
+      await loader.stopWatching();
     });
   });
 

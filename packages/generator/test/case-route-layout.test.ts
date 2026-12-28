@@ -285,6 +285,40 @@ describe("generated case-sensitive routes", () => {
     });
   });
 
+  it("keys merged middleware by brace-style route paths with the underscore style", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("probe", "");
+      // Case-variant directories cannot coexist on a case-insensitive file system.
+      // eslint-disable-next-line jest/no-conditional-in-test -- depends on the host file system.
+      if (
+        await $.read("PROBE").then(
+          () => true,
+          () => false,
+        )
+      )
+        return;
+
+      const middleware =
+        "export const middleware = ($, respondTo) => respondTo($);\n";
+      await $.add("out/routes/Pets/__id/_.middleware.ts", middleware);
+      await $.add("out/routes/pets/__id/_.middleware.ts", middleware);
+      await $.add(
+        "openapi.json",
+        contract({ "/Pets/{id}/toys": ["get"], "/pets/{id}/food": ["get"] }),
+      );
+      await new CodeGenerator($.path("openapi.json"), $.path("out"), {
+        pathParameterStyle: "underscore",
+        routes: true,
+        types: true,
+      }).generate();
+
+      const wrapper = await $.read("out/routes/Pets/__id/_.middleware.ts");
+      expect(wrapper).toMatch(/"\/Pets\/\{id\}": legacy\d\.middleware/u);
+      expect(wrapper).toMatch(/"\/pets\/\{id\}": legacy\d\.middleware/u);
+      expect(wrapper).not.toContain('__id":');
+    });
+  });
+
   it("writes middleware types under the spelling of their route directory", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add(

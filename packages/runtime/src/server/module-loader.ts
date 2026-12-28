@@ -329,6 +329,12 @@ export class ModuleLoader extends EventTarget {
               fileType: this.isContextFile(pathName) ? "context" : "route",
             });
             if (eventName === "unlink") {
+              // Contexts are registered under the brace-style route path.
+              const contextKey =
+                filePathToRoutePath(
+                  unescapePathForWindows(toForwardSlashPath(parts.dir)),
+                  this.pathParameterStyle,
+                ) || "/";
               await this.refreshGroup(
                 "",
                 () => {
@@ -336,18 +342,9 @@ export class ModuleLoader extends EventTarget {
                     if (loader.basePath !== this.basePath) continue;
                     loader.removeSourceFile(pathName);
                     if (this.isContextFile(pathName)) {
-                      loader.group.contextConstructors.delete(
-                        unescapePathForWindows(toForwardSlashPath(parts.dir)) ||
-                          "/",
-                      );
-                      loader.contextFactories.delete(
-                        unescapePathForWindows(toForwardSlashPath(parts.dir)) ||
-                          "/",
-                      );
-                      loader.contextRegistry.remove(
-                        unescapePathForWindows(toForwardSlashPath(parts.dir)) ||
-                          "/",
-                      );
+                      loader.group.contextConstructors.delete(contextKey);
+                      loader.contextFactories.delete(contextKey);
+                      loader.contextRegistry.remove(contextKey);
                     }
                   }
                 },

@@ -297,7 +297,11 @@ export class Repository {
     }
 
     if (routes) {
-      await migrateLegacyRoutes(destination, routeGroups);
+      await migrateLegacyRoutes(
+        destination,
+        routeGroups,
+        this.pathParameterStyle,
+      );
       await this.assertSafeRouteLayout(destination, routeGroups);
     }
 
