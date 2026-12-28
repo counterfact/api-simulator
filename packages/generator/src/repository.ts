@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 
 import createDebug from "debug";
 import ts from "typescript";
+import {
+  type PathParameterStyle,
+  routePathToFilePath,
+} from "@counterfact/openapi";
 
 import {
   formatStatements,
@@ -115,13 +119,34 @@ export class Repository {
   private readonly typeScripts = new Map<string, Script>();
   private routeLayout = new CaseLayout();
 
+  /**
+   * How path parameters are spelled in generated file and directory names.
+   * Coders keep using brace-style logical paths; the repository converts them
+   * wherever a path is resolved to a file.
+   */
+  public pathParameterStyle: PathParameterStyle = "braces";
+
+  /** Spells the path parameters in a repository-relative path as configured. */
+  private filePath(path: string): string {
+    if (this.pathParameterStyle === "braces") return path;
+    const extension =
+      [".types.ts", ".ts"].find((suffix) => path.endsWith(suffix)) ?? "";
+    return (
+      routePathToFilePath(
+        path.slice(0, path.length - extension.length),
+        this.pathParameterStyle,
+      ) + extension
+    );
+  }
+
   public recordRouteFile(logicalFile: string): void {
-    this.specRouteFiles.add(logicalFile);
+    this.specRouteFiles.add(this.filePath(logicalFile));
   }
 
   public route(logicalFile: string, path: string): Script {
     const existing = this.routesByPath.get(path);
     if (existing) return existing;
+    logicalFile = this.filePath(logicalFile);
     // The root and literal /index share the historic filename, but their
     // logical modules must remain distinct until the physical layout is built.
     const script = [...this.routesByPath.values()].some(
@@ -134,9 +159,8 @@ export class Repository {
   }
 
   public outputPath(logical: string): string {
-    return logical.startsWith("types/")
-      ? this.typeLayout.file(logical)
-      : logical;
+    const path = this.filePath(logical);
+    return path.startsWith("types/") ? this.typeLayout.file(path) : path;
   }
 
   public constructor() {
@@ -152,6 +176,7 @@ export class Repository {
   public get(path: string): Script {
     debug("getting script at %s", path);
 
+    path = this.filePath(path);
     assertSafeRepositoryPath(path);
     const typeKey = path.startsWith("types/") ? path.toLowerCase() : undefined;
     const existing =
@@ -378,7 +403,13 @@ export class Repository {
     if (routes) {
       await this.createDefaultContextFile(destination);
     }
-    if (types) await writeHelperTypes(destination, destination, true);
+    if (types)
+      await writeHelperTypes(
+        destination,
+        destination,
+        true,
+        this.pathParameterStyle,
+      );
   }
 
   private async assertSafeRouteLayout(
@@ -1005,7 +1036,12 @@ export class Repository {
 
     if (logicalPath !== undefined)
       directory = this.routeLayout.file(
-        ["routes", ...logicalPath.split("/").filter(Boolean)].join("/"),
+        [
+          "routes",
+          ...routePathToFilePath(logicalPath, this.pathParameterStyle)
+            .split("/")
+            .filter(Boolean),
+        ].join("/"),
       );
 
     while (directory !== "." && directory !== "routes") {

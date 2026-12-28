@@ -2,6 +2,7 @@ import type {
   ClientGenerationOptions,
   SchemaTypeOptions,
 } from "@counterfact/generator";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 /** Runtime configuration for a Counterfact server instance. */
 export interface Config {
@@ -40,6 +41,13 @@ export interface Config {
    * document after loading.  Overlays are applied in the order listed.
    */
   overlays?: readonly string[];
+  /**
+   * How path parameters are spelled in route, context and path type file
+   * names: `routes/pets/{petId}.ts` (`"braces"`, the default) or
+   * `routes/pets/__petId.ts` (`"underscore"`). Applies to both generation
+   * and routing, so existing files must be renamed when it changes.
+   */
+  pathParameterStyle?: PathParameterStyle;
   /** TCP port the HTTP server listens on. */
   port: number;
   /**

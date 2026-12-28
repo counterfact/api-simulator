@@ -7,6 +7,11 @@ import type {
   ClientGenerationOptions,
   SchemaTypeOptions,
 } from "@counterfact/generator";
+import {
+  isPathParameterStyle,
+  PATH_PARAMETER_STYLES,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 import { Command, InvalidArgumentError } from "commander";
 import createDebug from "debug";
 import open from "open";
@@ -49,6 +54,22 @@ const debug = createDebug("counterfact:cli:run");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_PORT = 3100;
+
+/**
+ * Validates the `pathParameterStyle` option. Values from a config file bypass
+ * Commander's argument parser, so they are checked here as well.
+ *
+ * @throws When `value` is defined but not a supported style.
+ */
+export function resolvePathParameterStyle(
+  value: unknown,
+): PathParameterStyle | undefined {
+  if (value === undefined || isPathParameterStyle(value)) return value;
+
+  throw new Error(
+    `Invalid path parameter style ${JSON.stringify(value)}. Expected one of: ${PATH_PARAMETER_STYLES.join(", ")}.`,
+  );
+}
 
 type SpecOptionEntry = {
   source: string;
@@ -211,6 +232,7 @@ function buildProgram(
       moduleNameIndex?: number;
       open?: boolean;
       overlay?: string[];
+      pathParameterStyle?: unknown;
       port: number;
       preferInterfaces?: boolean;
       prefix: string;
@@ -314,9 +336,13 @@ function buildProgram(
     const destinationPath = pathResolve(destination);
     const basePath = pathResolve(destinationPath);
 
+    let pathParameterStyle: PathParameterStyle | undefined;
     let typeOptions: SchemaTypeOptions;
 
     try {
+      pathParameterStyle = resolvePathParameterStyle(
+        options.pathParameterStyle,
+      );
       typeOptions = resolveTypeOptions(options);
     } catch (error) {
       process.stderr.write(
@@ -530,6 +556,7 @@ function buildProgram(
 
       openApiPath: source,
       overlays: options.overlay ?? [],
+      pathParameterStyle,
       port: options.port,
       proxyPaths: new Map([["", Boolean(options.proxyUrl)]]),
       proxyUrl: options.proxyUrl ?? "",
@@ -859,6 +886,17 @@ function buildProgram(
     .option(
       "--prune",
       "remove route files that no longer exist in the OpenAPI spec",
+    )
+    .option(
+      "--path-parameter-style <style>",
+      'spell path parameters in route and type file names as {id} ("braces", the default) or __id ("underscore")',
+      (value: string) => {
+        try {
+          return resolvePathParameterStyle(value);
+        } catch (error) {
+          throw new InvalidArgumentError((error as Error).message);
+        }
+      },
     )
     .option(
       "--spec <string>",

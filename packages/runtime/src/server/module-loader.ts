@@ -5,6 +5,10 @@ import nodePath, { basename } from "node:path";
 
 import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
+import {
+  filePathToRoutePath,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 
 import { CHOKIDAR_OPTIONS } from "./constants.js";
 import { ContextRegistry } from "./context-registry.js";
@@ -241,6 +245,8 @@ export class ModuleLoader extends EventTarget {
 
   private readonly reportEvent: RuntimeEventReporter;
 
+  private readonly pathParameterStyle: PathParameterStyle;
+
   public constructor(
     basePath: string,
     registry: Registry,
@@ -249,9 +255,11 @@ export class ModuleLoader extends EventTarget {
     scenarioRegistry?: ScenarioRegistry,
     getStore?: () => object | undefined,
     reportEvent: RuntimeEventReporter = () => {},
+    pathParameterStyle: PathParameterStyle = "braces",
   ) {
     super();
     this.basePath = toForwardSlashPath(basePath);
+    this.pathParameterStyle = pathParameterStyle;
     this.registry = registry;
     this.contextRegistry = contextRegistry;
     const group = loaderGroups.get(contextRegistry) ?? {
@@ -558,12 +566,20 @@ export class ModuleLoader extends EventTarget {
   ) {
     debug("importing module: %s", pathName);
 
-    const directory = pathDirname(pathName.slice(this.basePath.length));
+    // File names spell path parameters as configured; routes and contexts are
+    // registered under the brace-style route path either way.
+    const directory = filePathToRoutePath(
+      pathDirname(pathName.slice(this.basePath.length)),
+      this.pathParameterStyle,
+    );
 
-    const url = unescapePathForWindows(
-      toForwardSlashPath(
-        `/${nodePath.join(directory, nodePath.parse(basename(pathName)).name)}`,
-      ).replaceAll(/\/+/gu, "/"),
+    const url = filePathToRoutePath(
+      unescapePathForWindows(
+        toForwardSlashPath(
+          `/${nodePath.join(directory, nodePath.parse(basename(pathName)).name)}`,
+        ).replaceAll(/\/+/gu, "/"),
+      ),
+      this.pathParameterStyle,
     );
 
     try {

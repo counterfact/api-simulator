@@ -5,7 +5,11 @@ import nodePath from "node:path";
 
 import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
-import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
+import {
+  assertPathParameterStyleCompatible,
+  getLocalOpenApiSourcePaths,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import { centralTypes } from "./central-types.js";
@@ -38,6 +42,11 @@ export interface GenerateOptions extends ClientGroupingOptions {
    * options. Requires `types`.
    */
   httpClient?: ClientGenerationOptions | boolean;
+  /**
+   * How path parameters are spelled in generated route and path type file
+   * names: `{petId}` (`"braces"`, the default) or `__petId` (`"underscore"`).
+   */
+  pathParameterStyle?: PathParameterStyle;
   prune?: boolean;
   routes?: boolean;
   types?: boolean;
@@ -153,6 +162,9 @@ export class CodeGenerator extends EventTarget {
     deferWrite = false,
   ): Promise<void> {
     const { destination } = this;
+    const pathParameterStyle =
+      this.generateOptions.pathParameterStyle ?? "braces";
+    repository.pathParameterStyle = pathParameterStyle;
 
     debug("generating code from %s to %s", this.openapiPath, destination);
 
@@ -181,6 +193,7 @@ export class CodeGenerator extends EventTarget {
     const openApiPaths = paths.map((_pathDefinition, key) => key);
 
     assertNoNormalizedPathCollisions(openApiPaths);
+    assertPathParameterStyleCompatible(openApiPaths, pathParameterStyle);
 
     const securityRequirement = specification.getRequirement(
       "#/components/securitySchemes",
