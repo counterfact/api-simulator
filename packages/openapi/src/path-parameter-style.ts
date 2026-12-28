@@ -100,6 +100,12 @@ export function pathParameterStyleIssue(
       if (!FILE_SAFE_NAME.test(name)) {
         return `the path parameter name "${name}" can only contain letters, digits, "_", "-" and "." with the underscore path parameter style`;
       }
+      if (
+        name.endsWith(".d") &&
+        openApiPath.replace(/\/+$/u, "").endsWith(`/${segment}`)
+      ) {
+        return `the final path parameter name "${name}" would produce a TypeScript declaration file (.d.ts) with the underscore path parameter style`;
+      }
     } else if (segment.includes("{") || segment.includes("}")) {
       return `the segment "${segment}" combines a path parameter with other text, which the underscore path parameter style cannot represent in a file name`;
     } else if (
