@@ -44,17 +44,19 @@ The output directory is called `basePath` in library options and `destination` i
 
 ### Path parameter file names
 
-By default, a path parameter keeps its OpenAPI braces in file and directory names, as in `routes/pet/{petId}.ts`. Some repositories and tools reject `{` and `}` in file names. For those, set `--path-parameter-style underscore` (`pathParameterStyle: underscore` in `counterfact.yaml`, or `pathParameterStyle: "underscore"` in library options) to spell each parameter with a leading double underscore instead:
+By default, a path parameter keeps its OpenAPI braces in file and directory names, as in `routes/pet/{petId}.ts`. Some repositories and tools reject `{` and `}` in file names. For those, set `--path-parameter-style underscore` (`pathParameterStyle: underscore` in `counterfact.yaml`, or `pathParameterStyle: "underscore"` in library options) to wrap each parameter in underscores instead:
 
 ```
-routes/pet/__petId.ts
-routes/pet/__petId/_.context.ts
-types/paths/pet/__petId.types.ts
+routes/pet/_petId_.ts
+routes/pet/_petId_/_.context.ts
+types/paths/pet/_petId_.types.ts
 ```
 
 Only names on the file system change. Route paths keep their braces everywhere else: `Routes["/pet"]["/{petId}"]`, `$.path.petId`, `loadContext("/pet/{petId}")`, and middleware keys such as `"/pet/{petId}"`.
 
-The setting applies to both generation and routing, so the server reads `__petId` as a parameter only when it is set. Generation fails with an explanation when an OpenAPI path cannot be written this way: a literal segment that starts with `__`, a segment that combines a parameter with other text (such as `/report.{format}`), or a parameter name with characters other than letters, digits, `_`, `-` and `.`. Changing the style does not rename existing route files. Rename them yourself first: `--prune` deletes route files under the previous names. Then regenerate with `--prune` to remove the type files left under the previous names.
+A type module named after a `$ref` into `#/paths` embeds the path in one file name segment, as JSON pointer text. There, `{` becomes `~2` and `}` becomes `~3`. A JSON pointer always writes a literal `~` as `~0`, so these never collide: `#/paths/~1pet~1{petId}/get/…/schema` is written to `types/paths/~1pet~1~2petId~3/get/…/schema.ts`. The generated clients import the same names.
+
+The setting applies to both generation and routing, so the server reads `_petId_` as a parameter only when it is set. Generation fails with an explanation when an OpenAPI path cannot be written this way: a literal segment that starts and ends with `_` (such as `/_internal_`), a segment that combines a parameter with other text (such as `/report.{format}`), or a parameter name with characters other than letters, digits, `_`, `-` and `.`. Changing the style does not rename existing route files. Rename them yourself first: `--prune` deletes route files under the previous names. Then regenerate with `--prune` to remove the type files left under the previous names.
 
 OpenAPI names are case-sensitive even on case-insensitive filesystems. Case-variant generated type filenames share a module, retaining distinct TypeScript exports. Import from `types/index.ts` where possible, and regenerate with `--prune` after upgrading to remove obsolete generated filenames.
 

@@ -285,6 +285,28 @@ describe("generated case-sensitive routes", () => {
     });
   });
 
+  it("attributes legacy handlers by an underscore-style file name", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add(
+        "out/routes/pets/_id_.ts",
+        'export const GET = async () => ({ status: 204, body: "authored" });\n',
+      );
+      await $.add(
+        "openapi.json",
+        contract({ "/Pets/{id}": ["get"], "/pets/{id}": ["get"] }),
+      );
+      await new CodeGenerator($.path("openapi.json"), $.path("out"), {
+        pathParameterStyle: "underscore",
+        routes: true,
+        types: true,
+      }).generate();
+
+      const shared = await $.read("out/routes/Pets/_id_.ts");
+      expect(shared).toContain('"/pets/{id}": legacy1.GET');
+      expect(shared).toContain('"/Pets/{id}": Routes["/Pets"]["/{id}"]["GET"]');
+    });
+  });
+
   it("keys merged middleware by brace-style route paths with the underscore style", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("probe", "");
@@ -300,8 +322,8 @@ describe("generated case-sensitive routes", () => {
 
       const middleware =
         "export const middleware = ($, respondTo) => respondTo($);\n";
-      await $.add("out/routes/Pets/__id/_.middleware.ts", middleware);
-      await $.add("out/routes/pets/__id/_.middleware.ts", middleware);
+      await $.add("out/routes/Pets/_id_/_.middleware.ts", middleware);
+      await $.add("out/routes/pets/_id_/_.middleware.ts", middleware);
       await $.add(
         "openapi.json",
         contract({ "/Pets/{id}/toys": ["get"], "/pets/{id}/food": ["get"] }),
@@ -312,10 +334,10 @@ describe("generated case-sensitive routes", () => {
         types: true,
       }).generate();
 
-      const wrapper = await $.read("out/routes/Pets/__id/_.middleware.ts");
+      const wrapper = await $.read("out/routes/Pets/_id_/_.middleware.ts");
       expect(wrapper).toMatch(/"\/Pets\/\{id\}": legacy\d\.middleware/u);
       expect(wrapper).toMatch(/"\/pets\/\{id\}": legacy\d\.middleware/u);
-      expect(wrapper).not.toContain('__id":');
+      expect(wrapper).not.toContain('_id_":');
     });
   });
 

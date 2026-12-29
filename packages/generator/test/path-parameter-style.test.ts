@@ -38,6 +38,41 @@ const SPEC = [
   "        name: { type: string }",
 ].join("\n");
 
+// /owners/{ownerId} reuses the inline response schema of /pets/{petId}, so its
+// types import a module named after a JSON pointer into #/paths.
+const INLINE_PATH_SCHEMA_SPEC = [
+  "openapi: 3.0.3",
+  "info: { title: Pets, version: 1.0.0 }",
+  "paths:",
+  "  /pets/{petId}:",
+  "    get:",
+  "      parameters:",
+  "        - { name: petId, in: path, required: true, schema: { type: string } }",
+  "      responses:",
+  "        '200':",
+  "          description: ok",
+  "          content:",
+  "            application/json:",
+  "              schema:",
+  "                type: object",
+  "                properties:",
+  "                  name: { type: string }",
+  "  /owners/{ownerId}:",
+  "    get:",
+  "      parameters:",
+  "        - { name: ownerId, in: path, required: true, schema: { type: string } }",
+  "      responses:",
+  "        '200':",
+  "          description: ok",
+  "          content:",
+  "            application/json:",
+  "              schema:",
+  "                $ref: '#/paths/~1pets~1{petId}/get/responses/200/content/application~1json/schema'",
+].join("\n");
+
+const INLINE_SCHEMA_MODULE =
+  "paths/~1pets~1{petId}/get/responses/200/content/application~1json/schema";
+
 const PET_CONTEXT = 'export class Context { readonly kind = "pet"; }\n';
 
 function diagnostics(files: string[]): string[] {
@@ -79,11 +114,11 @@ describe("the underscore path parameter style", () => {
 
       for (const path of [
         "out/routes/pets/mine.ts",
-        "out/routes/pets/__petId.ts",
-        "out/routes/pets/__petId/toys/__toyId.ts",
+        "out/routes/pets/_petId_.ts",
+        "out/routes/pets/_petId_/toys/_toyId_.ts",
         "out/types/paths/pets/mine.types.ts",
-        "out/types/paths/pets/__petId.types.ts",
-        "out/types/paths/pets/__petId/toys/__toyId.types.ts",
+        "out/types/paths/pets/_petId_.types.ts",
+        "out/types/paths/pets/_petId_/toys/_toyId_.types.ts",
       ]) {
         await expect($.read(path)).resolves.toBeDefined();
       }
@@ -101,21 +136,21 @@ describe("the underscore path parameter style", () => {
 
       await generate($);
 
-      expect(await $.read("out/routes/pets/__petId/toys/__toyId.ts")).toContain(
+      expect(await $.read("out/routes/pets/_petId_/toys/_toyId_.ts")).toContain(
         'Routes["/pets"]["/{petId}"]["/toys"]["/{toyId}"]',
       );
 
       const index = await $.read("out/types/index.ts");
-      expect(index).toContain('from "./paths/pets/__petId.types.js"');
+      expect(index).toContain('from "./paths/pets/_petId_.types.js"');
       expect(index).toContain('"/{petId}"');
-      expect(index).not.toContain('__petId"');
+      expect(index).not.toContain('_petId_"');
     });
   });
 
   it("resolves contexts and middleware below parameter directories", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("openapi.yaml", SPEC);
-      await $.add("out/routes/pets/__petId/_.context.ts", PET_CONTEXT);
+      await $.add("out/routes/pets/_petId_/_.context.ts", PET_CONTEXT);
 
       await generate($);
       await new ScenarioFileGenerator(
@@ -124,8 +159,8 @@ describe("the underscore path parameter style", () => {
         "underscore",
       ).generate();
 
-      expect(await $.read("out/types/paths/pets/__petId.types.ts")).toContain(
-        'from "../../../routes/pets/__petId/_.context.ts"',
+      expect(await $.read("out/types/paths/pets/_petId_.types.ts")).toContain(
+        'from "../../../routes/pets/_petId_/_.context.ts"',
       );
       expect(await $.read("out/types/_.context.ts")).toContain(
         "loadContext(path: `/pets/${string}`): PetsPetIdContext;",
@@ -134,13 +169,13 @@ describe("the underscore path parameter style", () => {
       const helpers = await $.read("out/types/helpers.ts");
       expect(helpers).toContain('"/pets/{petId}": Middleware');
       expect(helpers).toContain('"/pets/{petId}/toys": Middleware');
-      expect(helpers).not.toContain('"/pets/__petId');
+      expect(helpers).not.toContain('"/pets/_petId_');
 
       expect(
         diagnostics([
           $.path("out/routes/pets/mine.ts"),
-          $.path("out/routes/pets/__petId.ts"),
-          $.path("out/routes/pets/__petId/toys/__toyId.ts"),
+          $.path("out/routes/pets/_petId_.ts"),
+          $.path("out/routes/pets/_petId_/toys/_toyId_.ts"),
           $.path("out/types/_.context.ts"),
           $.path("out/types/helpers.ts"),
         ]),
@@ -156,14 +191,38 @@ describe("the underscore path parameter style", () => {
 
       await generate($, { prune: true });
 
-      await expect($.read("out/routes/pets/__petId.ts")).resolves.toBeDefined();
+      await expect($.read("out/routes/pets/_petId_.ts")).resolves.toBeDefined();
       await expect(
-        $.read("out/routes/pets/__petId/toys/__toyId.ts"),
+        $.read("out/routes/pets/_petId_/toys/_toyId_.ts"),
       ).resolves.toBeDefined();
       await expect(
-        $.read("out/types/paths/pets/__petId.types.ts"),
+        $.read("out/types/paths/pets/_petId_.types.ts"),
       ).resolves.toBeDefined();
       await expect($.read("out/routes/pets/stale.ts")).rejects.toThrow();
+    });
+  });
+
+  it("keeps braces out of files named after references into #/paths", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("openapi.yaml", INLINE_PATH_SCHEMA_SPEC);
+
+      await generate($);
+
+      const escaped = INLINE_SCHEMA_MODULE.replace("{petId}", "~2petId~3");
+      // The project's types and the Fetch client's own copy of them.
+      for (const directory of ["out/types", "out/client/types"]) {
+        await expect(
+          $.read(`${directory}/${escaped}.ts`),
+        ).resolves.toBeDefined();
+        await expect(
+          $.read(`${directory}/${INLINE_SCHEMA_MODULE}.ts`),
+        ).rejects.toThrow();
+      }
+
+      expect(await $.read("out/client/index.ts")).toContain(`/${escaped}.js"`);
+      expect(diagnostics([$.path("out/routes/owners/_ownerId_.ts")])).toEqual(
+        [],
+      );
     });
   });
 
@@ -171,13 +230,13 @@ describe("the underscore path parameter style", () => {
     await usingTemporaryFiles(async ($) => {
       await $.add(
         "openapi.yaml",
-        `${SPEC.replace("/pets/mine:", "/__internal:")}`,
+        `${SPEC.replace("/pets/mine:", "/_internal_:")}`,
       );
 
       await expect(generate($)).rejects.toThrow(
-        /OpenAPI path "\/__internal".*reserves for path parameters/u,
+        /OpenAPI path "\/_internal_".*reserves for path parameters/u,
       );
-      await expect($.read("out/routes/__internal.ts")).rejects.toThrow();
+      await expect($.read("out/routes/_internal_.ts")).rejects.toThrow();
     });
   });
 });

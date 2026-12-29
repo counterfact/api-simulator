@@ -3,7 +3,7 @@
  * files and directories (route handlers, contexts and path types).
  *
  * - `"braces"` (default): `routes/pets/{petId}.ts`
- * - `"underscore"`: `routes/pets/__petId.ts`
+ * - `"underscore"`: `routes/pets/_petId_.ts`
  *
  * The underscore style exists for repositories and tools that reject `{` and
  * `}` in file names. Logical route paths (`$.route("/pets/{petId}")`, the
@@ -25,9 +25,19 @@ export function isPathParameterStyle(
   return PATH_PARAMETER_STYLES.includes(value as PathParameterStyle);
 }
 
-const UNDERSCORE_PREFIX = "__";
+const UNDERSCORE = "_";
 
 const BRACED_SEGMENT = /^\{(?<name>[^{}]+)\}$/u;
+
+/** Whether `segment` is spelled like a parameter in the underscore style. */
+function isUnderscoreParameter(segment: string): boolean {
+  // `_` and `__` alone stay literal: a parameter name is never empty.
+  return (
+    segment.length > 2 &&
+    segment.startsWith(UNDERSCORE) &&
+    segment.endsWith(UNDERSCORE)
+  );
+}
 
 // Characters every common file system accepts and that ordinary file-name
 // policies (shell metacharacter rules, for example) leave alone.
@@ -46,7 +56,7 @@ function mapSegments(
  * its file extension.
  *
  * @example
- * routePathToFilePath("/pets/{petId}", "underscore"); // "/pets/__petId"
+ * routePathToFilePath("/pets/{petId}", "underscore"); // "/pets/_petId_"
  */
 export function routePathToFilePath(
   path: string,
@@ -57,7 +67,7 @@ export function routePathToFilePath(
   return mapSegments(path, (segment) => {
     const name = BRACED_SEGMENT.exec(segment)?.groups?.["name"];
 
-    return name === undefined ? segment : `${UNDERSCORE_PREFIX}${name}`;
+    return name === undefined ? segment : `${UNDERSCORE}${name}${UNDERSCORE}`;
   });
 }
 
@@ -66,7 +76,7 @@ export function routePathToFilePath(
  * system (without its file extension) to the logical route path.
  *
  * @example
- * filePathToRoutePath("/pets/__petId", "underscore"); // "/pets/{petId}"
+ * filePathToRoutePath("/pets/_petId_", "underscore"); // "/pets/{petId}"
  */
 export function filePathToRoutePath(
   path: string,
@@ -75,10 +85,7 @@ export function filePathToRoutePath(
   if (style === "braces") return path;
 
   return mapSegments(path, (segment) =>
-    segment.startsWith(UNDERSCORE_PREFIX) &&
-    segment.length > UNDERSCORE_PREFIX.length
-      ? `{${segment.slice(UNDERSCORE_PREFIX.length)}}`
-      : segment,
+    isUnderscoreParameter(segment) ? `{${segment.slice(1, -1)}}` : segment,
   );
 }
 
@@ -93,31 +100,17 @@ export function pathParameterStyleIssue(
 ): string | undefined {
   if (style === "braces") return undefined;
 
-  const segments = openApiPath.split("/");
-  // Terminal slashes do not create a file segment, so the route file is named
-  // after the last non-empty segment.
-  let fileSegmentIndex = segments.length - 1;
-  while (fileSegmentIndex > 0 && segments.at(fileSegmentIndex) === "") {
-    fileSegmentIndex -= 1;
-  }
-
-  for (const [index, segment] of segments.entries()) {
+  for (const segment of openApiPath.split("/")) {
     const name = BRACED_SEGMENT.exec(segment)?.groups?.["name"];
 
     if (name !== undefined) {
       if (!FILE_SAFE_NAME.test(name)) {
         return `the path parameter name "${name}" can only contain letters, digits, "_", "-" and "." with the underscore path parameter style`;
       }
-      if (name.endsWith(".d") && index === fileSegmentIndex) {
-        return `the final path parameter name "${name}" would produce a TypeScript declaration file (.d.ts) with the underscore path parameter style`;
-      }
     } else if (segment.includes("{") || segment.includes("}")) {
       return `the segment "${segment}" combines a path parameter with other text, which the underscore path parameter style cannot represent in a file name`;
-    } else if (
-      segment.startsWith(UNDERSCORE_PREFIX) &&
-      segment.length > UNDERSCORE_PREFIX.length
-    ) {
-      return `the literal segment "${segment}" starts with "${UNDERSCORE_PREFIX}", which the underscore path parameter style reserves for path parameters`;
+    } else if (isUnderscoreParameter(segment)) {
+      return `the literal segment "${segment}" starts and ends with "${UNDERSCORE}", which the underscore path parameter style reserves for path parameters`;
     }
   }
 

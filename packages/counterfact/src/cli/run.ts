@@ -416,6 +416,7 @@ function buildProgram(
           overlays: options.overlay ?? [],
           moduleNameFirstTag: options.moduleNameFirstTag,
           moduleNameIndex: options.moduleNameIndex,
+          pathParameterStyle,
           source,
           specs,
           typeOptions,
@@ -459,6 +460,7 @@ function buildProgram(
           basePath,
           clientOptions: resolveClientOptions(options),
           overlays: options.overlay ?? [],
+          pathParameterStyle,
           source,
           specs,
           typeOptions,
@@ -889,7 +891,7 @@ function buildProgram(
     )
     .option(
       "--path-parameter-style <style>",
-      'spell path parameters in route and type file names as {id} ("braces", the default) or __id ("underscore")',
+      'spell path parameters in route and type file names as {id} ("braces", the default) or _id_ ("underscore")',
       (value: string) => {
         try {
           return resolvePathParameterStyle(value);

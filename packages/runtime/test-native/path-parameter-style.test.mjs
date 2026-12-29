@@ -13,11 +13,11 @@ async function addUnderscoreRoutes($) {
     'export function GET() { return { body: "mine" }; }',
   );
   await $.add(
-    "pets/__petId.js",
+    "pets/_petId_.js",
     'export function GET() { return { body: "pet" }; }',
   );
   await $.add(
-    "pets/__petId/toys/__toyId.js",
+    "pets/_petId_/toys/_toyId_.js",
     'export function GET() { return { body: "toy" }; }',
   );
 }
@@ -40,7 +40,7 @@ function underscoreLoader(
 }
 
 describe("a module loader with the underscore path parameter style", () => {
-  it("registers double-underscore file names as path parameters", async () => {
+  it("registers underscore-wrapped file names as path parameters", async () => {
     await usingTemporaryFiles(async ($) => {
       await addUnderscoreRoutes($);
       const registry = new Registry();
@@ -74,11 +74,11 @@ describe("a module loader with the underscore path parameter style", () => {
       await addUnderscoreRoutes($);
       await $.add("_.context.js", 'export class Context { name = "root" }');
       await $.add(
-        "pets/__petId/_.context.js",
+        "pets/_petId_/_.context.js",
         'export class Context { name = "pet" }',
       );
       await $.add(
-        "pets/__petId/_.middleware.js",
+        "pets/_petId_/_.middleware.js",
         'export function middleware() { return "pet"; }',
       );
       const contextRegistry = new ContextRegistry();
@@ -100,7 +100,7 @@ describe("a module loader with the underscore path parameter style", () => {
       await addUnderscoreRoutes($);
       await $.add("_.context.js", 'export class Context { name = "root" }');
       await $.add(
-        "pets/__petId/_.context.js",
+        "pets/_petId_/_.context.js",
         'export class Context { name = "pet" }',
       );
       const contextRegistry = new ContextRegistry();
@@ -111,7 +111,7 @@ describe("a module loader with the underscore path parameter style", () => {
       assert.equal(contextRegistry.find("/pets/{petId}").name, "pet");
 
       const removed = once(loader, "remove");
-      await $.remove("pets/__petId/_.context.js");
+      await $.remove("pets/_petId_/_.context.js");
       await removed;
 
       assert.equal(contextRegistry.find("/pets/{petId}").name, "root");
@@ -130,7 +130,7 @@ describe("a module loader with the underscore path parameter style", () => {
       assert.equal(registry.exists("GET", "/pets/abc"), true);
 
       const removed = once(loader, "remove");
-      await $.remove("pets/__petId.js");
+      await $.remove("pets/_petId_.js");
       await removed;
 
       assert.equal(registry.exists("GET", "/pets/abc"), false);
@@ -141,13 +141,13 @@ describe("a module loader with the underscore path parameter style", () => {
 });
 
 describe("a module loader with the default braces path parameter style", () => {
-  it("treats double-underscore file names as literal segments", async () => {
+  it("treats underscore-wrapped file names as literal segments", async () => {
     await usingTemporaryFiles(async ($) => {
       await addUnderscoreRoutes($);
       const registry = new Registry();
       await new ModuleLoader($.path("."), registry).load();
 
-      assert.equal(registry.exists("GET", "/pets/__petId"), true);
+      assert.equal(registry.exists("GET", "/pets/_petId_"), true);
       assert.equal(registry.exists("GET", "/pets/abc"), false);
     });
   });

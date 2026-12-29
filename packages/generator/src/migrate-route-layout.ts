@@ -75,17 +75,22 @@ function pathMatches(files: string[], expected: string[]): boolean {
 /**
  * Finds the route a legacy module was generated for. The generated `Route`
  * type names it exactly; the file name can be spelled like a case variant,
- * because a case-insensitive file system keeps the first spelling written.
+ * because a case-insensitive file system keeps the first spelling written,
+ * and spells path parameters as `pathParameterStyle` does.
  */
 function originalPath(
   file: string,
   source: ts.SourceFile,
   group: Group,
+  pathParameterStyle: PathParameterStyle,
 ): string {
   const routes = group.map(([route]) => route);
   const typed = routeTypePath(source);
   if (typed !== undefined && routes.includes(typed)) return typed;
-  const name = "/" + file.replace(SOURCE, "");
+  const name = filePathToRoutePath(
+    "/" + file.replace(SOURCE, ""),
+    pathParameterStyle,
+  );
   if (name === "/index") {
     const root = routes.includes("/");
     if (root && routes.includes("/index"))
@@ -161,6 +166,7 @@ function preservedHandlers(
   group: Group,
   imports: Map<string, string>,
   wrapper: string,
+  pathParameterStyle: PathParameterStyle,
 ): ReadonlyArray<readonly [string, string, ts.Expression]> {
   if (!file.name.endsWith(".ts"))
     throw new Error(
@@ -168,7 +174,7 @@ function preservedHandlers(
     );
   const source = tsSource(file);
   const declared = readRoutePaths(source);
-  const physical = originalPath(file.name, source, group);
+  const physical = originalPath(file.name, source, group, pathParameterStyle);
   const alias = `legacy${imports.size + 1}`;
   imports.set(alias, modulePath(wrapper, archive(file, wrapper)));
   const result: Array<readonly [string, string, ts.Expression]> = [];
@@ -537,6 +543,7 @@ export async function migrateLegacyRoutes(
         group,
         imported,
         wrapper,
+        pathParameterStyle,
       )) {
         const key = JSON.stringify([route, method]);
         if (handlers.has(key))

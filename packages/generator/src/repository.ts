@@ -93,6 +93,29 @@ function resolveDestinationPath(destination: string, path: string): string {
   return escapePathForWindows(candidatePath);
 }
 
+/**
+ * Spells the path parameters in a repository-relative path (with its
+ * extension) as `style` names them on the file system.
+ */
+export function repositoryFilePath(
+  path: string,
+  style: PathParameterStyle,
+): string {
+  if (style === "braces") return path;
+  const extension =
+    [".types.ts", ".ts"].find((suffix) => path.endsWith(suffix)) ?? "";
+  // Route paths only have whole-segment parameters by now (the generator
+  // rejects the rest), but a module named after a reference into #/paths,
+  // such as types/paths/~1pets~1{petId}/get/…, embeds braces in a segment.
+  // A JSON pointer spells every literal "~" as "~0", so "~2" and "~3" never
+  // occur in one and can stand for "{" and "}" without a collision.
+  return (
+    routePathToFilePath(path.slice(0, path.length - extension.length), style)
+      .replaceAll("{", "~2")
+      .replaceAll("}", "~3") + extension
+  );
+}
+
 interface WriteFilesOptions {
   routes?: boolean;
   types?: boolean;
@@ -126,17 +149,8 @@ export class Repository {
    */
   public pathParameterStyle: PathParameterStyle = "braces";
 
-  /** Spells the path parameters in a repository-relative path as configured. */
   private filePath(path: string): string {
-    if (this.pathParameterStyle === "braces") return path;
-    const extension =
-      [".types.ts", ".ts"].find((suffix) => path.endsWith(suffix)) ?? "";
-    return (
-      routePathToFilePath(
-        path.slice(0, path.length - extension.length),
-        this.pathParameterStyle,
-      ) + extension
-    );
+    return repositoryFilePath(path, this.pathParameterStyle);
   }
 
   public recordRouteFile(logicalFile: string): void {

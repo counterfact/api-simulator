@@ -44,7 +44,7 @@ export interface GenerateOptions extends ClientGroupingOptions {
   httpClient?: ClientGenerationOptions | boolean;
   /**
    * How path parameters are spelled in generated route and path type file
-   * names: `{petId}` (`"braces"`, the default) or `__petId` (`"underscore"`).
+   * names: `{petId}` (`"braces"`, the default) or `_petId_` (`"underscore"`).
    */
   pathParameterStyle?: PathParameterStyle;
   prune?: boolean;
@@ -247,11 +247,10 @@ export class CodeGenerator extends EventTarget {
         // with the routes. Create it (only if missing) so a client-only
         // generation still compiles.
         await repository.createDefaultContextFile(destination);
-        await generateHttpClient(
-          specification,
-          destination,
-          client === true ? {} : client,
-        );
+        await generateHttpClient(specification, destination, {
+          ...(client === true ? {} : client),
+          pathParameterStyle,
+        });
         debug("finished generating the API client");
       } else {
         process.stderr.write(
@@ -282,6 +281,8 @@ export class CodeGenerator extends EventTarget {
   public async generateSchemas(
     repository = new Repository(),
   ): Promise<string[]> {
+    repository.pathParameterStyle =
+      this.generateOptions.pathParameterStyle ?? "braces";
     const specification = await Specification.fromFile(
       this.openapiPath,
       this.overlays,
@@ -342,6 +343,7 @@ export class CodeGenerator extends EventTarget {
 
     return generateHttpClient(specification, this.destination, {
       ...(typeof client === "object" ? client : {}),
+      pathParameterStyle: this.generateOptions.pathParameterStyle ?? "braces",
       standalone: true,
     });
   }

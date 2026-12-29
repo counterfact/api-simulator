@@ -44,7 +44,7 @@ export interface Config {
   /**
    * How path parameters are spelled in route, context and path type file
    * names: `routes/pets/{petId}.ts` (`"braces"`, the default) or
-   * `routes/pets/__petId.ts` (`"underscore"`). Applies to both generation
+   * `routes/pets/_petId_.ts` (`"underscore"`). Applies to both generation
    * and routing, so existing files must be renamed when it changes.
    */
   pathParameterStyle?: PathParameterStyle;

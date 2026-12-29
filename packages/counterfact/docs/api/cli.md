@@ -29,7 +29,7 @@ npx counterfact@latest [spec] [output] [options]
 | `--watch-routes`              | `false`            | Watch and regenerate routes only                                      |
 | `--always-fake-optionals`     | `false`            | Include optional fields in random responses                           |
 | `--prune`                     | `false`            | Remove route files that no longer exist in the spec                   |
-| `--path-parameter-style <s>`  | `braces`           | Name path parameter files `{id}` (`braces`) or `__id` (`underscore`)  |
+| `--path-parameter-style <s>`  | `braces`           | Name path parameter files `{id}` (`braces`) or `_id_` (`underscore`)  |
 | `--admin-api`                 | `false`            | Enable the Admin API at `/_counterfact/api/*`                         |
 | `--admin-api-token <token>`   | _(none)_           | Bearer token required for Admin API endpoints                         |
 | `--no-update-check`           | —                  | Disable the npm update check on startup                               |

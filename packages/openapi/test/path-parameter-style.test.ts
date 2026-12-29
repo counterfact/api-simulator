@@ -16,18 +16,18 @@ describe("routePathToFilePath", () => {
     );
   });
 
-  it("spells every whole-segment parameter with a double underscore", () => {
+  it("wraps every whole-segment parameter in underscores", () => {
     expect(
       routePathToFilePath(
         "/a/{InstitutionId}/calendars/{calendarId}/rules",
         "underscore",
       ),
-    ).toBe("/a/__InstitutionId/calendars/__calendarId/rules");
+    ).toBe("/a/_InstitutionId_/calendars/_calendarId_/rules");
   });
 
   it("converts repository-relative paths without a leading slash", () => {
     expect(routePathToFilePath("types/paths/pets/{petId}", "underscore")).toBe(
-      "types/paths/pets/__petId",
+      "types/paths/pets/_petId_",
     );
   });
 
@@ -41,27 +41,32 @@ describe("routePathToFilePath", () => {
 
 describe("filePathToRoutePath", () => {
   it("leaves paths unchanged with the default braces style", () => {
-    expect(filePathToRoutePath("/pets/__petId")).toBe("/pets/__petId");
+    expect(filePathToRoutePath("/pets/_petId_")).toBe("/pets/_petId_");
   });
 
-  it("reads double-underscore segments back as parameters", () => {
+  it("reads underscore-wrapped segments back as parameters", () => {
     expect(
-      filePathToRoutePath("/a/__InstitutionId/calendars/__id", "underscore"),
+      filePathToRoutePath("/a/_InstitutionId_/calendars/_id_", "underscore"),
     ).toBe("/a/{InstitutionId}/calendars/{id}");
   });
 
-  it("keeps reserved and bare-underscore names literal", () => {
-    expect(filePathToRoutePath("/pets/_.context", "underscore")).toBe(
-      "/pets/_.context",
-    );
-    expect(filePathToRoutePath("/pets/__", "underscore")).toBe("/pets/__");
-    expect(filePathToRoutePath("/pets/_petId", "underscore")).toBe(
-      "/pets/_petId",
-    );
+  it("keeps reserved and partly underscored names literal", () => {
+    for (const segment of [
+      "_.context",
+      "_.counterfact-legacy-0123456789abcdef",
+      "_",
+      "__",
+      "_petId",
+      "petId_",
+    ]) {
+      expect(filePathToRoutePath(`/pets/${segment}`, "underscore")).toBe(
+        `/pets/${segment}`,
+      );
+    }
   });
 
   it("inverts routePathToFilePath for compatible paths", () => {
-    const routePath = "/pets/{pet-id}/toys/{toy.id}/{toy_name}";
+    const routePath = "/pets/{pet-id}/toys/{toy.id}/{_toy_name_}/{_}";
 
     expect(
       filePathToRoutePath(
@@ -74,7 +79,7 @@ describe("filePathToRoutePath", () => {
 
 describe("pathParameterStyleIssue", () => {
   it("accepts every path with the braces style", () => {
-    expect(pathParameterStyleIssue("/__weird/{a b}.x", "braces")).toBe(
+    expect(pathParameterStyleIssue("/_weird_/{a b}.x", "braces")).toBe(
       undefined,
     );
   });
@@ -82,15 +87,15 @@ describe("pathParameterStyleIssue", () => {
   it("accepts ordinary parameters and literals with the underscore style", () => {
     expect(
       pathParameterStyleIssue(
-        "/pets/{pet-id}/toys/{toy.id}/_x/__",
+        "/pets/{pet-id}/toys/{toy.id}/_x/y_/__internal/_/__",
         "underscore",
       ),
     ).toBe(undefined);
   });
 
   it("rejects literal segments that would read back as parameters", () => {
-    expect(pathParameterStyleIssue("/__internal/status", "underscore")).toMatch(
-      /literal segment "__internal"/u,
+    expect(pathParameterStyleIssue("/_internal_/status", "underscore")).toMatch(
+      /literal segment "_internal_"/u,
     );
   });
 
@@ -100,18 +105,12 @@ describe("pathParameterStyleIssue", () => {
     );
   });
 
-  it("rejects a final parameter that would name a declaration file", () => {
-    expect(pathParameterStyleIssue("/files/{types.d}", "underscore")).toMatch(
-      /final path parameter name "types\.d"/u,
+  it("accepts a final .d parameter, which cannot name a declaration file", () => {
+    expect(routePathToFilePath("/files/{types.d}", "underscore")).toBe(
+      "/files/_types.d_",
     );
-    expect(pathParameterStyleIssue("/files/{types.d}//", "underscore")).toMatch(
-      /final path parameter name "types\.d"/u,
-    );
-  });
-
-  it("allows a .d parameter that names a directory", () => {
     expect(
-      pathParameterStyleIssue("/files/{types.d}/raw", "underscore"),
+      pathParameterStyleIssue("/files/{types.d}", "underscore"),
     ).toBeUndefined();
   });
 
@@ -126,11 +125,11 @@ describe("assertPathParameterStyleCompatible", () => {
   it("names the offending OpenAPI path", () => {
     expect(() =>
       assertPathParameterStyleCompatible(
-        ["/pets/{petId}", "/__internal"],
+        ["/pets/{petId}", "/_internal_"],
         "underscore",
       ),
     ).toThrow(
-      /Cannot generate files for the OpenAPI path "\/__internal": .*"braces" path parameter style/u,
+      /Cannot generate files for the OpenAPI path "\/_internal_": .*"braces" path parameter style/u,
     );
   });
 
