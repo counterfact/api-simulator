@@ -7,6 +7,10 @@ import { type FSWatcher, watch } from "chokidar";
 
 import ts from "typescript";
 import {
+  filePathToRoutePath,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
+import {
   adoptSpellings,
   exportedConst,
   formatStatements,
@@ -74,6 +78,7 @@ const GENERATED_FILE_COMMENT =
 
 async function collectContextFiles(
   destination: string,
+  pathParameterStyle: PathParameterStyle,
 ): Promise<ContextFileInfo[]> {
   const routesDir = nodePath.join(destination, "routes");
   const results: ContextFileInfo[] = [];
@@ -82,7 +87,7 @@ async function collectContextFiles(
     return results;
   }
 
-  await walkForContextFiles(routesDir, routesDir, results);
+  await walkForContextFiles(routesDir, routesDir, results, pathParameterStyle);
   results.sort((a, b) => b.depth - a.depth);
   const names = new Set<string>();
   for (const context of results) {
@@ -103,6 +108,7 @@ async function walkForContextFiles(
   routesDir: string,
   currentDir: string,
   results: ContextFileInfo[],
+  pathParameterStyle: PathParameterStyle,
 ): Promise<void> {
   let entries: Dirent[];
 
@@ -118,10 +124,14 @@ async function walkForContextFiles(
         routesDir,
         nodePath.join(currentDir, entry.name),
         results,
+        pathParameterStyle,
       );
     } else if (entry.name === "_.context.ts") {
       const relDir = pathRelative(routesDir, currentDir);
-      const routePath = relDir === "" ? "/" : `/${relDir}`;
+      const routePath = filePathToRoutePath(
+        relDir === "" ? "/" : `/${relDir}`,
+        pathParameterStyle,
+      );
       const depth = relDir === "" ? 0 : relDir.split("/").length;
       const importPath =
         relDir === "" ? "../routes/_.context" : `../routes/${relDir}/_.context`;
@@ -570,13 +580,17 @@ async function writeMiddlewareTypes(
 async function writeScenarioContextType(
   destination: string,
   rootDestination: string,
-  preserveStore = false,
+  preserveStore: boolean,
+  pathParameterStyle: PathParameterStyle,
 ): Promise<void> {
   const typesDir = nodePath.join(destination, "types");
   const filePath = nodePath.join(typesDir, "_.context.ts");
   const storePath = nodePath.join(rootDestination, "_.store.ts");
 
-  const contextFiles = await collectContextFiles(destination);
+  const contextFiles = await collectContextFiles(
+    destination,
+    pathParameterStyle,
+  );
   const relativeStorePath = pathRelative(typesDir, storePath);
   const storeImportPath = existsSync(storePath)
     ? `${relativeStorePath.startsWith(".") ? "" : "./"}${relativeStorePath.replace(/\.ts$/u, ".js")}`
@@ -661,12 +675,18 @@ export async function writeHelperTypes(
   destination: string,
   rootDestination = destination,
   preserveStore = false,
+  pathParameterStyle: PathParameterStyle = "braces",
 ): Promise<void> {
   const key = nodePath.resolve(destination);
   const previous = helperWrites.get(key) ?? Promise.resolve();
   const pending = (async () => {
     await previous.catch(() => undefined);
-    await writeScenarioContextType(destination, rootDestination, preserveStore);
+    await writeScenarioContextType(
+      destination,
+      rootDestination,
+      preserveStore,
+      pathParameterStyle,
+    );
     const directories = withMiddlewareTypePaths(
       (await collectRouteDirectories(destination)).sort((a, b) =>
         a.relativePath < b.relativePath
@@ -698,7 +718,10 @@ export async function writeHelperTypes(
         importDeclaration(alias, modulePath, true, false, "Middleware"),
       );
       return typeProperty(
-        directory.relativePath === "" ? "/" : `/${directory.relativePath}`,
+        filePathToRoutePath(
+          directory.relativePath === "" ? "/" : `/${directory.relativePath}`,
+          pathParameterStyle,
+        ),
         typeReference(alias),
       );
     });
@@ -848,14 +871,26 @@ export class ScenarioFileGenerator {
 
   private storeWatcher: FSWatcher | undefined;
 
-  public constructor(destination: string, rootDestination = destination) {
+  private readonly pathParameterStyle: PathParameterStyle;
+
+  public constructor(
+    destination: string,
+    rootDestination = destination,
+    pathParameterStyle: PathParameterStyle = "braces",
+  ) {
     this.destination = destination;
     this.rootDestination = rootDestination;
+    this.pathParameterStyle = pathParameterStyle;
   }
 
   /** Generates both scenario-related files once and resolves when complete. */
   public async generate(): Promise<void> {
-    await writeHelperTypes(this.destination, this.rootDestination);
+    await writeHelperTypes(
+      this.destination,
+      this.rootDestination,
+      false,
+      this.pathParameterStyle,
+    );
     await writeDefaultScenariosIndex(this.destination);
   }
 
@@ -870,11 +905,14 @@ export class ScenarioFileGenerator {
     const routesDir = nodePath.join(this.destination, "routes");
     const storePath = nodePath.join(this.rootDestination, "_.store.ts");
     const regenerate = (): void => {
-      void writeHelperTypes(this.destination, this.rootDestination).catch(
-        (error: unknown) => {
-          console.error("Failed to regenerate scenario files:", error);
-        },
-      );
+      void writeHelperTypes(
+        this.destination,
+        this.rootDestination,
+        false,
+        this.pathParameterStyle,
+      ).catch((error: unknown) => {
+        console.error("Failed to regenerate scenario files:", error);
+      });
     };
 
     this.watcher = watch(routesDir, CHOKIDAR_OPTIONS).on(

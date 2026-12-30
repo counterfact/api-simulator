@@ -1,3 +1,4 @@
+import type { PathParameterStyle } from "@counterfact/openapi";
 import type ts from "typescript";
 
 import { typeReference } from "./ast.js";
@@ -64,12 +65,15 @@ interface SchemaBinding {
 }
 
 /** Prepare the complete schema output before rendering operation-specific types. */
-export async function prepareCanonicalSchemas(specification: Specification) {
+export async function prepareCanonicalSchemas(
+  specification: Specification,
+  pathParameterStyle: PathParameterStyle = "braces",
+) {
   const collection =
     specification.getRequirement("#/swagger") === undefined
       ? "components/schemas"
       : "definitions";
-  const registry = new ScriptRegistry("types/");
+  const registry = new ScriptRegistry("types/", pathParameterStyle);
   registerCanonicalSchemas(specification, "", registry, collection);
   const modules = await canonicalModules(registry, "", collection);
   const bindings = new Map<string, SchemaBinding>();

@@ -1,3 +1,7 @@
+import {
+  routePathToFilePath,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 import createDebug from "debug";
 
 import { CaseLayout } from "./case-layout.js";
@@ -6,15 +10,42 @@ import { Script } from "./script.js";
 
 const debug = createDebug("counterfact:server:repository");
 
+/**
+ * Spells the path parameters in a repository-relative path (with its
+ * extension) as `style` names them on the file system.
+ */
+export function repositoryFilePath(
+  path: string,
+  style: PathParameterStyle,
+): string {
+  if (style === "braces") return path;
+  const extension =
+    [".types.ts", ".ts"].find((suffix) => path.endsWith(suffix)) ?? "";
+  // Route paths only have whole-segment parameters by now (the generator
+  // rejects the rest), but a module named after a reference into #/paths,
+  // such as types/paths/~1pets~1{petId}/get/…, embeds braces in a segment.
+  // A JSON pointer spells every literal "~" as "~0", so "~2" and "~3" never
+  // occur in one and can stand for "{" and "}" without a collision.
+  return (
+    routePathToFilePath(path.slice(0, path.length - extension.length), style)
+      .replaceAll("{", "~2")
+      .replaceAll("}", "~3") + extension
+  );
+}
+
 /** Registers TypeScript modules and resolves their asynchronous exports. */
 export class ScriptRegistry {
   public scripts = new Map<string, Script<this>>();
   private readonly layout = new CaseLayout();
   private readonly caseFoldedScripts = new Map<string, Script<this>>();
 
-  public constructor(private readonly caseFoldedPrefix: string) {}
+  public constructor(
+    private readonly caseFoldedPrefix: string,
+    public pathParameterStyle: PathParameterStyle = "braces",
+  ) {}
 
   public outputPath(logical: string): string {
+    logical = repositoryFilePath(logical, this.pathParameterStyle);
     return logical.startsWith(this.caseFoldedPrefix)
       ? this.layout.file(logical)
       : logical;
@@ -25,6 +56,7 @@ export class ScriptRegistry {
     debug("getting script at %s", path);
 
     assertSafeRepositoryPath(path);
+    path = repositoryFilePath(path, this.pathParameterStyle);
     // The preferred spelling can still change as modules are registered.
     const key = path.startsWith(this.caseFoldedPrefix)
       ? path.toLowerCase()

@@ -3,7 +3,28 @@ import { describe, expect, it } from "@jest/globals";
 import {
   buildStartupTelemetryProperties,
   normalizeSpecOption,
+  resolvePathParameterStyle,
 } from "../../src/cli/run.js";
+
+describe("resolvePathParameterStyle", () => {
+  it("leaves the style unset when it is not configured", () => {
+    expect(resolvePathParameterStyle(undefined)).toBeUndefined();
+  });
+
+  it("accepts the supported styles", () => {
+    expect(resolvePathParameterStyle("braces")).toBe("braces");
+    expect(resolvePathParameterStyle("underscore")).toBe("underscore");
+  });
+
+  it("rejects other values, such as a mistyped config file entry", () => {
+    expect(() => resolvePathParameterStyle("brackets")).toThrow(
+      'Invalid path parameter style "brackets". Expected one of: braces, underscore.',
+    );
+    expect(() => resolvePathParameterStyle(true)).toThrow(
+      "Invalid path parameter style true.",
+    );
+  });
+});
 
 describe("normalizeSpecOption", () => {
   describe("when given undefined", () => {

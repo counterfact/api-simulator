@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import createDebug from "debug";
 import ts from "typescript";
+import { routePathToFilePath } from "@counterfact/openapi";
 
 import {
   CaseLayout,
@@ -16,6 +17,7 @@ import {
   importDeclaration,
   parameter,
   resolveDestinationPath,
+  repositoryFilePath,
   stringType,
   typeAlias,
   typeReference,
@@ -73,12 +75,15 @@ export class Repository extends ScriptRegistry {
   }
 
   public recordRouteFile(logicalFile: string): void {
-    this.specRouteFiles.add(logicalFile);
+    this.specRouteFiles.add(
+      repositoryFilePath(logicalFile, this.pathParameterStyle),
+    );
   }
 
   public route(logicalFile: string, path: string): Script<this> {
     const existing = this.routesByPath.get(path);
     if (existing) return existing;
+    logicalFile = repositoryFilePath(logicalFile, this.pathParameterStyle);
     // The root and literal /index share the historic filename, but their
     // logical modules must remain distinct until the physical layout is built.
     const script = [...this.routesByPath.values()].some(
@@ -181,7 +186,11 @@ export class Repository extends ScriptRegistry {
     }
 
     if (routes) {
-      await migrateLegacyRoutes(destination, routeGroups);
+      await migrateLegacyRoutes(
+        destination,
+        routeGroups,
+        this.pathParameterStyle,
+      );
       await this.assertSafeRouteLayout(destination, routeGroups);
     }
 
@@ -306,7 +315,13 @@ export class Repository extends ScriptRegistry {
     if (routes) {
       await this.createDefaultContextFile(destination);
     }
-    if (types) await writeHelperTypes(destination, destination, true);
+    if (types)
+      await writeHelperTypes(
+        destination,
+        destination,
+        true,
+        this.pathParameterStyle,
+      );
   }
 
   private async assertSafeRouteLayout(
@@ -831,7 +846,12 @@ export class Repository extends ScriptRegistry {
 
     if (logicalPath !== undefined)
       directory = this.routeLayout.file(
-        ["routes", ...logicalPath.split("/").filter(Boolean)].join("/"),
+        [
+          "routes",
+          ...routePathToFilePath(logicalPath, this.pathParameterStyle)
+            .split("/")
+            .filter(Boolean),
+        ].join("/"),
       );
 
     while (directory !== "." && directory !== "routes") {

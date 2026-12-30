@@ -3,7 +3,12 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 /* eslint-disable security/detect-non-literal-fs-filename -- CLI migration cleanup operates on known child directories under config.basePath. */
 
-import { Command } from "commander";
+import {
+  isPathParameterStyle,
+  PATH_PARAMETER_STYLES,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
+import { Command, InvalidArgumentError } from "commander";
 import createDebug from "debug";
 import open from "open";
 import type { SchemaTypeOptions } from "@counterfact/generator";
@@ -73,6 +78,21 @@ const RETIRED_GENERATION_CONFIG_KEYS = new Set([
   "plugins",
   "httpClient",
 ]);
+/**
+ * Validates the `pathParameterStyle` option. Values from a config file bypass
+ * Commander's argument parser, so they are checked here as well.
+ *
+ * @throws When `value` is defined but not a supported style.
+ */
+export function resolvePathParameterStyle(
+  value: unknown,
+): PathParameterStyle | undefined {
+  if (value === undefined || isPathParameterStyle(value)) return value;
+
+  throw new Error(
+    `Invalid path parameter style ${JSON.stringify(value)}. Expected one of: ${PATH_PARAMETER_STYLES.join(", ")}.`,
+  );
+}
 
 type SpecOptionEntry = {
   source: string;
@@ -237,6 +257,7 @@ function buildProgram(
       ignoreNullable?: unknown;
       open?: boolean;
       overlay?: string[];
+      pathParameterStyle?: unknown;
       port: number;
       preferInterfaces?: unknown;
       prefix: string;
@@ -335,8 +356,12 @@ function buildProgram(
     const destinationPath = pathResolve(destination);
     const basePath = pathResolve(destinationPath);
 
+    let pathParameterStyle: PathParameterStyle | undefined;
     let typeOptions: SchemaTypeOptions;
     try {
+      pathParameterStyle = resolvePathParameterStyle(
+        options.pathParameterStyle,
+      );
       typeOptions = resolveSchemaTypeOptions(options);
     } catch (error) {
       process.stderr.write(
@@ -386,6 +411,7 @@ function buildProgram(
         const count = await generateStandalone({
           basePath,
           overlays: options.overlay ?? [],
+          pathParameterStyle,
           source,
           specs,
           typeOptions,
@@ -468,6 +494,7 @@ function buildProgram(
 
       openApiPath: source,
       overlays: options.overlay ?? [],
+      pathParameterStyle,
       port: options.port,
       proxyPaths: new Map([["", Boolean(options.proxyUrl)]]),
       proxyUrl: options.proxyUrl ?? "",
@@ -755,6 +782,17 @@ function buildProgram(
     .option(
       "--prune",
       "remove obsolete untouched route stubs and marked generated types",
+    )
+    .option(
+      "--path-parameter-style <style>",
+      'spell path parameters in route and type file names as {id} ("braces", the default) or _id_ ("underscore")',
+      (value: string) => {
+        try {
+          return resolvePathParameterStyle(value);
+        } catch (error) {
+          throw new InvalidArgumentError((error as Error).message);
+        }
+      },
     )
     .option(
       "--spec <string>",

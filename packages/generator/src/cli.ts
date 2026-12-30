@@ -1,3 +1,4 @@
+import { isPathParameterStyle } from "@counterfact/openapi";
 import { parseArgs } from "node:util";
 
 import { generateSchemas } from "./generate-schemas.js";
@@ -13,6 +14,7 @@ export async function runCli(args: string[], version: string): Promise<void> {
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "V" },
       overlay: { type: "string", multiple: true },
+      "path-parameter-style": { type: "string" },
       "enum-style": { type: "string" },
       "ignore-nullable": { type: "boolean" },
       "prefer-interfaces": { type: "boolean" },
@@ -28,6 +30,7 @@ Generate TypeScript schema modules from an OpenAPI document.
 
 Options:
   --overlay <source>   Apply an overlay (repeatable)
+  --path-parameter-style <style> Schema module naming: braces or underscore
   --enum-style <style> Named enum style: ${ENUM_STYLES.join(", ")}
   --ignore-nullable    Omit null from nullable types
   --prefer-interfaces  Declare named object schemas as interfaces
@@ -53,7 +56,16 @@ Options:
     throw new Error(`--enum-style must be one of ${ENUM_STYLES.join(", ")}.`);
   }
 
+  const pathParameterStyle = values["path-parameter-style"];
+  if (
+    pathParameterStyle !== undefined &&
+    !isPathParameterStyle(pathParameterStyle)
+  )
+    throw new Error(
+      "Invalid path parameter style: expected braces or underscore.",
+    );
   const files = await generateSchemas({
+    pathParameterStyle,
     spec,
     destination,
     overlays: values.overlay,

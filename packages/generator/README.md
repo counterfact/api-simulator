@@ -57,3 +57,5 @@ The [installed example](./examples/generate-schemas.mjs) uses both entry points
 to generate canonical schemas and add a custom module. See the [TypeScript
 building blocks](https://github.com/counterfact/api-simulator/blob/main/packages/generator/src/README.md)
 for the lower-level entry point.
+
+Use `--path-parameter-style underscore` (`pathParameterStyle: "underscore"` in library options) to select brace-free schema module filenames. The default is `braces`; OpenAPI route paths and TypeScript operation contracts retain their original spelling.

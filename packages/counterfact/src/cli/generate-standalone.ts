@@ -2,6 +2,7 @@ import {
   generateSchemas,
   type SchemaTypeOptions,
 } from "@counterfact/generator";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
@@ -105,6 +106,7 @@ export function validateStandaloneOptions({
 export interface StandaloneRunInput {
   basePath: string;
   overlays: readonly string[];
+  pathParameterStyle?: PathParameterStyle | undefined;
   source: string;
   specs?: SpecConfig[] | undefined;
   typeOptions?: SchemaTypeOptions;
@@ -117,6 +119,7 @@ export interface StandaloneRunInput {
 export async function generateStandalone({
   basePath,
   overlays,
+  pathParameterStyle,
   source,
   specs,
   typeOptions,
@@ -132,6 +135,7 @@ export async function generateStandalone({
         overlays: spec.overlays ?? overlays,
         version: spec.version?.trim() ?? "",
         typeOptions,
+        pathParameterStyle,
       })
     ).length;
   }

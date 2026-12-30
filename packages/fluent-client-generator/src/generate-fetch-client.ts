@@ -1,4 +1,5 @@
 import ts from "typescript";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 import {
   exportedConst,
@@ -415,6 +416,7 @@ export async function generateFetchClient(
   specification: Specification,
   destination: string,
   version: string,
+  pathParameterStyle: PathParameterStyle = "braces",
 ): Promise<string[]> {
   const swagger = isSwagger2(specification);
   if (!swagger && specification.getRequirement("#/swagger")) {
@@ -426,7 +428,7 @@ export async function generateFetchClient(
   const defaultBaseUrl = version2Server?.startsWith("http")
     ? version2Server
     : undefined;
-  const scripts = new ScriptRegistry("types/");
+  const scripts = new ScriptRegistry("types/", pathParameterStyle);
   const script = scripts.get("index.ts");
   // Allocate canonical module paths and export names before rendering operations.
   registerCanonicalSchemas(

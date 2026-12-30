@@ -1,6 +1,9 @@
 import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
-import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
+import {
+  getLocalOpenApiSourcePaths,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 
 import type { SchemaTypeOptions } from "@counterfact/generator";
 import { prepareCache, registerMockRoutes } from "./mock-routes.js";
@@ -12,6 +15,7 @@ import { CHOKIDAR_OPTIONS } from "./watch-options.js";
 const debug = createDebug("counterfact:typescript-generator:generate");
 
 export interface GenerateOptions {
+  pathParameterStyle?: PathParameterStyle;
   prune?: boolean;
   routes?: boolean;
   types?: boolean;
@@ -76,6 +80,8 @@ export class CodeGenerator extends EventTarget {
     deferWrite = false,
   ): Promise<void> {
     const { destination } = this;
+    repository.pathParameterStyle =
+      this.generateOptions.pathParameterStyle ?? "braces";
 
     debug("generating code from %s to %s", this.openapiPath, destination);
 

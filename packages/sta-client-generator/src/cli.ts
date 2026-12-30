@@ -19,6 +19,7 @@ const CONFIG_KEYS = new Set([
   "destination",
   "overlay",
   "enumStyle",
+  "pathParameterStyle",
   "ignoreNullable",
   "preferInterfaces",
   "validationJsdoc",
@@ -107,6 +108,10 @@ export async function runCli(argv: string[], version: string): Promise<void> {
     .option(
       "--enum-style <style>",
       "named enum style: union (default), enum, or const",
+    )
+    .option(
+      "--path-parameter-style <style>",
+      "schema module file naming: braces (default) or underscore",
     )
     .option("--ignore-nullable", "omit | null from nullable schema types")
     .option("--prefer-interfaces", "declare named object schemas as interfaces")

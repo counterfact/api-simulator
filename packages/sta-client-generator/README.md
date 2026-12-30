@@ -97,3 +97,5 @@ adapter, see the [migration guide](https://counterfact.dev/docs/features/generat
 
 The repository's installed-package tests cover these interfaces with fixtures.
 Validation against the actual consuming application is pending.
+
+Use `--path-parameter-style underscore` (`pathParameterStyle: "underscore"` in library options) to select brace-free schema module filenames. The default is `braces`; OpenAPI route paths and TypeScript operation contracts retain their original spelling.

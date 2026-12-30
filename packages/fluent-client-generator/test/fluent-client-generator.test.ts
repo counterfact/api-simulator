@@ -461,3 +461,58 @@ describe("fluent-client-generator CLI", () => {
     },
   );
 });
+
+// Referenced operation schemas use the same physical module names as simulator output.
+const INLINE_PATH_SCHEMA_SPEC = [
+  "openapi: 3.0.3",
+  "info: { title: Pets, version: 1.0.0 }",
+  "paths:",
+  "  /pets/{petId}:",
+  "    get:",
+  "      parameters:",
+  "        - { name: petId, in: path, required: true, schema: { type: string } }",
+  "      responses:",
+  "        '200':",
+  "          description: ok",
+  "          content:",
+  "            application/json:",
+  "              schema:",
+  "                type: object",
+  "                properties:",
+  "                  name: { type: string }",
+  "  /owners/{ownerId}:",
+  "    get:",
+  "      parameters:",
+  "        - { name: ownerId, in: path, required: true, schema: { type: string } }",
+  "      responses:",
+  "        '200':",
+  "          description: ok",
+  "          content:",
+  "            application/json:",
+  "              schema:",
+  "                $ref: '#/paths/~1pets~1{petId}/get/responses/200/content/application~1json/schema'",
+].join("\n");
+
+const INLINE_SCHEMA_MODULE =
+  "paths/~1pets~1{petId}/get/responses/200/content/application~1json/schema";
+
+describe("path parameter file naming", () => {
+  it("escapes braces in referenced path schema modules but keeps logical paths", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("openapi.yaml", INLINE_PATH_SCHEMA_SPEC);
+      await generateFluentClient({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+        pathParameterStyle: "underscore",
+      });
+      const escaped = INLINE_SCHEMA_MODULE.replace("{petId}", "~2petId~3");
+      await expect($.read(`out/types/${escaped}.ts`)).resolves.toBeDefined();
+      await expect(
+        $.read(`out/types/${INLINE_SCHEMA_MODULE}.ts`),
+      ).rejects.toThrow();
+      const index = await $.read("out/index.ts");
+      expect(index).toContain(`/${escaped}.js"`);
+      expect(index).toContain('"/pets/{petId}"');
+    });
+  });
+});

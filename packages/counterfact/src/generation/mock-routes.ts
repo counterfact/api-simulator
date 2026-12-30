@@ -4,6 +4,7 @@ import nodePath from "node:path";
 /* eslint-disable security/detect-non-literal-fs-filename -- generated files are written under the caller-provided destination tree. */
 
 import createDebug from "debug";
+import { assertPathParameterStyleCompatible } from "@counterfact/openapi";
 
 import { centralTypes } from "./central-types.js";
 import { ensureDirectoryExists } from "../util/ensure-directory-exists.js";
@@ -99,6 +100,10 @@ export async function registerMockRoutes(
   const openApiPaths = paths.map((_pathDefinition, key) => key);
 
   assertNoNormalizedPathCollisions(openApiPaths);
+  assertPathParameterStyleCompatible(
+    openApiPaths,
+    repository.pathParameterStyle,
+  );
 
   const securityRequirement = specification.getRequirement(
     "#/components/securitySchemes",

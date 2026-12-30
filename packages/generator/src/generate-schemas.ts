@@ -1,4 +1,8 @@
 import {
+  isPathParameterStyle,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
+import {
   canonicalModules,
   registerCanonicalSchemas,
 } from "./canonical-schemas.js";
@@ -18,6 +22,7 @@ export interface GenerateSchemasOptions {
   version?: string;
   /** Schema declaration settings. */
   typeOptions?: SchemaTypeOptions;
+  pathParameterStyle?: PathParameterStyle;
 }
 
 /**
@@ -30,7 +35,12 @@ export async function generateSchemas({
   overlays,
   version = "",
   typeOptions = {},
+  pathParameterStyle = "braces",
 }: GenerateSchemasOptions): Promise<string[]> {
+  if (!isPathParameterStyle(pathParameterStyle))
+    throw new Error(
+      "Invalid path parameter style: expected braces or underscore.",
+    );
   const specification = await Specification.fromFile(spec, overlays);
   specification.typeOptions = typeOptions;
 
@@ -40,7 +50,7 @@ export async function generateSchemas({
     );
   }
 
-  const repository = new ScriptRegistry("types/");
+  const repository = new ScriptRegistry("types/", pathParameterStyle);
   registerCanonicalSchemas(specification, version, repository);
 
   const outputPrefix = version === "" ? "" : `${version}/`;

@@ -80,3 +80,5 @@ const watcher = await watchFluentClient(options, (update) => {
 An entry's `overlays` replaces the default ordered list. `generateFluentClient()`
 and the watch results report paths relative to `destination`, with forward
 slashes.
+
+Use `--path-parameter-style underscore` (`pathParameterStyle: "underscore"` in library options) to select brace-free schema module filenames. The default is `braces`; OpenAPI route paths and TypeScript operation contracts retain their original spelling.

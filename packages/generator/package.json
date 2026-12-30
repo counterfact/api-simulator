@@ -1,6 +1,6 @@
 {
   "name": "@counterfact/generator",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Generate TypeScript contracts from OpenAPI schemas and assemble generated TypeScript modules.",
   "type": "module",
   "main": "./dist/index.js",
@@ -59,7 +59,7 @@
     "test:packed-consumer": "node test/package/generator-consumer-smoke.mjs"
   },
   "dependencies": {
-    "@counterfact/openapi": "0.1.7",
+    "@counterfact/openapi": "0.2.0",
     "debug": "4.4.3",
     "prettier": "3.9.10",
     "typescript": "6.0.3"

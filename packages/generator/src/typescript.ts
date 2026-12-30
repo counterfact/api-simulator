@@ -49,5 +49,9 @@ export { writeGeneratedFiles } from "./write-generated-files.js";
 export { sanitizeIdentifier } from "./sanitize-identifier.js";
 export { SchemaTypeCoder } from "./schema-type-coder.js";
 export { Script } from "./script.js";
-export { ScriptRegistry } from "./script-registry.js";
+export {
+  isPathParameterStyle,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
+export { repositoryFilePath, ScriptRegistry } from "./script-registry.js";
 export { TypeCoder } from "./type-coder.js";

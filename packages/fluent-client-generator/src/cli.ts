@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 
+import { isPathParameterStyle } from "@counterfact/openapi";
 import { ENUM_STYLES } from "@counterfact/generator";
 import { Command } from "commander";
 import { load as loadYaml } from "js-yaml";
@@ -16,6 +17,7 @@ interface CliOptions {
   destination?: string;
   overlay?: string[];
   enumStyle?: string;
+  pathParameterStyle?: string;
   ignoreNullable?: boolean;
   preferInterfaces?: boolean;
   validationJsdoc?: boolean;
@@ -27,6 +29,7 @@ const configKeys = new Set([
   "destination",
   "overlay",
   "enumStyle",
+  "pathParameterStyle",
   "ignoreNullable",
   "preferInterfaces",
   "validationJsdoc",
@@ -108,6 +111,10 @@ export async function runCli(
       "--enum-style <style>",
       "named enum style: union (default), enum, or const",
     )
+    .option(
+      "--path-parameter-style <style>",
+      "schema module file naming: braces (default) or underscore",
+    )
     .option("--ignore-nullable", "omit | null from nullable schema types")
     .option("--prefer-interfaces", "declare named object schemas as interfaces")
     .option("--validation-jsdoc", "document schema constraints in JSDoc")
@@ -121,7 +128,16 @@ export async function runCli(
   const file = config === undefined ? {} : await loadConfig(config);
   const options = { ...file, ...flags };
   const [source, destination] = program.args;
+  const pathParameterStyle = options.pathParameterStyle;
+  if (
+    pathParameterStyle !== undefined &&
+    !isPathParameterStyle(pathParameterStyle)
+  )
+    throw new Error(
+      "Invalid path parameter style: expected braces or underscore.",
+    );
   const input = {
+    pathParameterStyle,
     spec: source ?? options.spec ?? "",
     destination: destination ?? options.destination ?? "",
     overlays: options.overlay,

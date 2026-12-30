@@ -550,7 +550,10 @@ export async function generateClient(
     collectClientModules(specification, options),
     options.apiClassName,
   );
-  const schemas = await prepareCanonicalSchemas(specification);
+  const schemas = await prepareCanonicalSchemas(
+    specification,
+    options.pathParameterStyle,
+  );
   const contracts = new DataContracts(schemas);
   const transport = await readTransport();
   const files = [

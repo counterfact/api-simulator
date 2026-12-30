@@ -134,6 +134,8 @@ export class ApiRunner {
       nativeTs ? "routes" : ".cache",
     );
 
+    const pathParameterStyle = config.pathParameterStyle ?? "braces";
+
     this.config = {
       ...config,
       generate: { ...config.generate },
@@ -153,12 +155,14 @@ export class ApiRunner {
     this.scenarioFileGenerator = new ScenarioFileGenerator(
       modulesPath,
       config.basePath,
+      pathParameterStyle,
     );
 
+    // The generator shares this object so that start() overrides reach it.
     this.codeGenerator = new CodeGenerator(
       this.openApiPath,
       config.basePath + this.subdirectory,
-      this.config.generate,
+      Object.assign(this.config.generate, { pathParameterStyle }),
       version,
       config.overlays ?? [],
     );
@@ -186,6 +190,7 @@ export class ApiRunner {
       this.scenarioRegistry,
       groupState?.getStore,
       sendTelemetry,
+      pathParameterStyle,
     );
   }
 

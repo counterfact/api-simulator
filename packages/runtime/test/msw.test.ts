@@ -86,6 +86,24 @@ describe("createMswHandlers", () => {
     ).rejects.toThrow();
   });
 
+  it("forwards the path parameter style to the module loader", async () => {
+    const constructorArguments: unknown[][] = [];
+    class RecordingModuleLoader extends MockModuleLoader {
+      constructor(...args: unknown[]) {
+        super(args[0] as string, args[1] as Registry);
+        constructorArguments.push(args);
+      }
+    }
+
+    await (msw as any).createMswHandlers(
+      { ...mockConfig, openApiPath, pathParameterStyle: "underscore" },
+      RecordingModuleLoader,
+    );
+
+    expect(constructorArguments).toHaveLength(1);
+    expect(constructorArguments[0]![7]).toBe("underscore");
+  });
+
   it("returns handlers for valid openApiDocument", async () => {
     const handlers = await (msw as any).createMswHandlers(
       {

@@ -1,10 +1,15 @@
 import {
+  isPathParameterStyle,
+  type PathParameterStyle,
+} from "@counterfact/generator/typescript";
+import {
   isClassName,
   RESERVED_MODULE_NAMES,
   type ClientGroupingOptions,
 } from "./client-operations.js";
 
 export interface StaClientOptions {
+  pathParameterStyle?: PathParameterStyle;
   apiClassName?: string;
   moduleClassSuffix?: string;
   moduleNameFirstTag?: boolean;
@@ -13,6 +18,7 @@ export interface StaClientOptions {
 }
 
 export interface ClientGenerationOptions extends ClientGroupingOptions {
+  pathParameterStyle?: PathParameterStyle;
   apiClassName: string;
   unwrapResponseData?: boolean;
 }
@@ -82,7 +88,13 @@ export function resolveOptions(raw: unknown): ClientGenerationOptions {
     );
   }
 
+  const pathParameterStyle = options["pathParameterStyle"] ?? "braces";
+  if (!isPathParameterStyle(pathParameterStyle))
+    throw new Error(
+      "Invalid path parameter style: expected braces or underscore.",
+    );
   return {
+    pathParameterStyle,
     apiClassName,
     moduleClassSuffix,
     moduleNameIndex,

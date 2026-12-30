@@ -4,7 +4,11 @@ import { resolve } from "node:path";
 
 import type { SchemaTypeOptions } from "@counterfact/generator";
 import { Specification } from "@counterfact/generator/typescript";
-import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
+import {
+  getLocalOpenApiSourcePaths,
+  isPathParameterStyle,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 import { watch } from "chokidar";
 
 import { generateFetchClient } from "./generate-fetch-client.js";
@@ -36,6 +40,7 @@ export interface GenerateFluentClientOptions {
   overlays?: readonly string[];
   /** Schema declaration settings. */
   typeOptions?: SchemaTypeOptions;
+  pathParameterStyle?: PathParameterStyle;
 }
 
 export type FluentClientUpdate =
@@ -191,7 +196,12 @@ function planGeneration({
   destination,
   overlays = [],
   typeOptions,
+  pathParameterStyle = "braces",
 }: GenerateFluentClientOptions) {
+  if (!isPathParameterStyle(pathParameterStyle))
+    throw new Error(
+      "Invalid path parameter style: expected braces or underscore.",
+    );
   if (typeof destination !== "string" || destination.trim() === "") {
     throw new Error(
       "Supply a destination directory, for example: fluent-client-generator openapi.yaml ./client.",
@@ -215,7 +225,12 @@ function planGeneration({
     );
   }
   validateLayout(entries);
-  return { entries, destination: resolve(destination), typeOptions };
+  return {
+    entries,
+    destination: resolve(destination),
+    typeOptions,
+    pathParameterStyle,
+  };
 }
 
 async function checkOutputDirectory(
@@ -239,7 +254,12 @@ async function checkOutputDirectory(
 }
 
 async function generate(
-  { entries, destination, typeOptions }: ReturnType<typeof planGeneration>,
+  {
+    entries,
+    destination,
+    typeOptions,
+    pathParameterStyle,
+  }: ReturnType<typeof planGeneration>,
   consolidate = true,
 ): Promise<string[]> {
   const specifications = await Promise.all(
@@ -264,6 +284,7 @@ async function generate(
       specification,
       resolve(destination, ...groupParts),
       version,
+      pathParameterStyle,
     );
     files.push(...written.map((path) => [...groupParts, path].join("/")));
     if (version !== "") {
