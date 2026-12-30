@@ -3,6 +3,7 @@ import {
   CodeGenerator,
   type SchemaTypeOptions,
 } from "@counterfact/generator";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
@@ -83,6 +84,7 @@ export interface HttpClientOnlyRunInput {
   basePath: string;
   clientOptions: ClientGenerationOptions;
   overlays: readonly string[];
+  pathParameterStyle?: PathParameterStyle | undefined;
   source: string;
   specs?: SpecConfig[] | undefined;
   typeOptions?: SchemaTypeOptions;
@@ -98,6 +100,7 @@ export async function generateHttpClientOnly({
   basePath,
   clientOptions,
   overlays,
+  pathParameterStyle,
   source,
   specs,
   typeOptions = {},
@@ -108,7 +111,7 @@ export async function generateHttpClientOnly({
     const generator = new CodeGenerator(
       spec.source,
       spec.group ? pathJoin(basePath, spec.group) : basePath,
-      { httpClient: clientOptions, typeOptions },
+      { httpClient: clientOptions, pathParameterStyle, typeOptions },
       "",
       spec.overlays ?? overlays,
     );
