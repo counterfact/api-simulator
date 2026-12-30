@@ -6,6 +6,8 @@ import {
   resolvePathParameterStyle,
 } from "../../src/cli/run.js";
 
+const LOCATION_HASH_KEY = "a".repeat(64);
+
 describe("resolvePathParameterStyle", () => {
   it("leaves the style unset when it is not configured", () => {
     expect(resolvePathParameterStyle(undefined)).toBeUndefined();
@@ -162,9 +164,12 @@ describe("buildStartupTelemetryProperties", () => {
       },
       "/tmp/openapi.yaml",
       "1.2.3",
+      LOCATION_HASH_KEY,
     );
 
     expect(properties["mode"]).toBe("single-spec");
+    expect(properties["sourceKind"]).toBe("local");
+    expect(properties["specCount"]).toBe(1);
     expect(properties["updateCheck"]).toBe(true);
     expect(properties["validateRequest"]).toBe(true);
     expect(properties["validateResponse"]).toBe(true);
@@ -185,6 +190,7 @@ describe("buildStartupTelemetryProperties", () => {
       },
       "_",
       "1.2.3",
+      LOCATION_HASH_KEY,
       [
         { source: "https://example.com/v1/openapi.yaml", group: "v1" },
         { source: "/tmp/v2/openapi.yaml", group: "v2" },
@@ -192,6 +198,8 @@ describe("buildStartupTelemetryProperties", () => {
     );
 
     expect(properties["mode"]).toBe("multi-spec");
+    expect(properties["sourceKind"]).toBe("multi-spec");
+    expect(properties["specCount"]).toBe(2);
     expect(properties["generateRoutes"]).toBe(true);
     expect(properties["generateTypes"]).toBe(true);
     expect(properties["apiFileLocationHashes"]).toEqual([
@@ -210,13 +218,50 @@ describe("buildStartupTelemetryProperties", () => {
       },
       "_",
       "1.2.3",
+      LOCATION_HASH_KEY,
     );
 
     expect(properties["mode"]).toBe("without-openapi");
+    expect(properties["sourceKind"]).toBe("without-openapi");
     expect(properties["apiFileLocationHashes"]).toEqual([]);
   });
 
-  it("tracks client generation, which also generates types", () => {
+  it("classifies an HTTP OpenAPI source without recording its URL", () => {
+    const properties = buildStartupTelemetryProperties(
+      {
+        port: 3100,
+        updateCheck: true,
+        validateRequest: true,
+        validateResponse: true,
+      },
+      "https://example.com/openapi.yaml",
+      "1.2.3",
+      LOCATION_HASH_KEY,
+    );
+
+    expect(properties["sourceKind"]).toBe("remote");
+    expect(JSON.stringify(properties)).not.toContain("example.com");
+  });
+
+  it("records the client-only generation option without marking type generation", () => {
+    const properties = buildStartupTelemetryProperties(
+      {
+        generateClient: true,
+        port: 3100,
+        updateCheck: true,
+        validateRequest: true,
+        validateResponse: true,
+      },
+      "api.yaml",
+      "1.2.3",
+      LOCATION_HASH_KEY,
+    );
+
+    expect(properties["generateClient"]).toBe(true);
+    expect(properties["generateTypes"]).toBe(false);
+  });
+
+  it("tracks HTTP client generation and its generated types", () => {
     const properties = buildStartupTelemetryProperties(
       {
         generateHttpClient: true,
@@ -227,6 +272,7 @@ describe("buildStartupTelemetryProperties", () => {
       },
       "api.yaml",
       "1.2.3",
+      LOCATION_HASH_KEY,
     );
 
     expect(properties["generateHttpClient"]).toBe(true);
