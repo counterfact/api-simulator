@@ -2,14 +2,16 @@ type Schema = Record<string, unknown> | boolean;
 type ResolveUri = (base: string, reference: string) => string;
 const cache = new WeakMap<object, Record<string, unknown>>();
 let sequence = 0;
-const maps = new Set([
+/** Keywords whose value maps names to schemas. */
+export const schemaMapKeywords = new Set([
   "properties",
   "patternProperties",
   "$defs",
   "definitions",
   "dependentSchemas",
 ]);
-const children = new Set([
+/** Keywords whose value is a schema or a list of schemas. */
+export const subschemaKeywords = new Set([
   "items",
   "prefixItems",
   "allOf",
@@ -69,7 +71,7 @@ export function validationSchema(
     for (const [key, child] of Object.entries(source)) {
       const path = pointer + "/" + token(key);
       if (
-        maps.has(key) &&
+        schemaMapKeywords.has(key) &&
         typeof child === "object" &&
         child !== null &&
         !Array.isArray(child)
@@ -81,7 +83,7 @@ export function validationSchema(
             visit(node, path + "/" + token(name), resource),
           ]),
         );
-      } else if (children.has(key)) {
+      } else if (subschemaKeywords.has(key)) {
         // eslint-disable-next-line security/detect-object-injection -- key comes from own schema entries and is checked against the fixed schema-keyword sets before assignment.
         result[key] = Array.isArray(child)
           ? child.map((node, index) =>

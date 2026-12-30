@@ -2,6 +2,7 @@ import { generate, type JsonSchema } from "json-schema-faker";
 /* eslint-disable security/detect-object-injection -- OpenAPI response/content maps are spec-defined dictionaries accessed by status code, media type, and example name. */
 
 import { jsonToXml } from "./json-to-xml.js";
+import { withoutInvalidExamples } from "./schema-examples.js";
 import type {
   CookieOptions,
   OpenApiOperation,
@@ -297,7 +298,9 @@ export function createResponseBuilder(
         for (const [name, header] of Object.entries(response.headers ?? {})) {
           if (header.required && !existingHeaderNames.has(name.toLowerCase())) {
             generatedHeaders[name] = (await generate(
-              (header.schema ?? { type: "string" }) as JsonSchema,
+              withoutInvalidExamples(
+                (header.schema ?? { type: "string" }) as JsonSchema,
+              ),
               generateOptions,
             )) as string;
           }
@@ -320,9 +323,11 @@ export function createResponseBuilder(
                       ),
                     )
                   : await generate(
-                      (content[type]?.schema ?? {
-                        type: "object",
-                      }) as JsonSchema,
+                      withoutInvalidExamples(
+                        (content[type]?.schema ?? {
+                          type: "object",
+                        }) as JsonSchema,
+                      ),
                       generateOptions,
                     ),
                 content[type]?.schema,
@@ -352,7 +357,9 @@ export function createResponseBuilder(
         const body = response.examples
           ? oneOf(response.examples)
           : await generate(
-              (response.schema ?? { type: "object" }) as JsonSchema,
+              withoutInvalidExamples(
+                (response.schema ?? { type: "object" }) as JsonSchema,
+              ),
               { ...DEFAULT_GENERATE_OPTIONS, seed },
             );
 

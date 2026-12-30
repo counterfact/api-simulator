@@ -8,7 +8,7 @@ Use a custom response when a screen needs a specific body, status, header, or co
 
 | Method                         | Description                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `.random()`                    | Returns random data generated from the OpenAPI schema (uses `examples` where available) |
+| `.random()`                    | Returns random data generated from the OpenAPI schema (uses `examples` that match it)   |
 | `.example(name)`               | Returns a specific named example from the OpenAPI spec                                  |
 | `.json(content)`               | Returns a JSON body (also converts to XML automatically when the client requests it)    |
 | `.text(content)`               | Returns a plain-text body                                                               |
