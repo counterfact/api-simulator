@@ -5,6 +5,7 @@ import {
   type ClientVersion,
   type SchemaTypeOptions,
 } from "@counterfact/generator";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 import type { SpecConfig } from "../app.js";
 import { pathJoin } from "../util/forward-slash-path.js";
@@ -115,6 +116,7 @@ export interface StandaloneRunInput {
   overlays: readonly string[];
   moduleNameFirstTag?: boolean | undefined;
   moduleNameIndex?: number | undefined;
+  pathParameterStyle?: PathParameterStyle | undefined;
   source: string;
   specs?: SpecConfig[] | undefined;
   typeOptions?: SchemaTypeOptions;
@@ -130,6 +132,7 @@ export async function generateStandalone({
   overlays,
   moduleNameFirstTag,
   moduleNameIndex,
+  pathParameterStyle,
   source,
   specs,
   typeOptions = {},
@@ -144,7 +147,7 @@ export async function generateStandalone({
     const generator = new CodeGenerator(
       spec.source,
       destination,
-      { moduleNameFirstTag, moduleNameIndex, typeOptions },
+      { moduleNameFirstTag, moduleNameIndex, pathParameterStyle, typeOptions },
       version,
       spec.overlays ?? overlays,
     );

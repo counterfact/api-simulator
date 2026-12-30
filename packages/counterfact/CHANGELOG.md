@@ -1,5 +1,46 @@
 # counterfact
 
+## 4.3.0
+
+### Minor Changes
+
+- 8e37a34: Add a `pathParameterStyle` option (`--path-parameter-style underscore`) for repositories and tools that reject `{` and `}` in file names. With `underscore`, path parameters are spelled `_petId_` instead of `{petId}` in generated route, context and path type file names, and the server reads those names back as parameters. Route paths keep their braces everywhere else (`Routes["/pet"]["/{petId}"]`, `$.path`, `loadContext`, middleware keys). The default `braces` style is unchanged.
+
+### Patch Changes
+
+- Updated dependencies [8e37a34]
+  - @counterfact/openapi@0.2.0
+  - @counterfact/generator@2.3.0
+  - @counterfact/runtime@1.1.0
+  - @counterfact/repl@0.1.17
+
+## 4.2.2
+
+### Patch Changes
+
+- Updated dependencies [aa0a2f0]
+  - @counterfact/runtime@1.0.2
+  - @counterfact/repl@0.1.16
+
+## 4.2.1
+
+### Patch Changes
+
+- f81090a: Generate the Fetch client for OpenAPI documents that put `nullable` beside `$ref`, `allOf`, or other schemas without a `type`. Generation previously failed with `"nullable" cannot be used without "type"`. As in the generated types, response validators now apply `nullable` only beside a `type`.
+- Updated dependencies [f81090a]
+  - @counterfact/generator@2.2.1
+
+## 4.2.0
+
+### Minor Changes
+
+- 37a45dd: `--generate-http-client-only` now writes straight into the destination: `http-client.ts`, one class per module in `clients/` (with the `Api` class in `clients/index.ts`), and the schema types in `types/`. `types/` is written exactly as `--generate-schemas-only` writes it, so each type keeps its name from the OpenAPI document, and a package that publishes those types gets the same files either way. The `http-client/` directory and `data-contracts.ts` are no longer written; delete `http-client/` left by 4.1.0. Because the types keep their schema names, `--type-prefix` and `--type-suffix` are rejected with a standalone client. `--generate-http-client` is unchanged.
+
+### Patch Changes
+
+- Updated dependencies [37a45dd]
+  - @counterfact/generator@2.2.0
+
 ## 4.1.0
 
 ### Minor Changes

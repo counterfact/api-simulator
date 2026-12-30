@@ -427,6 +427,7 @@ export async function counterfact<TStore = unknown>(
         buildCache: config.buildCache,
         generate: config.generate,
         openApiPath: config.openApiPath,
+        pathParameterStyle: config.pathParameterStyle ?? "braces",
         port: config.port,
         prefix: config.prefix,
         startAdminApi: config.startAdminApi ?? false,

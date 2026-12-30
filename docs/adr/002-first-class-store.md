@@ -1,16 +1,18 @@
-# ADR xxx: First-Class Shared Store
+# ADR 002: First-Class Shared Store
 
 ## Status
 
-Proposed
+Accepted
+
+Implemented in [PR #2262](https://github.com/counterfact/api-simulator/pull/2262).
 
 ## Context
 
-Counterfact now hosts multiple OpenAPI groups in one server, but a group is a
-state boundary. Each group receives its own `ContextRegistry`; only versioned
-specifications in the same group share one. That protects unrelated APIs, but
-it leaves a simulator that models a coherent multi-service product with no
-supported place to keep shared domain state.
+Counterfact can host several OpenAPI groups on one server. Each group is a
+state boundary with its own `ContextRegistry`, which versions in that group
+share. That isolation protects unrelated APIs. Before the shared store, a
+simulator modeling one product across several groups had no supported place
+for shared domain state.
 
 Context authors can use the existing `$.loadContext(path)` constructor helper
 inside an API group, yet they cannot safely use it to cross group boundaries.
@@ -18,7 +20,8 @@ Sharing a root route context by convention would conflate URL-scoped state with
 product-domain state, create generated-code ownership ambiguity, and make an
 incidental folder layout part of the simulator’s domain model.
 
-The detailed contract is in [the shared-store specification](../specifications/shared-store.md).
+See the [shared-store guide](../../packages/counterfact/docs/patterns/shared-store.md)
+for the current contract.
 
 ## Decision
 
@@ -29,17 +32,15 @@ constructors in all groups access that instance as `$.store`; route handlers
 continue to access domain behavior through their nearest `$.context`. The same
 store is also available directly in the REPL and programmatic API.
 
-The store is constructed before route contexts, remains stable across hot reload
-and stop/start cycles of the same simulator, and is not shared with another
-simulator in the same process. It owns cross-resource domain data, invariants,
-and initial domain state. Route contexts remain responsible for path- or
-API-local behavior.
+The store owns cross-resource domain data, invariants, and initial domain state.
+Route contexts remain responsible for path- or API-local behavior. Each simulator
+owns its store, which stays stable across hot reload and stop/start and is
+reconstructed on an explicit reset.
 
-The conventional path is watched even when absent. Adding `_.store.ts` to a
-running watched simulator activates the store, reloads contexts with the new
-constructor argument, and regenerates context types. Removing or breaking a
-previously loaded module retains the last good live store for that simulator;
-a new simulator without the file starts with the feature disabled.
+The conventional path is watched even when absent. Adding `_.store.ts`
+activates the store and refreshes each group's contexts. Type watching updates
+the constructor types. A broken edit or removal leaves the last working store
+available to the simulator.
 
 ## Options
 
@@ -85,17 +86,9 @@ Require simulators to share a database, file, or service outside Counterfact.
   across API groups.
 - Existing simulators stay backward compatible and group-isolated unless they
   add `<basePath>/_.store.ts`.
-- The runtime needs a dedicated store loader that preserves the live instance,
-  updates its prototype on successful reload, and adds new fields without
-  overwriting existing domain data.
-- The store watcher must observe the conventional path even before it exists,
-  coordinate context reloads when a store is first added, and trigger context
-  type regeneration when type watching is enabled.
-- When `<basePath>/_.store.ts` exists, the generator must add a typed `$.store`
-  to every group's context constructor types without changing operation,
-  middleware, or scenario types.
-- Integration tests must exercise cross-group behavior through real HTTP, and
-  unit tests must cover the store lifecycle independently.
+- When `<basePath>/_.store.ts` exists, the generator adds a typed `$.store` to
+  each group's context constructor types. Routes, middleware, and scenarios
+  access shared domain behavior through contexts.
 
 ## Advice
 

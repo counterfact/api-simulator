@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 
 import { printNode } from "../src/ast.js";
-import { type ContractNaming, DataContracts } from "../src/client-contracts.js";
+import { DataContracts } from "../src/client-contracts.js";
 import { Repository } from "../src/repository.js";
 import { Requirement } from "../src/requirement.js";
 import { Specification } from "../src/specification.js";
@@ -12,16 +12,11 @@ function specificationFor(document: Record<string, unknown>): Specification {
   return specification;
 }
 
-function contractsFor(
-  document: Record<string, unknown>,
-  naming: Partial<ContractNaming> = {},
-) {
+function contractsFor(document: Record<string, unknown>) {
   const specification = specificationFor(document);
-  const contracts = new DataContracts(specification, {
-    reserved: [],
-    ...naming,
-  });
-  const script = new Repository().get("http-client/Module.ts");
+  const repository = new Repository();
+  const contracts = new DataContracts(specification, repository);
+  const script = repository.get("clients/Module.ts");
   return { contracts, script, specification };
 }
 
@@ -76,84 +71,8 @@ const OPENAPI = {
   },
 };
 
-describe("DataContracts naming", () => {
-  it("names every schema up front, in document order, with the affixes", () => {
-    const { contracts } = contractsFor(
-      {
-        components: {
-          schemas: { "user-account": {}, Role: {}, "a/b": {} },
-        },
-      },
-      { typePrefix: "I", typeSuffix: "Dto" },
-    );
-
-    expect(contracts.entries).toEqual([
-      ["IUserAccountDto", "#/components/schemas/user-account"],
-      ["IRoleDto", "#/components/schemas/Role"],
-      ["IABDto", "#/components/schemas/a~1b"],
-    ]);
-  });
-
-  it("names Swagger 2.0 definitions", () => {
-    const { contracts } = contractsFor({
-      swagger: "2.0",
-      definitions: { Pet: {} },
-    });
-
-    expect(contracts.entries).toEqual([["Pet", "#/definitions/Pet"]]);
-  });
-
-  it("keeps names distinct regardless of case, since they are file names", () => {
-    const { contracts } = contractsFor({
-      components: { schemas: { OutputType: {}, OutPutType: {} } },
-    });
-
-    expect(contracts.entries.map(([name]) => name)).toEqual([
-      "OutputType",
-      "OutPutType2",
-    ]);
-  });
-
-  it("avoids reserved names case-insensitively", () => {
-    const { contracts } = contractsFor(
-      { components: { schemas: { "http-client": {}, users: {} } } },
-      { reserved: ["HttpClient", "Users"] },
-    );
-
-    expect(contracts.entries.map(([name]) => name)).toEqual([
-      "HttpClient2",
-      "Users2",
-    ]);
-  });
-
-  it("makes names that are not identifiers safe", () => {
-    const { contracts } = contractsFor({
-      components: { schemas: { "2fa": {} } },
-    });
-
-    expect(contracts.entries[0]![0]).toMatch(/^[A-Z_$a-z][\w$]*$/u);
-  });
-
-  it("returns the same name for the same reference and names other references lazily", () => {
-    const { contracts } = contractsFor({
-      components: { schemas: { Thing: {} } },
-    });
-
-    expect(contracts.nameFor("#/components/schemas/Thing")).toBe("Thing");
-    expect(
-      contracts.nameFor("#/components/schemas/Thing/properties/child"),
-    ).toBe("Child");
-    expect(
-      contracts.nameFor("#/components/schemas/Thing/properties/child"),
-    ).toBe("Child");
-    expect(contracts.modulePath("#/components/schemas/Thing")).toBe(
-      "types/Thing.ts",
-    );
-  });
-});
-
 describe("DataContracts types", () => {
-  it("writes unknown for a missing schema and imports referenced contracts", () => {
+  it("writes unknown for a missing schema and imports referenced schemas from types/", () => {
     const { contracts, script, specification } = contractsFor(OPENAPI);
 
     expect(printNode(contracts.type(script, undefined))).toBe("unknown");
@@ -169,7 +88,11 @@ describe("DataContracts types", () => {
         ),
       ),
     ).toBe("Thing");
-    expect(script.imports.get("Thing")?.script.path).toBe("types/Thing.ts");
+    expect(script.externalImport.get("Thing")).toEqual({
+      isType: true,
+      modulePath: "../types/Thing.js",
+      exportedName: "Thing",
+    });
   });
 
   it("merges path-level and operation-level parameters, resolving references", () => {

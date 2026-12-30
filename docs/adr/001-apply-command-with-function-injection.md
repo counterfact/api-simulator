@@ -6,11 +6,12 @@ Accepted
 
 ## Context
 
-Counterfact's REPL lets developers interact with the running mock server from the terminal. A common need is to transition the server into a specific state (e.g. "all pets sold", "service unavailable") in a reproducible, shareable way. Today, operators must manually call REPL commands one by one; there is no mechanism to save and replay a named scenario.
+Counterfact's REPL lets developers interact with the running simulator from the
+terminal. Before named scenarios, operators had to repeat REPL commands by hand
+to reproduce a state such as “all pets sold” or “service unavailable.” A named
+script lets them share that setup and run it again.
 
-The `.scenario` command is proposed to address this: given a path argument, it loads and executes a user-authored script that mutates REPL context and routes, then reports what changed.
-
-Three designs were proposed as working documents in `.github/issue-proposals/`:
+Three designs originated as working documents in `.github/issue-proposals/`:
 
 - `apply-approach-1-function-injection.md` — plain TypeScript named function exports, no framework coupling
 - `apply-approach-2-scenario-class-lifecycle.md` — a `Scenario` class interface with `setup()` / `teardown()` lifecycle hooks and a `dependencies` declaration
@@ -27,21 +28,14 @@ Three designs were proposed as working documents in `.github/issue-proposals/`:
 
 **Solution 1 (Minimalist Function Injection) is selected.**
 
-A scenario script is a TypeScript file with one or more named function exports. When `.scenario <path>` is run, Counterfact splits the argument on `/`, uses the last segment as the function name and the rest as the file path (relative to `<basePath>/repl/`), dynamically imports the module, and calls the named function with a live `Scenario$` (`$`) object:
-
-```ts
-// repl/sold-pets.ts
-import type { Scenario$ } from "../types/_.context.js";
-
-export function soldPets($: Scenario$) {
-  $.context.petService.reset();
-  $.context.petService.addPet({ id: 1, status: "sold" });
-
-  $.routes.getSoldPets = $.route("/pet/findByStatus").method("get").query({ status: "sold" });
-}
-```
-
-`Scenario$` exposes `{ context, loadContext, routes, route }`. After the function returns, Counterfact diffs the `routes` object and prints a summary of what was added or removed.
+A scenario is a named TypeScript function in the API group's `scenarios/`
+directory. `.scenario <path>` resolves the final path segment as the export
+name and the preceding segments as the module path. A name on its own uses
+`scenarios/index.ts`. In a multi-group simulator, `.scenario <group> <path>`
+selects the group. Counterfact passes a live `Scenario$` with `context`,
+`loadContext`, `routes`, and `route`, awaits the function, and prints `Applied`
+with the selected name on success. See the [scenario guide](../../packages/counterfact/docs/patterns/scenario-scripts.md)
+for command examples.
 
 Solution 1 was chosen because it introduces the smallest possible API surface, imposes no structural requirements on script authors, and integrates naturally with TypeScript `import` for composability. It is the right foundation to build on before adding lifecycle or tracking features.
 
@@ -49,7 +43,8 @@ Solution 1 was chosen because it introduces the smallest possible API surface, i
 
 ### Solution 1: Minimalist Function Injection (selected)
 
-Scripts export named functions that receive `$: Scenario$`. Counterfact resolves the file/function from the path argument and calls the function directly. Route changes are diffed and reported; context changes are not automatically tracked.
+Scripts export named functions that receive `$: Scenario$`. Counterfact resolves
+the module and export and calls the function directly.
 
 **Why chosen:** Maximum simplicity. No new abstractions, no required boilerplate. Easy to implement, test, and understand. Composability via normal `import`.
 
@@ -75,7 +70,7 @@ Identical surface syntax to Solution 1, but Counterfact wraps `context` and `rou
 
 ### Trade-offs accepted
 
-- Context changes are not automatically tracked; script authors must document or annotate context mutations manually.
+- Route and context changes are not automatically tracked. Script authors can document their mutations where readers need that detail.
 - There is no built-in teardown mechanism; reverting a scenario requires writing and calling a separate function.
 - Dependency ordering between scenarios is the script author's responsibility via normal `import`.
 
@@ -89,7 +84,6 @@ Identical surface syntax to Solution 1, but Counterfact wraps `context` and `rou
 
 - Evaluate whether `teardown` support (from Solution 2) is needed and, if so, define a clean extension point.
 - Explore adding proxy-based context diffing (from Solution 3) as an opt-in enhancement once the core command is stable.
-- Define `Scenario$` as a public exported type in `counterfact-types/`.
 
 ## Advice
 

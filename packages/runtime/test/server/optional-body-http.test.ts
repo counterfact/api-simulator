@@ -7,6 +7,7 @@ import { ContextRegistry } from "../../src/server/context-registry.js";
 function appFor(
   required: boolean | undefined,
   schema: Record<string, unknown>,
+  mediaType = "application/json",
 ) {
   const registry = new Registry();
   const contextRegistry = new ContextRegistry();
@@ -23,7 +24,7 @@ function appFor(
         patch: {
           requestBody: {
             required,
-            content: { "application/json": { schema } },
+            content: { [mediaType]: { schema } },
           },
           responses: {},
         },
@@ -94,3 +95,20 @@ it.each([
     expect(bodies).toEqual(expectedBodies);
   },
 );
+it("parses a JSON-suffix request body before validating it", async () => {
+  const { app, bodies } = appFor(
+    true,
+    {
+      type: "object",
+      required: ["enabled"],
+      properties: { enabled: { type: "boolean" } },
+    },
+    "application/merge-patch+json",
+  );
+  const response = await request(app.callback())
+    .patch("/items")
+    .set("content-type", "application/merge-patch+json")
+    .send('{"enabled":true}');
+  expect(response.status).toBe(200);
+  expect(bodies).toEqual([{ enabled: true }]);
+});

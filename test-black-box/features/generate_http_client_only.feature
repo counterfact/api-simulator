@@ -1,12 +1,12 @@
 Feature: Generate only a standalone API client
-  A developer can write just a typed API client, with its own data contracts,
-  without routes, shared types, scenarios, or a server.
+  A developer can write just a typed API client, with the schema types beside
+  it, without routes, shared types, scenarios, or a server.
 
   Scenario: Generate standalone clients for a configured portfolio
     Given a configured portfolio of grouped specs that also enables serving
     When I generate only the clients
     Then only a standalone client is written for each group
-    And each schema has its own data contract re-exported by the barrel
+    And each schema has its own type file, named as in the contract
     And the config file's serving options are reported as ignored for the client
 
   Scenario: Reject conflicting or unsupported client-only commands

@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 /* eslint-disable security/detect-non-literal-fs-filename -- openApiPath comes from startup config and is only used to read the selected OpenAPI document. */
 
+import type { PathParameterStyle } from "@counterfact/openapi";
+
 import type { DispatcherConfig } from "./runtime-config.js";
 import { ContextRegistry } from "./server/context-registry.js";
 import { Dispatcher, type DispatcherRequest } from "./server/dispatcher.js";
@@ -31,6 +33,8 @@ export type MockRequest = DispatcherRequest & { rawPath: string };
 export interface MswConfig extends DispatcherConfig {
   basePath: string;
   openApiPath: string;
+  /** How path parameters are spelled in route file names. Defaults to `"braces"`. */
+  pathParameterStyle?: PathParameterStyle;
 }
 
 const mswHandlers: MswHandlerMap = {};
@@ -96,6 +100,11 @@ export async function createMswHandlers(
     compiledPathsDirectory,
     registry,
     contextRegistry,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    config.pathParameterStyle,
   );
   await moduleLoader.load();
   const routes = registry.routes;
