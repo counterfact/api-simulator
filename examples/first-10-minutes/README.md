@@ -30,7 +30,9 @@ npm run verify
 - `npm test` starts Counterfact without the REPL, waits for readiness, drives the state/failure/reset flow over real HTTP, and awaits teardown;
 - `npm run typecheck` checks the representative client and authored handlers against the same generated contract types.
 
-The path-scoped [GitHub Actions workflow](../../.github/workflows/first-10-minutes.yml) runs those commands with Node.js 22 for changes to this example. `package-lock.json` pins its dependency tree.
+The path-scoped [GitHub Actions workflow](../../.github/workflows/first-10-minutes.yml) runs those commands with Node.js 22 for changes to this example. `package-lock.json` pins its dependency tree, including the published
+`counterfact@3.0.1` package. Use the [simulator quick start](../../packages/counterfact/docs/getting-started.md)
+for the scoped application.
 
 The JavaScript test harness is intentional: Counterfact 2.14.0 does not publish a complete TypeScript declaration for its library entry point. Handler type checking remains a separate, explicit step.
 

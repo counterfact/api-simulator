@@ -30,6 +30,14 @@ For work on generated API simulations, load the relevant product skill:
 
 Keep this file focused on cross-cutting rules that are not already covered by those skills.
 
+## Application boundaries
+
+The simulator, fluent client generator, and STA-compatible SDK generator are
+independent applications. Keep application configuration and orchestration in
+their workspaces. Use shared library exports for OpenAPI and canonical
+TypeScript generation, and run `yarn test:package-closures` when changing
+package boundaries or generated schema contracts.
+
 ## Optional Jev development judgments
 
 For bounded classification or evidence checks that would help development, load

@@ -20,8 +20,9 @@ and delegates to `runCli` in source or compiled output.
 
 `runCli(argv)` is the entrypoint. It resolves options, selects first-run behavior,
 invokes legacy compatibility checks, and starts the configured simulator.
-Programmatic consumers enter through `counterfact()` in `app.ts` and do not
-receive the CLI's prompts or migration checks.
+Programmatic consumers enter through `counterfact()` in `app.ts`. That API
+runs without terminal prompts and rejects retired generator settings both
+when configuring and when starting a simulator.
 
 Simulator orchestration and per-API generation/loading belong to `app.ts` and
 `api-runner.ts`; the HTTP/runtime implementation lives in

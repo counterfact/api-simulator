@@ -1,172 +1,184 @@
-# Generated HTTP Client
+# Generate an API client
 
-Counterfact can generate a strongly typed HTTP client, with one class per module, next to its routes and types. It is separate from the [generated Fetch client](../api/cli.md#generate-a-typed-fetch-client) in `client/`. Pass `--generate-http-client` (or set `generateHttpClient: true` in `counterfact.yaml`):
+Generate a fluent Fetch client or a self-contained, class-based SDK from
+OpenAPI (formerly Swagger). Both generators share the canonical schema types
+with the simulator. Each executable has its own output directory and config.
 
-```sh
-npx counterfact@latest openapi.yaml ./api --generate-http-client
-```
+## Generate a client
 
-The client reuses the generated `types/`, so request arguments and response data stay in step with your OpenAPI document and with your mock. `--generate-http-client` also generates types.
-
-Like `--generate-types`, `--generate-http-client` is an action flag: on its own it generates code and exits. Add other actions to keep the client up to date while the mock runs, for example `--generate-http-client --watch --serve --repl`. Clients for [versioned APIs](./multiple-versions.md) are not supported yet; Counterfact skips them with a warning.
-
-## Output
-
-```
-<output-directory>/
-├── http-client/
-│   ├── http-client.ts      # the default, fetch-based HTTP provider
-│   ├── data-contracts.ts   # a named type for every #/components/schemas entry
-│   ├── Users.ts            # one class per module (operations under /users)
-│   ├── Pets.ts
-│   └── index.ts            # re-exports everything plus the combined Api class
-├── counterfact-types/
-└── types/
-```
-
-Operations are grouped into modules by their first path segment: `/users` and `/users/{id}` both go into `Users`. Operations on `/` go into `Root`. Change the grouping with `--module-name-index <n>` (use a later path segment, such as `1` for `/v1/users`) or `--module-name-first-tag` (use the operation's first tag).
-
-Each method is named after its `operationId`, camel-cased (`Users_Search` becomes `usersSearch`). Without an `operationId`, it gets a name from its path and method: `usersList`, `usersCreate`, `usersDetail`, `usersUpdate`, `usersPartialUpdate`, and `usersDelete`.
-
-To generate only the client, without routes or the shared `types/`, see [standalone client](#standalone-client).
-
-Everything in `http-client/` is regenerated each time. Don't edit those files; Counterfact removes generated files that no longer apply and leaves any other files in the directory alone.
-
-## Calling the API
-
-```ts
-import { Api, HttpClient } from "./api/http-client/index.js";
-
-const api = new Api(new HttpClient({ baseUrl: "https://api.example.com" }));
-
-const { data: user } = await api.users.getUser(42);
-```
-
-Method arguments come in this order: path parameters, then the query object and the request body (required ones before optional ones), then `params`, which holds per-request options such as `headers`, `signal`, or `cancelToken`. Each argument is typed from the document, so a wrong path parameter, query key, or body field is a type error.
-
-Methods resolve with the `fetch` `Response`, extended with typed `data` (a 2xx body) and `error` (any other body). A non-2xx response rejects with that same object. Pass `--unwrap-response-data` to resolve with `data` instead.
-
-Bodies are read by the response's own `Content-Type`: JSON as JSON, `text/*` and XML as text, anything else as a `Blob`. A 2xx response uses the operation's `format` when it has one. Empty bodies (204, 205, 304, or `Content-Length: 0`) leave both `data` and `error` null.
-
-JSON request bodies are always sent through `JSON.stringify`, so a string body is sent as a JSON string and `null` as `null`. Multipart bodies take `Blob` and `File` values, byte arrays, and the `MultipartFile` objects (`{ data, filename, contentType, size }`) that Counterfact's shared types use for binary fields. All of these are uploaded as binary parts. Requests that share a `cancelToken` share one abort signal, and `abortRequest(token)` cancels every one of them still in flight. A body media type that the route types don't describe (anything other than JSON, URL-encoded, or multipart form data) is typed `unknown`.
-
-You can also construct a single module: `new Users(http)`.
-
-## HTTP providers
-
-All transport configuration lives in the HTTP provider, never in the generated modules. `HttpClient`, the default provider, uses `fetch`:
-
-```ts
-const http = new HttpClient<string>({
-  baseUrl: "https://api.example.com",
-  baseApiParams: { credentials: "include", headers: { "X-App": "web" } },
-  // Called for operations with OpenAPI `security`.
-  securityWorker: (token) =>
-    token ? { headers: { Authorization: `Bearer ${token}` } } : {},
-  // Send requests through your own fetch wrapper or HTTP stack.
-  customFetch: (input, init) => fetch(input, init),
-});
-
-http.setSecurityData(token);
-const api = new Api(http);
-```
-
-Every module shares the provider it was built with. You can reach it as `api.http` or `users.http`.
-
-To send requests some other way, implement `HttpProvider`:
-
-```ts
-import type {
-  FullRequestParams,
-  HttpProvider,
-  HttpResponse,
-} from "./api/http-client/index.js";
-
-class MyProvider implements HttpProvider {
-  async request<Data, Error>(
-    params: FullRequestParams,
-  ): Promise<HttpResponse<Data, Error>> {
-    // ...
-  }
-}
-
-const api = new Api(new MyProvider());
-```
-
-### Custom request options
-
-`FullRequestParams` is an interface, so you can augment it with options your HTTP stack understands. `HttpClient` passes any option it doesn't recognize to `customFetch` in its `init` argument:
-
-```ts
-declare module "./api/http-client/http-client.js" {
-  interface FullRequestParams {
-    preferAsync?: boolean;
-  }
-}
-
-await api.jobs.jobsCreate(body, { preferAsync: true });
-```
-
-## Naming options
-
-- `--module-class-suffix <suffix>` appends a suffix to every module class name.
-- `--type-prefix <prefix>` and `--type-suffix <suffix>` add a prefix or suffix to every data contract type name. A prefix cannot start with a digit.
-- `--api-class-name <name>` renames the class that combines every module. It must be a valid TypeScript class name that is not a reserved word. A module that would share its name gets a `Module` suffix.
-
-For example, to generate `UsersClient` classes and `UserDto` models:
-
-```yaml
-spec: ./openapi.json
-destination: ./api
-generateHttpClient: true
-moduleClassSuffix: Client
-typeSuffix: Dto
-```
-
-To declare data contracts as interfaces and enums, see [customize schema declarations](./generated-code.md#customize-schema-declarations).
-
-## Standalone client
-
-To get a client and nothing else, use `--generate-http-client-only` (or `generateHttpClientOnly: true` in `counterfact.yaml`):
+Generate the client with its own executable. Supply an OpenAPI document and an
+output directory.
 
 ```sh
-npx counterfact@latest openapi.yaml ./api --generate-http-client-only --module-class-suffix Client
+npx @counterfact/fluent-client-generator openapi.yaml ./client
 ```
 
-```
-<output-directory>/
-├── http-client.ts
-├── clients/
-│   ├── UsersClient.ts
-│   └── index.ts            # the Api class; also re-exports ../http-client.js
-└── types/
-    ├── User.ts             # one file per schema, including unused ones
-    └── Role.ts
+Pass `--watch` to rebuild when a local spec or overlay changes. Use `--config
+client.yaml` to configure multiple API groups or versions. Before the package is
+published, run `yarn install --immutable` and `yarn build` at the repository
+root. From there, use the built executable.
+
+```sh
+node packages/fluent-client-generator/bin/fluent-client-generator.js openapi.yaml ./client
 ```
 
-`types/` is written exactly as `--generate-schemas-only` writes it: one file per schema, named after the schema in the OpenAPI document. Because of that, `--type-prefix` and `--type-suffix` don't apply to a standalone client and are rejected.
+The output contains `index.ts`, `response-validators.ts`, and declarations for
+every named schema, including schemas no operation uses. With matching
+[schema presentation options](./generated-code.md#customize-schema-declarations),
+canonical schema files use the same names and contents as standalone schema
+generation. Put custom client code outside the generated output.
 
-A standalone client imports only its own `types/` directory, not Counterfact's shared types or `counterfact-types/`, so you can copy `http-client.ts`, `clients/`, and `types/` into another project together. Each method's request and response types are written into the module itself, importing the named types from `../types/`:
+Install the Fetch runtime package in the project that consumes the generated code.
+
+```sh
+npm install @counterfact/client
+```
+
+## Call an operation
 
 ```ts
-import type { Error } from "../types/Error.js";
-import type { User } from "../types/User.js";
+import { createClient } from "./client/index.js";
 
-getUser = (id: number, params: RequestParams = {}) =>
-  this.http.request<User, Error>({
-    path: `/users/${encodeURIComponent(String(id))}`,
-    method: "GET",
-    format: "json",
-    ...params,
-  });
+const route = createClient({ baseUrl: "https://api.example.com" });
+const result = await route("/pets/{petId}")
+  .method("get")
+  .path({ petId: 42 })
+  .send();
 ```
 
-When a schema name matches a module class, the module imports the type under an alias (for example, `Users2`).
+Use the exact path and parameter names from the spec. The builder checks required inputs before enabling `send()`. It serializes inputs according to the operation and exposes typed response statuses and bodies. Where the spec provides a supported response schema, generated validators check the result. Authentication providers belong in the `auth` option. Operations with streaming responses or multipart request bodies expose the corresponding builder methods.
 
-Counterfact removes generated files in `clients/` and `types/` that no longer apply and leaves other files alone. Files in `types/` written by `--generate-schemas-only` carry no generated header, so delete `types/` before regenerating if you want to drop removed schemas. Clients generated by earlier versions wrote `http-client/`; you can delete that directory.
+## Use API groups and versions
 
-In multipart request bodies, binary fields also accept `Blob`, `File`, and `Uint8Array` values through the `MultipartBody` type. The schema types themselves keep their JSON shape.
+For a [multi-API project](../manual/multiple-apis.md), copy the simulator's
+`spec` list into `client.yaml` and set `destination: ./client`. Run
+`npx @counterfact/fluent-client-generator --config client.yaml`.
 
-The response type is the union of the 2xx response bodies, and the error type is the union of the other responses, including `default`. When a response offers several media types, JSON is preferred. Swagger 2.0 documents are supported, with `#/definitions` written to `types/`. The [naming options](#naming-options), except the type affixes, and the [schema declaration options](./generated-code.md#customize-schema-declarations) apply. Versioned APIs are not supported yet.
+The entry point at `client/index.ts` exposes the configured groups. Include the
+configured prefix in the route path, such as `/catalog/pets/{petId}`. When
+multiple sources describe the same path and method, the first source in the
+configuration wins.
 
-`--generate-http-client-only` runs once and exits. It cannot be combined with routes, types, watching, or the server.
+For a [versioned group](./multiple-versions.md), `client/<group>/index.ts`
+selects routes by their version prefixes. Use the `versions` option for typed
+overrides such as credentials or a base URL for a particular version. The leaf
+at `client/<group>/<version>/index.ts` exposes that version's paths relative to
+the base URL you supply.
+
+## Generate a standalone class client
+
+Use the separate `@counterfact/sta-client-generator` application to generate a self-contained, class-based SDK. Supply the OpenAPI document and an output directory, with any grouping and naming options.
+
+```sh
+npx @counterfact/sta-client-generator openapi.yaml ./generated --module-class-suffix Client
+```
+
+The generator writes `http-client.ts`, `clients/index.ts`, one module file per class in `clients/`, and canonical schema declarations in `types/`. In the example, a `/users` path produces `UsersClient`. For an OpenAPI 3.x document, use the same schema presentation settings as `counterfact-schemas` to get identical canonical schema files. For Swagger 2.0, schemas come from `definitions`.
+
+Before publication, use the built executable from the repository root after
+running `yarn install --immutable` and `yarn build`.
+
+```sh
+node packages/sta-client-generator/bin/sta-client-generator.js openapi.yaml ./generated --module-class-suffix Client
+```
+
+Use `--config sdk.yaml` to store the inputs and options. A config may specify several unversioned specs with distinct groups and writes the same layout under each group's subdirectory.
+
+Use the emitted transport with an individual module or the aggregate class.
+
+```ts
+import { HttpClient } from "./generated/http-client.js";
+import { Api } from "./generated/clients/index.js";
+import { UsersClient } from "./generated/clients/UsersClient.js";
+
+const transport = new HttpClient({ baseUrl: "https://api.example.com" });
+const api = new Api(transport);
+const users = new UsersClient(transport);
+```
+
+### Migrate from the published client generators
+
+To upgrade a simulator-only project from 4.2.0, keep using
+`npx counterfact@latest` and `import { counterfact } from "counterfact"`.
+If your project pins the simulator in `package.json`, update that dependency
+when you are ready to upgrade. If your workflow also generates clients, move
+that step to the corresponding generator.
+
+#### CLI and configuration
+
+- For `--generate-client` or `generateClient: true`, run
+  `npx @counterfact/fluent-client-generator openapi.yaml ./client`. For a
+  portfolio, move `spec`, `destination`, overlays, and schema settings into
+  `client.yaml` and pass `--config client.yaml`.
+- The simulator generates and watches mock artifacts and leaves previously
+  generated client files in place. Use the fluent generator's `--watch` for
+  client files. For one spec, choose the old `client/` directory to keep
+  imports stable. For a portfolio, change imports from `<group>/client/` to
+  `client/<group>/`, including imports for individual versions.
+- For `--generate-http-client-only` or `generateHttpClientOnly: true`, run
+  `npx @counterfact/sta-client-generator openapi.yaml ./sdk`. For
+  `--generate-http-client` or `generateHttpClient: true`, run simulator
+  generation separately. The SDK retains the 4.2 standalone layout with
+  `http-client.ts`, `clients/`, and `types/`.
+- If your project used the earlier `--generate-client-only` flag or
+  `generateClientOnly` setting for a class client, use the STA command above.
+- If you used experimental `--generate-plugins`, `generatePlugins`, or
+  `plugins` for the class SDK, put that spec, destination, and SDK settings in
+  `sdk.yaml` and run `npx @counterfact/sta-client-generator --config sdk.yaml`.
+  The simulator reports retired client options before starting.
+- Set `moduleNameIndex`, `moduleNameFirstTag`, `moduleClassSuffix`,
+  `apiClassName`, and `unwrapResponseData` in the SDK config or pass the SDK
+  flags. Use an import alias such as `import type { User as UserDto }` in place
+  of `typePrefix` or `typeSuffix`.
+
+#### Programmatic APIs and generated imports
+
+- Replace `generateHttpClient()`, `CodeGenerator.generateHttpClientOnly()`,
+  `GenerateOptions.httpClient`, or nested simulator
+  `generate.httpClient`, `generate.moduleNameFirstTag`, and
+  `generate.moduleNameIndex` with `generateStaClient({ spec, destination })`
+  from `@counterfact/sta-client-generator`. Set class options through its
+  `StaClientOptions` in place of `ClientGenerationOptions` and `isClassName`.
+- For mock generation and orchestration, use the simulator's public
+  `counterfact()` API. For schema-only work, use
+  `generateSchemas({ spec, destination })` from `@counterfact/generator`
+  or the `counterfact-schemas` command. For fluent generation, use
+  `generateFluentClient()` or `watchFluentClient()` in the fluent package.
+  The generator package root provides schema generation and options;
+  `@counterfact/generator/typescript` provides shared TypeScript utilities.
+- Retire imports from `@counterfact/generator/experimental`. Custom tools
+  can use the ordinary shared exports from `@counterfact/generator/typescript`
+  directly and own their execution and configuration.
+- Replace `wrapSta(createSdk)` and the adapter's package-level exports with
+  the emitted `Api`, `HttpClient`, and `HttpProvider`. Import `ContentType`,
+  `RequestParams`, and related transport types from the emitted
+  `http-client.ts`.
+- Replace `createSdk()` and `.version("v2")` with `createClient()` and
+  a full prefixed path such as `route("/v2/greeting").method("get")`.
+  A group or version entry point can narrow the available routes.
+  Use the generated fluent route builder in place of the named SDK exports
+  `defineFetchSdk`, `createFetchSdk`, `versionedFetchClient`, `NamedOperation`,
+  `NamedOperations`, and `FetchSdkDefinition` from `@counterfact/client/fetch`.
+- For old `adapterBody` and transport-helper calls such as
+  `appendMultipartField`, `isJsonMediaType`, `matchMediaType`, and
+  `mediaTypeOf`, use the fluent builder or generated transport. The fluent
+  builder's `body()` accepts `FormData` or typed multipart fields.
+- Use the generated class's parameters and responses or infer operation types
+  from a fluent route in place of `OperationBody`, `OperationData`,
+  `OperationError`, `OperationHeaders`, `OperationPath`, `OperationQuery`,
+  and `OperationResponses` from `@counterfact/types`. Import schemas directly
+  from their generated modules in place of the `data-contracts.ts` barrel.
+
+When migrating an existing project, generate into a fresh directory if you
+want a clean comparison. The generators leave schema files from previous runs
+in place. After updating your imports, remove obsolete generated files such as
+the 4.1 standalone `http-client/` directory.
+
+To keep the former CLI flags, runtime adapter, or named SDK while migrating,
+pin the published `counterfact@4.2.0` toolchain. It uses
+`@counterfact/generator@2.2.0`, `@counterfact/client@0.4.0`, and
+`@counterfact/types@0.5.0`. The published
+`@counterfact/swagger-typescript-api-adapter@0.1.0` package provides `wrapSta`
+and expects the legacy generated `createSdk` contract. Keep that pairing while
+using the adapter. Use the checkout commands above or the branch's local
+tarballs to try the new applications.

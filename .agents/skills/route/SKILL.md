@@ -31,8 +31,12 @@ Implement or update route behavior in generated route files.
 - Preserve `async` as `async function ($)` when the handler uses `await`.
 - Convert generated arrow-function handlers to this form when editing them.
 
-- Use the `$` API in every handler (`$.path`, `$.query`, `$.body`, `$.response`,
-  `$.context`).
+- Read request inputs through `$`. The generated handler type includes only
+  the inputs defined for that operation. Use `$.querystring` for an OpenAPI 3.2
+  whole-query parameter and `$.context` and `$.response` for state and responses.
+- When the generated file shares case-variant paths, preserve
+  `__counterfactPaths` and the method export's full-path keys. Apply the same
+  handler type and function-expression pattern to the entry you are editing.
 - Cross-context access belongs in context methods: inject the generated
   `Context$` into the context constructor and use its `loadContext` helper.
   Route handler arguments do not expose `loadContext`.
@@ -56,7 +60,9 @@ Implement or update route behavior in generated route files.
 ```ts
 import type { Routes } from "../types/index.js";
 
-export const POST: Routes["/things"]["POST"] = function ($) {
+type Route = Routes["/things"];
+
+export const POST: Route["POST"] = function ($) {
   const created = $.context.createThing($.body);
   return $.response.status(201).json(created);
 };

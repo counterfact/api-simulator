@@ -6,7 +6,8 @@ const mocks = new ModuleMocker(globalThis);
 afterEach(() => mocks.restoreAllMocks());
 import { usingTemporaryFiles } from "using-temporary-files";
 import { ApiRunner } from "../dist/api-runner.js";
-import { CodeGenerator, ScenarioFileGenerator } from "@counterfact/generator";
+import { CodeGenerator } from "../dist/generation/code-generator.js";
+import { ScenarioFileGenerator } from "../dist/generation/scenario-file-generator.js";
 import {
   ContextRegistry,
   Dispatcher,
@@ -16,7 +17,7 @@ import {
   Transpiler,
 } from "@counterfact/runtime";
 const exampleOpenApiPath = fileURLToPath(
-  new URL("../test/fixtures/openapi/example.yaml", import.meta.url),
+  new URL("../../../test-fixtures/openapi/example.yaml", import.meta.url),
 );
 const baseConfig = {
   openApiPath: "_",

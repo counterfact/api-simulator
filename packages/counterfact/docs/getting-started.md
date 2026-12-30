@@ -1,6 +1,6 @@
 # Build the frontend. Don’t wait for the backend.
 
-Counterfact turns an OpenAPI document into a useful local API in one command.
+The Counterfact API simulator turns an OpenAPI document into a useful local API in one command.
 Use it when your frontend is ready but the backend is incomplete, unavailable,
 unstable, or owned by another team.
 
@@ -8,8 +8,8 @@ OpenAPI, formerly Swagger, describes an API’s endpoints, parameters, and respo
 
 ## Prerequisite
 
-Use Node.js 22 or newer and Counterfact 3 or newer for the examples below. Counterfact supports Swagger 2.0 and OpenAPI 3.0,
-3.1, and 3.2.
+Use Node.js 22.22 or newer. The simulator supports Swagger 2.0 and OpenAPI
+3.0, 3.1, and 3.2.
 
 ## Run one command
 
@@ -96,4 +96,5 @@ For a project or CI workflow, install Counterfact as a development dependency an
 - [First 10 minutes](./first-10-minutes.md) — create a pet, fetch it, and test an error response.
 - [Find your workflow](./usage.md) — find a guide for what you’re working on.
 - [Custom responses](./features/routes.md), [state](./features/state.md), [failures](manual/edge-cases.md), and [proxying](./features/proxy.md) — add capabilities only when the workflow needs them.
+- [Generate an API client](./features/generated-client.md) — choose a fluent Fetch client or a class-based SDK.
 - [Without OpenAPI](./features/without-openapi.md) — write routes without an OpenAPI spec.

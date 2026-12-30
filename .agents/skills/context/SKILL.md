@@ -16,8 +16,12 @@ Define and maintain stateful business logic in `_.context.ts` files.
 ## What `_.context.ts` is for
 
 A `_.context.ts` file owns state and business rules for a route subtree.
-Handlers call methods on `$.context`; they should not implement core logic
-inline.
+Counterfact gives each handler the nearest context as `$.context`. Handlers
+delegate business operations to that context.
+
+When a context needs another subtree's state, use `loadContext(path)` from
+the generated `Context$` constructor argument. Lookup stays within the same
+API group. Use the shared store for state needed across groups.
 
 ## Context class API expectations
 
@@ -43,4 +47,5 @@ inline.
 
 ## References
 
-- https://counterfact.dev/docs/features/state.html
+- [State and context objects](https://counterfact.dev/docs/features/state)
+- [Nested and connected contexts](https://counterfact.dev/docs/manual/nested-contexts)

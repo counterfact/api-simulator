@@ -3,46 +3,7 @@
 from pytest_bdd import given, scenario, then, when
 
 
-def openapi_document(title: str, schema_name: str) -> dict:
-    return {
-        "openapi": "3.0.3",
-        "info": {"title": title, "version": "1.0.0"},
-        "paths": {
-            "/things": {
-                "get": {
-                    "responses": {
-                        "200": {
-                            "description": "ok",
-                            "content": {
-                                "application/json": {
-                                    "schema": {
-                                        "$ref": f"#/components/schemas/{schema_name}"
-                                    }
-                                }
-                            },
-                        }
-                    }
-                }
-            }
-        },
-        "components": {
-            "schemas": {
-                schema_name: {
-                    "type": "object",
-                    "required": ["id"],
-                    "properties": {"id": {"type": "string"}},
-                }
-            }
-        },
-    }
-
-
-def written_files(root):
-    if not root.exists():
-        return []
-    return sorted(
-        path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
-    )
+from support.generation import openapi_document, write_portfolio, written_files
 
 
 @scenario(
@@ -61,21 +22,19 @@ def test_reject_conflicting_or_incomplete_commands():
     """Bind the rejected schema-only journey to its steps."""
 
 
+@scenario(
+    "features/generate_schemas_only.feature",
+    "Reject a quoted boolean schema setting",
+)
+def test_reject_quoted_schema_setting():
+    """Bind the invalid YAML setting journey to its steps."""
+
+
 @given(
     "a configured portfolio with grouped and versioned specs that also enables serving"
 )
 def configured_portfolio(journey):
-    definitions = [
-        ("invoices", "Invoice", {"group": "billing"}),
-        ("items-v1", "Item", {"group": "catalog", "version": "v1"}),
-        ("items-v2", "Item", {"group": "catalog", "version": "v2"}),
-    ]
-    specs = []
-    for name, schema_name, options in definitions:
-        source = journey.write_json(
-            f"contracts/{name}.json", openapi_document(name, schema_name)
-        )
-        specs.append({"source": str(source), **options})
+    specs = write_portfolio(journey)
 
     journey.output = journey.project / "schemas"
     journey.config_path = journey.write_json(
@@ -165,44 +124,22 @@ def destination_is_required(journey):
     assert not (journey.project / "Widget.ts").exists()
 
 
-@scenario(
-    "features/generate_client.feature",
-    "Generate a Fetch client for a configured portfolio",
-)
-def test_generate_clients_for_configured_portfolio():
-    """Bind the configured Fetch client journey to its steps."""
-
-
-@when("I generate only the Fetch clients")
-def generate_only_clients(journey):
-    result = journey.run_cli(
+@when("I generate schemas with ignore-nullable set to the string false")
+def generate_with_quoted_boolean(journey):
+    config = journey.write_text("counterfact.yaml", 'ignore-nullable: "false"\n')
+    journey.run_cli(
+        journey.spec_path,
+        journey.output,
         "--config",
-        journey.config_path,
-        "--generate-client",
+        config,
+        "--generate-schemas-only",
+        "--no-update-check",
     )
-    assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
-    assert "Generated Fetch client" in result.stdout
-    assert "Ignoring config file options" in result.stderr
 
 
-@then("only the client entry points, validators and referenced schemas are generated")
-def only_clients_are_written(journey):
-    assert written_files(journey.output) == [
-        "billing/index.ts",
-        "billing/response-validators.ts",
-        "billing/types/components/schemas/Invoice.ts",
-        "catalog/index.ts",
-        "catalog/v1/index.ts",
-        "catalog/v1/response-validators.ts",
-        "catalog/v1/types/components/schemas/Item.ts",
-        "catalog/v2/index.ts",
-        "catalog/v2/response-validators.ts",
-        "catalog/v2/types/components/schemas/Item.ts",
-        "index.ts",
-    ]
-    for entry in ("billing", "catalog/v1", "catalog/v2"):
-        assert "@counterfact/client/fetch" in (
-            journey.output / entry / "index.ts"
-        ).read_text()
-    for entry in ("index.ts", "catalog/index.ts"):
-        assert "export const createClient" in (journey.output / entry).read_text()
+@then("the command identifies the invalid setting and writes nothing")
+def reports_invalid_schema_setting(journey):
+    result = journey.command_results["cli"]
+    assert result.returncode == 1, f"{result.stdout}\n{result.stderr}"
+    assert "--ignore-nullable must be a boolean" in result.stderr
+    assert written_files(journey.output) == []

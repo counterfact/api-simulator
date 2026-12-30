@@ -1,12 +1,8 @@
 import type {
-  ClientOperation,
   ClientOperations,
-  ClientResult,
   ClientRouteFunction,
   ClientSecurityScheme,
   ClientSendOptions,
-  ClientStreamResult,
-  Streamable,
 } from "@counterfact/types/client-route";
 
 import {
@@ -22,8 +18,6 @@ import {
   mediaTypeOf,
 } from "./media-type.js";
 
-export { appendMultipartField } from "./multipart-form.js";
-export { isJsonMediaType, matchMediaType, mediaTypeOf } from "./media-type.js";
 export { RequestAuthenticationError } from "./fetch-auth.js";
 export type {
   BasicCredential,
@@ -112,21 +106,6 @@ export type FetchClientOptionsWithDefault<
 > = Omit<FetchClientOptions<Auth>, "baseUrl"> & {
   baseUrl?: FetchClientOptions["baseUrl"];
 };
-
-/** Select a generated version while retaining that version's client type. */
-export function versionedFetchClient<Clients extends object>(factories: {
-  [Version in keyof Clients]: () => Clients[Version];
-}) {
-  return {
-    version<Version extends keyof Clients>(version: Version): Clients[Version] {
-      if (!Object.hasOwn(factories, version)) {
-        throw new TypeError(`Unknown API version: ${String(version)}`);
-      }
-      // eslint-disable-next-line security/detect-object-injection -- the version was checked against the generated factory's own keys.
-      return factories[version]();
-    },
-  };
-}
 
 function trimTrailingSlashes(path: string): string {
   let end = path.length;
@@ -733,7 +712,8 @@ function createSendRequest(
   };
 }
 
-type FetchRouteDefinition<Operations extends ClientOperations> = {
+/** Metadata and typed operation contracts for one mounted Fetch client. */
+export type FetchRouteDefinition<Operations extends ClientOperations> = {
   operations: FetchOperations<Operations>;
   validators: ResponseValidators;
   securitySchemes: Readonly<Record<string, ClientSecurityScheme>>;
@@ -914,226 +894,4 @@ export function createPrefixedFetchRoute<
   const Sources extends readonly FetchRouteSource[],
 >(sources: Sources): ClientRouteFunction<PrefixedContracts<Sources>> {
   return createRouteFromSources<PrefixedContracts<Sources>>(sources);
-}
-
-export interface NamedOperation {
-  readonly path: string;
-  readonly method: string;
-  readonly pathParameters: readonly string[];
-}
-
-export type NamedOperations = Readonly<
-  Record<string, Readonly<Record<string, NamedOperation>>>
->;
-
-type EmptyFields = Record<never, never>;
-
-type RequiredKeys<Fields> = {
-  [Key in keyof Fields]-?: EmptyFields extends Pick<Fields, Key> ? never : Key;
-}[keyof Fields];
-
-type NamedField<Name extends string, Value> = [keyof Value] extends [never]
-  ? object
-  : [RequiredKeys<Value>] extends [never]
-    ? { [Key in Name]?: Value }
-    : { [Key in Name]: Value };
-
-type NamedRequest<Operation extends ClientOperation> = ClientSendOptions &
-  (Operation["querystring"] extends {
-    value: infer Value;
-    required: infer Required;
-  }
-    ? Required extends true
-      ? { query: Value }
-      : { query?: Value }
-    : NamedField<"query", Operation["query"]>) &
-  NamedField<"headers", Operation["headers"]> &
-  NamedField<"cookies", Operation["cookies"]> &
-  (Operation["bodyRequired"] extends true
-    ? { body: Operation["body"] }
-    : [Operation["body"]] extends [never]
-      ? object
-      : { body?: Operation["body"] });
-
-type NamedArguments<
-  Operation extends ClientOperation,
-  Parameters extends readonly string[],
-  Options = NamedRequest<Operation>,
-> = [
-  ...{
-    [Index in keyof Parameters]: Operation["path"][Parameters[Index] &
-      keyof Operation["path"]];
-  },
-  ...(EmptyFields extends Options ? [options?: Options] : [options: Options]),
-];
-
-type NamedMethod<
-  Operations extends ClientOperations,
-  Entry extends NamedOperation,
-> = Entry["path"] extends keyof Operations
-  ? Entry["method"] extends keyof Operations[Entry["path"]]
-    ? NamedCall<
-        Operations[Entry["path"]][Entry["method"]],
-        Entry["pathParameters"]
-      >
-    : never
-  : never;
-
-type NamedCall<
-  Operation extends ClientOperation,
-  Parameters extends readonly string[],
-> = ((
-  ...args: NamedArguments<Operation, Parameters>
-) => Promise<ClientResult<Operation>>) &
-  ([Streamable<ClientResult<Operation>>] extends [never]
-    ? object
-    : {
-        stream(
-          ...args: NamedArguments<Operation, Parameters>
-        ): Promise<ClientStreamResult<Operation>>;
-      });
-
-type NamedSdk<
-  Operations extends ClientOperations,
-  Names extends NamedOperations,
-> = {
-  [Group in keyof Names]: {
-    [Name in keyof Names[Group]]: NamedMethod<Operations, Names[Group][Name]>;
-  };
-};
-
-type RawNamedRequest = ClientSendOptions & {
-  query?: unknown;
-  headers?: Values;
-  cookies?: Values;
-  body?: unknown;
-};
-
-/** Creates grouped, named methods that use the same contract as the fluent client. */
-export function createFetchSdk<
-  Operations extends ClientOperations,
-  Names extends NamedOperations,
->(
-  operations: FetchOperations<Operations>,
-  names: Names,
-  options: FetchClientOptions,
-  validators: ResponseValidators = {},
-  securitySchemes: Readonly<Record<string, ClientSecurityScheme>> = {},
-): NamedSdk<Operations, Names> {
-  const sendRequest = createSendRequest(options, validators, securitySchemes);
-  const metadata: Readonly<
-    Record<string, Readonly<Record<string, FetchOperation>>>
-  > = operations;
-
-  return Object.fromEntries(
-    Object.entries(names).map(([group, methods]) => [
-      group,
-      Object.fromEntries(
-        Object.entries(methods).map(
-          ([name, { path, method, pathParameters }]) => {
-            const operation = inputValue(
-              inputValue(metadata, path) ?? {},
-              method,
-            );
-            if (!operation)
-              throw new TypeError(
-                `Unknown OpenAPI operation: ${method} ${path}`,
-              );
-            const invoke =
-              (stream: boolean) =>
-              async (...args: unknown[]) => {
-                const request = args.at(pathParameters.length) as
-                  RawNamedRequest | undefined;
-                const inputs: Inputs = {
-                  ...empty,
-                  path: Object.fromEntries(
-                    pathParameters.map((key, index) => [key, args.at(index)]),
-                  ),
-                  headers: request?.headers ?? empty.headers,
-                  cookies: request?.cookies ?? empty.cookies,
-                  query: operation.querystring
-                    ? empty.query
-                    : ((request?.query as Values | undefined) ?? empty.query),
-                  querystring: operation.querystring
-                    ? request?.query
-                    : undefined,
-                  body: request?.body,
-                };
-                if (!isReady(operation, inputs)) {
-                  throw new TypeError(
-                    `Missing required inputs for OpenAPI operation: ${method} ${path}`,
-                  );
-                }
-                return sendRequest(
-                  path,
-                  method,
-                  operation,
-                  inputs,
-                  request,
-                  stream,
-                );
-              };
-            const send = invoke(false);
-            return [
-              name,
-              canStream(operation)
-                ? Object.assign(send, { stream: invoke(true) })
-                : send,
-            ];
-          },
-        ),
-      ),
-    ]),
-  ) as NamedSdk<Operations, Names>;
-}
-
-/** Operation definitions attached to a generated SDK factory for adapters. */
-export interface FetchSdkDefinition<
-  Operations extends ClientOperations = ClientOperations,
-  Names extends NamedOperations = NamedOperations,
-> {
-  readonly operations: FetchOperations<Operations>;
-  readonly names: Names;
-  readonly baseUrl: string;
-  /** Carries the generated operation types without emitting schema values. */
-  readonly contracts?: Operations;
-}
-
-/** Binds the generated contract and naming metadata to its public SDK factory. */
-export function defineFetchSdk<
-  Operations extends ClientOperations,
-  Names extends NamedOperations,
-  AdapterNames extends NamedOperations,
-  Auth extends Readonly<Record<string, CredentialProvider | undefined>>,
-  Default extends string | undefined = undefined,
->(
-  definition: FetchSdkDefinition<Operations, AdapterNames> & {
-    nativeBaseUrl?: Default;
-  },
-  names: Names,
-  validators: ResponseValidators,
-  securitySchemes: Readonly<Record<string, ClientSecurityScheme>> = {},
-) {
-  type Options = Default extends string
-    ? [options?: FetchClientOptionsWithDefault<Auth>]
-    : [options: FetchClientOptions<Auth>];
-  const routeDefinition: FetchRouteDefinition<Operations> = {
-    operations: definition.operations,
-    validators,
-    securitySchemes,
-  };
-  return Object.assign(
-    (...[options]: Options) => {
-      const baseUrl = options?.baseUrl ?? definition.nativeBaseUrl;
-      if (baseUrl === undefined) throw new TypeError("Missing API baseUrl");
-      return createFetchSdk<Operations, Names>(
-        definition.operations,
-        names,
-        { ...options, baseUrl },
-        validators,
-        securitySchemes,
-      );
-    },
-    { definition, routeDefinition },
-  );
 }

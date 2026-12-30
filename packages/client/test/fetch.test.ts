@@ -53,8 +53,8 @@ it("requires a concrete content type within a multipart media range", async () =
       fetch: async (url, init) => {
         const form = await new Request(url, init).formData();
         const photo = form.get("photo");
-        if (!(photo instanceof Blob)) throw new TypeError("Expected a file");
-        contentTypes.push(photo.type);
+        expect(photo).toBeInstanceOf(Blob);
+        contentTypes.push((photo as Blob).type);
         return new Response(null, { status: 204 });
       },
     },

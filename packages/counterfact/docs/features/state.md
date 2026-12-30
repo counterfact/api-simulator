@@ -74,9 +74,8 @@ export class Context {
 > jobs, or internal architecture. See [Model the Workflow, Not the
 > Backend](../patterns/model-the-workflow.md).
 >
-> Keep context in memory. Counterfact is a development tool — starting fresh
-> each time is a feature, not a bug. In-memory state also makes the server very
-> fast.
+> Keep context in memory. A new simulator starts with fresh state. Use a
+> startup scenario when a workflow needs seed data.
 >
 > If a `_.context.ts` file has a syntax/import error, Counterfact prints a warning and skips loading that context file so the app keeps running.
 
@@ -88,7 +87,10 @@ Use the constructor’s `loadContext(path)` to connect contexts within the same 
 
 ## Loading JSON data with `readJson`
 
-Use the `readJson` function (also passed to the constructor) to load static JSON data into your context. The path is resolved relative to the `_.context.ts` file.
+Use the constructor's `readJson` helper to load static JSON data. Relative paths
+start at the loaded context module, under `.cache/` in compiled mode or under
+`routes/` in native mode. For a root context, put `mocks/seeds.json` beside
+`routes/` in the generated project. The following path works in both modes.
 
 ```ts
 // routes/_.context.ts

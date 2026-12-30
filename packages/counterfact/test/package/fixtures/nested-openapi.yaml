@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Packed simulator
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        "204":
+          description: Healthy
+  /health/check:
+    get:
+      responses:
+        "204":
+          description: Check complete
+components:
+  schemas:
+    HealthStatus:
+      type: string

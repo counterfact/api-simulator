@@ -1,6 +1,8 @@
 import ts from "typescript";
 
 import {
+  literalType,
+  objectExpression,
   typeAlias,
   typeLiteral,
   typeProperty,
@@ -25,7 +27,7 @@ const EXPORT = [ts.factory.createModifier(ts.SyntaxKind.ExportKeyword)];
  * for every value (`x-enumNames` or `x-enum-varnames`), or `undefined` when it
  * must remain a union.
  */
-export function namedEnumMembers(
+function namedEnumMembers(
   data: unknown,
 ): [name: string, value: number | string][] | undefined {
   const schema = data as Record<string, unknown> | null;
@@ -48,7 +50,7 @@ export function namedEnumMembers(
   }
   return names.map((name, index) => [
     name as string,
-    values[index] as number | string,
+    values.at(index) as number | string,
   ]);
 }
 
@@ -56,14 +58,6 @@ function memberName(name: string): ts.Identifier | ts.StringLiteral {
   return /^[A-Za-z_$][\w$]*$/u.test(name)
     ? ts.factory.createIdentifier(name)
     : ts.factory.createStringLiteral(name);
-}
-
-function valueExpression(value: number | string): ts.Expression {
-  if (typeof value === "string") return ts.factory.createStringLiteral(value);
-  const literal = ts.factory.createNumericLiteral(Math.abs(value));
-  return value < 0
-    ? ts.factory.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, literal)
-    : literal;
 }
 
 export class SchemaTypeCoder extends TypeCoder {
@@ -126,7 +120,7 @@ export class SchemaTypeCoder extends TypeCoder {
           members.map(([member, value]) =>
             ts.factory.createEnumMember(
               memberName(member),
-              valueExpression(value),
+              literalType(value).literal,
             ),
           ),
         ),
@@ -141,13 +135,11 @@ export class SchemaTypeCoder extends TypeCoder {
             undefined,
             undefined,
             ts.factory.createAsExpression(
-              ts.factory.createObjectLiteralExpression(
-                members.map(([member, value]) =>
-                  ts.factory.createPropertyAssignment(
-                    memberName(member),
-                    valueExpression(value),
-                  ),
-                ),
+              objectExpression(
+                members.map(([member, value]) => [
+                  member,
+                  literalType(value).literal,
+                ]),
                 true,
               ),
               typeReference("const"),

@@ -16,12 +16,17 @@ Paths below are relative to the base path.
 | GET    | `/contexts`        | Returns `data.paths` and `data.contexts`.                                                                           |
 | GET    | `/contexts/<path>` | Returns `data.path` and `data.context` for a context subtree.                                                       |
 | POST   | `/contexts/<path>` | Accepts a JSON object and updates the context through the registry. Returns the resulting context.                  |
-| GET    | `/routes`          | Returns `data.routes`.                                                                                              |
+| GET    | `/routes`          | Returns `data.routes` with a path and a map from HTTP methods to handler source strings.                             |
 | GET    | `/config`          | Returns a configuration snapshot, including `adminApiTokenConfigured` without the token value.                      |
 | GET    | `/config/proxy`    | Returns `data.proxyUrl` and `data.proxyPaths`.                                                                      |
 | PATCH  | `/config/proxy`    | Accepts optional `proxyUrl` (string) and `proxyPaths` (array of `[path, boolean]` pairs). Updates supplied entries. |
 
-For context paths, append the route subtree without a leading slash: `/contexts/pets` addresses `/pets`. The bare `/contexts` endpoint lists contexts; it is not a root-context update endpoint.
+For context paths, append the route subtree without a leading slash.
+`/contexts/pets` addresses `/pets`. A GET can fall back to a parent context
+while still returning the requested path. Use `GET /contexts` to find
+registered paths, including the root when it has a context.
+
+The built-in Koa server handles Admin API requests before parsing JSON bodies. JSON `POST /contexts/<path>` and `PATCH /config/proxy` requests therefore return 400 on that server. Use context methods or named scenarios in the [REPL](./repl.md) to change state. Set the upstream URL at startup and use the REPL’s `.proxy on` and `.proxy off` commands to change path routing during the session.
 
 ## Responses and errors
 

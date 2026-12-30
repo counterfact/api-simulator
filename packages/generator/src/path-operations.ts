@@ -38,3 +38,24 @@ export function pathOperations(pathItem: Requirement): [Requirement, string][] {
     return [logical, method];
   });
 }
+
+/** Path parameters apply first; operation parameters override by location and name. */
+export function operationParameters(
+  pathItem: Requirement,
+  operation: Requirement,
+): Map<string, Requirement> {
+  const result = new Map<string, Requirement>();
+
+  for (const scope of [pathItem, operation]) {
+    scope.get("parameters")?.forEach((parameter) => {
+      let resolved = parameter;
+      while (resolved.isReference) resolved = resolved.reference();
+      const { in: location, name } = resolved.data as {
+        in: string;
+        name: string;
+      };
+      result.set(`${location}:${name}`, resolved);
+    });
+  }
+  return result;
+}

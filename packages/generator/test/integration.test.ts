@@ -2,7 +2,7 @@ import ts from "typescript";
 import { describe, expect, it } from "@jest/globals";
 
 import { Coder } from "../src/coder.js";
-import { Repository } from "../src/repository.js";
+import { ScriptRegistry } from "../src/script-registry.js";
 import { Requirement } from "../src/requirement.js";
 import { Specification } from "../src/specification.js";
 
@@ -24,7 +24,7 @@ describe("integration Test", () => {
       }),
     );
 
-    const repository = new Repository();
+    const repository = new ScriptRegistry("types/");
     const requirement = await specification.getRequirement("#/paths");
 
     class OperationCoder extends Coder {

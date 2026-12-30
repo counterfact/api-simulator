@@ -1,7 +1,6 @@
 import ts from "typescript";
 import { usingTemporaryFiles } from "using-temporary-files";
 import { it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { expect } from "expect";
 import { counterfact } from "../dist/app.js";
 async function eventually(assertion) {
@@ -43,122 +42,6 @@ const spec = (paths) =>
     info: { title: "Greetings", version: "1" },
     paths,
   });
-it("generates root and scoped clients with precise route contracts", async () => {
-  await usingTemporaryFiles(async ($) => {
-    await $.add(
-      "v1.json",
-      spec({ "/": operation(), "/greeting": operation() }),
-    );
-    await $.add(
-      "v2.json",
-      spec({ "/greeting": operation("locale"), "/newer": operation() }),
-    );
-    await $.add(
-      "v3.json",
-      spec({ "/greeting": { ...operation(), post: operation("name").get } }),
-    );
-    await $.add(
-      "inventory.json",
-      spec({
-        "/stock": operation(),
-        "/greeting": { post: operation("quantity").get },
-      }),
-    );
-    const [v1, v2, v3] = ["v1", "v2", "v3"].map((version) => ({
-      source: $.path(`${version}.json`),
-      group: "greetings",
-      version,
-      prefix: version === "v3" ? "/service/v2/" : `/service/${version}`,
-    }));
-    const simulator = await counterfact(
-      {
-        basePath: $.path("api"),
-        startServer: false,
-        buildCache: false,
-        watch: { routes: false, types: false },
-      },
-      [
-        v1,
-        v2,
-        {
-          source: $.path("inventory.json"),
-          group: "inventory",
-          prefix: "/service/v2",
-        },
-        v3,
-      ],
-    );
-    const { stop } = await simulator.start();
-    try {
-      const entry = "api/greetings/client/index.ts";
-      expect(await $.read(entry)).toContain('"/service/v2"');
-      const mounts = Array.from(
-        { length: 60 },
-        (_, index) =>
-          `{ prefix: "/mount${index}", definition: createV1Sdk.routeDefinition, options }`,
-      );
-      await $.add(
-        "consumer.ts",
-        `import { createPrefixedFetchRoute } from "@counterfact/client/fetch";
-         import { createClient } from "./api/client/index.js";
-         import { createClient as createGreetingsClient, createSdk } from "./api/greetings/client/index.js";
-         import { createClient as createV1Client, createSdk as createV1Sdk } from "./api/greetings/client/v1/index.js";
-         const options = { baseUrl: "https://example.test" };
-         const largeClient = createPrefixedFetchRoute([${mounts.join(",")}]);
-         largeClient("/mount59/greeting").method("get").send();
-         const route = createClient(options);
-         route("/service/v1").method("get").send();
-         route("/service/v1/").method("get").send();
-         route("/service/v1/greeting").method("get").send();
-         route("/service").segment("v2/newer").method("get").send();
-         route("/service/v2/greeting").method("get").query({ locale: "en" }).send();
-         route("/service/v2/stock").method("get").send();
-         route("/service/v2/greeting").method("post").query({ quantity: "1" }).send();
-         // @ts-expect-error Inventory precedes v3 in config order.
-         route("/service/v2/greeting").method("post").query({ name: "Avery" });
-         const greetings = createGreetingsClient(options);
-         greetings("/service/v2/greeting").method("post").query({ name: "Avery" }).send();
-         // @ts-expect-error The scoped client excludes the inventory group.
-         greetings("/service/v2/stock");
-         createV1Client(options)("/greeting").method("get").send();
-         // @ts-expect-error Only v2 has this route.
-         route("/service/v1/newer");
-         // @ts-expect-error Only v2 has this query parameter.
-         route("/service/v1/greeting").method("get").query({ locale: "en" });
-         // @ts-expect-error The configured prefix belongs in the route path.
-         route("/greeting");
-         // @ts-expect-error The fluent client selects versions by URL.
-         route.version("v2");
-         // @ts-expect-error This version does not exist.
-         createSdk(options).version("v4");`,
-      );
-      const clientDist = new URL("../../client/dist/", import.meta.url);
-      const program = ts.createProgram([$.path("consumer.ts")], {
-        strict: true,
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-        moduleResolution: ts.ModuleResolutionKind.Bundler,
-        paths: {
-          "@counterfact/client/*": [
-            fileURLToPath(new URL("*.d.ts", clientDist)),
-          ],
-        },
-      });
-      expect(
-        ts
-          .getPreEmitDiagnostics(program)
-          .map((diagnostic) =>
-            ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
-          ),
-      ).toEqual([]);
-    } finally {
-      await stop();
-    }
-  });
-});
 
 it(
   "retains sibling versions when either watched specification changes",
@@ -167,6 +50,13 @@ it(
     await usingTemporaryFiles(async ($) => {
       await $.add("v1.json", spec({ "/greeting": operation() }));
       await $.add("v2.json", spec({ "/greeting": operation() }));
+      const retiredClients = [
+        "api/client/index.ts",
+        "api/greetings/client/index.ts",
+        "api/greetings/client/v1/index.ts",
+      ];
+      const oldClient = "// Previously generated client\n";
+      for (const client of retiredClients) await $.add(client, oldClient);
       const simulator = await counterfact(
         {
           basePath: $.path("api"),
@@ -190,6 +80,8 @@ it(
       };
       try {
         await expectBothVersions();
+        for (const client of retiredClients)
+          expect(await $.read(client)).toBe(oldClient);
         await $.add(
           "v2.json",
           spec({
@@ -274,6 +166,11 @@ it(
             '"/newer"',
           );
         });
+        for (const client of retiredClients)
+          expect(await $.read(client)).toBe(oldClient);
+        await expect(
+          $.read("api/greetings/client/v2/index.ts"),
+        ).rejects.toThrow();
       } finally {
         await stop();
       }

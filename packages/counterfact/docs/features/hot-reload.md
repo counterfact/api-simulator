@@ -4,6 +4,12 @@ Save a route or context file and the running server picks it up without restarti
 
 For example, with `stock = 10` in your context source, purchases can reduce live stock to 7. Saving an unrelated method edit keeps stock at 7. Changing the initializer to `stock = 20` sets live stock to 20; unrelated fields keep their current values. For a fresh baseline across all managed state, use [simulator reset](./programmatic-api.md#resetting-a-running-simulator).
 
+An unrelated route edit keeps class instances stored in an unchanged context.
+If a change to the context module or one of its dependencies causes its
+constructor to run again, a field initialized with a new class instance can
+replace the live value. Use reset when a change needs to rebuild private fields
+or instance closures.
+
 This makes it fast to set up edge cases like:
 
 - What does the UI do 8 clicks deep when the server returns a 500?

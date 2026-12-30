@@ -1,10 +1,12 @@
 # Automatic sample responses
 
-Counterfact generates handlers that return sample data from the response schema. Use this to connect a frontend before implementing custom behavior. These responses model the contract's shape; they do not model relationships or changes between requests.
+Counterfact generates handlers that can return sample data from the response schema. Use this to connect a frontend before implementing custom behavior. Each sample response follows the contract independently of earlier requests.
 
 ## Use the generated response
 
-Start Counterfact with your specification and inspect an operation's route file:
+Start Counterfact with your specification and inspect an operation's route file.
+For a response with a body schema, the generated handler can call `.random()`.
+A response such as 204 with no content uses `.empty()`.
 
 Keep the generated `Routes` import and select your operation by path and method. These examples use `GET /pet/{petId}`; use the path declared in your own spec. Counterfact supplies the handler’s `$` argument, including its response builder; see [handler arguments](../api/handlers.md).
 
@@ -22,7 +24,9 @@ Send a request to that operation. The response uses the selected status's OpenAP
 
 ## Select a named example
 
-For a predictable screen state, define a named example on the response media type in OpenAPI. For example, add this response definition to a GET operation whose 200 JSON schema permits the shown pet:
+For a predictable screen state, define a named example on the response media
+type in OpenAPI 3.x. This response definition fits a GET operation whose 200
+JSON schema permits the shown pet.
 
 ```yaml
 responses:

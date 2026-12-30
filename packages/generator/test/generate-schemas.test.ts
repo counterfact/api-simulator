@@ -1,42 +1,8 @@
 import { usingTemporaryFiles } from "using-temporary-files";
 import ts from "typescript";
 
-import { CodeGenerator } from "../src/code-generator.js";
-
-const SPEC = [
-  "openapi: 3.0.3",
-  "info: { title: Schemas, version: 1.0.0 }",
-  "paths:",
-  "  /pets:",
-  "    get:",
-  "      operationId: listPets",
-  "      parameters:",
-  "        - $ref: '#/components/parameters/Limit'",
-  "      responses:",
-  "        '200': { $ref: '#/components/responses/Pets' }",
-  "components:",
-  "  parameters:",
-  "    Limit: { name: limit, in: query, schema: { type: integer } }",
-  "  responses:",
-  "    Pets:",
-  "      description: ok",
-  "      content:",
-  "        application/json:",
-  "          schema:",
-  "            type: array",
-  "            items: { $ref: '#/components/schemas/Pet' }",
-  "  schemas:",
-  "    Pet:",
-  "      type: object",
-  "      required: [id]",
-  "      properties:",
-  "        id: { type: string }",
-  "        owner: { $ref: '#/components/schemas/Owner' }",
-  "    Owner:",
-  "      type: object",
-  "      properties:",
-  "        name: { type: string }",
-].join("\n");
+import { generateSchemas } from "../src/generate-schemas.js";
+import { SPEC } from "./fixtures/schema-generation.js";
 
 function versionedSpec(petProperty: string): string {
   return [
@@ -75,16 +41,15 @@ function diagnostics(files: string[]): string[] {
     );
 }
 
-describe("CodeGenerator.generateSchemas", () => {
+describe("generateSchemas", () => {
   it("writes only the schemas, directly into the destination", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("openapi.yaml", SPEC);
 
-      const written = await new CodeGenerator(
-        $.path("openapi.yaml"),
-        $.path("out"),
-        {},
-      ).generateSchemas();
+      const written = await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+      });
 
       expect([...written].sort()).toEqual(["Owner.ts", "Pet.ts"]);
       expect(await $.read("out/Pet.ts")).toContain('from "./Owner.js"');
@@ -104,24 +69,41 @@ describe("CodeGenerator.generateSchemas", () => {
     });
   });
 
-  it("writes the same contents as generating types", async () => {
+  it("writes into the selected directory without touching other files", async () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("openapi.yaml", SPEC);
+      await $.add("out/notes.ts", "export const notes = [];");
 
-      await new CodeGenerator($.path("openapi.yaml"), $.path("full"), {
-        types: true,
-      }).generate();
-      await new CodeGenerator(
-        $.path("openapi.yaml"),
-        $.path("out"),
-        {},
-      ).generateSchemas();
+      const written = await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+        version: "v1",
+      });
 
-      for (const name of ["Pet", "Owner"]) {
-        expect(await $.read(`out/${name}.ts`)).toBe(
-          await $.read(`full/types/components/schemas/${name}.ts`),
-        );
-      }
+      expect([...written].sort()).toEqual(["v1/Owner.ts", "v1/Pet.ts"]);
+      expect(await $.read("out/v1/Pet.ts")).toContain('from "./Owner.js"');
+      expect(await $.read("out/notes.ts")).toBe("export const notes = [];");
+      await expect($.read("out/Pet.ts")).rejects.toThrow();
+    });
+  });
+
+  it("returns the physical output paths and reuses the escaped version directory", async () => {
+    await usingTemporaryFiles(async ($) => {
+      await $.add("openapi.yaml", SPEC);
+      await $.add("out/V∶1/notes.txt", "keep this file");
+
+      const written = await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+        version: "v:1",
+      });
+
+      expect([...written].sort()).toEqual(["v∶1/Owner.ts", "v∶1/Pet.ts"]);
+      const sources = await Promise.all(
+        written.map((path) => $.read(`out/${path}`)),
+      );
+      expect(sources.join("\n")).toContain('from "./Owner.js"');
+      expect(await $.read("out/v∶1/notes.txt")).toBe("keep this file");
     });
   });
 
@@ -129,11 +111,10 @@ describe("CodeGenerator.generateSchemas", () => {
     await usingTemporaryFiles(async ($) => {
       await $.add("openapi.yaml", SPEC);
 
-      await new CodeGenerator(
-        $.path("openapi.yaml"),
-        $.path("out"),
-        {},
-      ).generateSchemas();
+      await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+      });
 
       expect(
         diagnostics([$.path("out/Pet.ts"), $.path("out/Owner.ts")]),
@@ -152,11 +133,10 @@ describe("CodeGenerator.generateSchemas", () => {
         ].join("\n"),
       );
 
-      const written = await new CodeGenerator(
-        $.path("openapi.yaml"),
-        $.path("out"),
-        {},
-      ).generateSchemas();
+      const written = await generateSchemas({
+        spec: $.path("openapi.yaml"),
+        destination: $.path("out"),
+      });
 
       expect(written).toEqual([]);
       await expect($.read("out/types/index.ts")).rejects.toThrow();
@@ -168,18 +148,16 @@ describe("CodeGenerator.generateSchemas", () => {
       await $.add("v1.yaml", versionedSpec("owner"));
       await $.add("v2.yaml", versionedSpec("keeper"));
 
-      const first = await new CodeGenerator(
-        $.path("v1.yaml"),
-        $.path("out"),
-        {},
-        "v1",
-      ).generateSchemas();
-      const second = await new CodeGenerator(
-        $.path("v2.yaml"),
-        $.path("out"),
-        {},
-        "v2",
-      ).generateSchemas();
+      const first = await generateSchemas({
+        spec: $.path("v1.yaml"),
+        destination: $.path("out"),
+        version: "v1",
+      });
+      const second = await generateSchemas({
+        spec: $.path("v2.yaml"),
+        destination: $.path("out"),
+        version: "v2",
+      });
 
       expect([...first].sort()).toEqual(["v1/Owner.ts", "v1/Pet.ts"]);
       expect([...second].sort()).toEqual(["v2/Owner.ts", "v2/Pet.ts"]);
@@ -218,11 +196,10 @@ describe("CodeGenerator.generateSchemas", () => {
       );
 
       await expect(
-        new CodeGenerator(
-          $.path("swagger.yaml"),
-          $.path("out"),
-          {},
-        ).generateSchemas(),
+        generateSchemas({
+          spec: $.path("swagger.yaml"),
+          destination: $.path("out"),
+        }),
       ).rejects.toThrow(/Swagger 2\.0/u);
     });
   });
@@ -247,11 +224,10 @@ describe("CodeGenerator.generateSchemas", () => {
       );
 
       await expect(
-        new CodeGenerator(
-          $.path("openapi.yaml"),
-          $.path("out"),
-          {},
-        ).generateSchemas(),
+        generateSchemas({
+          spec: $.path("openapi.yaml"),
+          destination: $.path("out"),
+        }),
       ).rejects.toThrow(/schema "Bad".*not a schema/u);
       await expect($.read("out/Bad.ts")).rejects.toThrow();
     });

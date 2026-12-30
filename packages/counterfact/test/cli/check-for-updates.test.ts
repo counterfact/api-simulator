@@ -74,4 +74,15 @@ describe("checkForUpdates", () => {
     await expect(checkForUpdates("1.0.0")).resolves.toBeUndefined();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  it("points users to the counterfact when an update is available", async () => {
+    jest
+      .mocked(fetch)
+      .mockResolvedValue(new Response(JSON.stringify({ version: "2.0.0" })));
+    const output = jest.spyOn(process.stdout, "write").mockReturnValue(true);
+
+    await checkForUpdates("1.0.0");
+
+    expect(output).toHaveBeenCalledWith("   Run: npx counterfact@latest\n");
+  });
 });

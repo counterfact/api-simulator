@@ -107,6 +107,12 @@ workspaceTest(
     const repositoryRoot = await createWorkspace($, [
       { name: "@counterfact/types" },
       {
+        dependencies: { "@counterfact/runtime": "workspace:*" },
+        name: "counterfact",
+        references: ["@counterfact/runtime"],
+        source: 'export { value } from "@counterfact/runtime";\n',
+      },
+      {
         dependencies: { "@counterfact/types": "workspace:*" },
         name: "@counterfact/runtime",
         references: ["@counterfact/types"],
@@ -116,6 +122,7 @@ workspaceTest(
     const allowlist = {
       "@counterfact/runtime": ["@counterfact/types"],
       "@counterfact/types": [],
+      counterfact: ["@counterfact/runtime"],
     };
 
     const { errors } = await validatePackageBoundaries(repositoryRoot, {
@@ -126,27 +133,62 @@ workspaceTest(
   },
 );
 
-workspaceTest("rejects a focused package import of the facade", async ($) => {
-  const repositoryRoot = await createWorkspace($, [
-    { name: "counterfact" },
-    {
-      dependencies: { counterfact: "workspace:*" },
-      name: "@counterfact/types",
-      references: ["counterfact"],
-      source: 'import "counterfact";\n',
-    },
-  ]);
-  const allowlist = {
-    "@counterfact/types": ["counterfact"],
-    counterfact: [],
-  };
+workspaceTest(
+  "rejects application dependencies even if the allowlist permits them",
+  async ($) => {
+    const simulator = "counterfact";
+    const fluent = "@counterfact/fluent-client-generator";
+    const sta = "@counterfact/sta-client-generator";
+    const generator = "@counterfact/generator";
+    const repositoryRoot = await createWorkspace($, [
+      { name: simulator },
+      { name: sta },
+      {
+        name: fluent,
+        dependencies: { [sta]: "workspace:*" },
+        references: [sta],
+        source: `export * from "${sta}";\n`,
+      },
+      {
+        name: generator,
+        dependencies: { [simulator]: "workspace:*" },
+        references: [simulator],
+        source: `import type { Simulator } from "${simulator}";\nimport("${simulator}/dist/app.js");\n`,
+      },
+    ]);
+    const { errors } = await validatePackageBoundaries(repositoryRoot, {
+      allowlist: {
+        [generator]: [simulator],
+        [simulator]: [],
+        [fluent]: [sta],
+        [sta]: [],
+      },
+    });
 
-  const { errors } = await validatePackageBoundaries(repositoryRoot, {
-    allowlist,
-  });
-
-  assertHasError(errors, "focused package imports counterfact");
-});
+    assertHasError(
+      errors,
+      `${generator}: production dependency on application ${simulator}`,
+    );
+    const sourceFile = path.join("packages", "generator", "src", "index.ts");
+    assertHasError(
+      errors,
+      `${generator}: imports application ${simulator} at ${sourceFile}:1`,
+    );
+    assertHasError(
+      errors,
+      `${generator}: imports application ${simulator} at ${sourceFile}:2`,
+    );
+    assertHasError(
+      errors,
+      `private/deep import is not exported by ${simulator}`,
+    );
+    assertHasError(
+      errors,
+      `${fluent}: production dependency on application ${sta}`,
+    );
+    assertHasError(errors, `${fluent}: imports application ${sta}`);
+  },
+);
 
 workspaceTest("rejects cross-package private and deep imports", async ($) => {
   const repositoryRoot = await createWorkspace($, [

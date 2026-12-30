@@ -120,8 +120,6 @@ describe("a Coder", () => {
       }),
     );
 
-    specification.cache.set("openapi.yaml");
-
     class DelegatingCoder extends Coder {}
 
     const coder = new DelegatingCoder(

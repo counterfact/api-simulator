@@ -4,8 +4,7 @@ export type EnumStyle = "const" | "enum" | "union";
 export const ENUM_STYLES: readonly EnumStyle[] = ["union", "enum", "const"];
 
 /**
- * Options that change how schema types are declared. They apply to
- * `types/`, so they also shape the generated client's data contracts.
+ * Options that change how canonical schema types are declared.
  * The defaults reproduce the standard output.
  */
 export interface SchemaTypeOptions {

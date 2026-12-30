@@ -13,6 +13,7 @@
     { "path": "../generator" },
     { "path": "../openapi" },
     { "path": "../runtime" },
-    { "path": "../repl" }
+    { "path": "../repl" },
+    { "path": "../types" }
   ]
 }

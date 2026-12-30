@@ -23,10 +23,12 @@ jobs:
         package:
           - client
           - counterfact
+          - fluent-client-generator
           - generator
           - openapi
           - repl
           - runtime
+          - sta-client-generator
     steps:
       - name: Check Out Repo
         uses: actions/checkout@v7

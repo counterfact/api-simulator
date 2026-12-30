@@ -41,13 +41,26 @@ async function publicWorkspaces() {
 }
 
 async function checkWorkspace({ directory, packageJson }) {
+  const packageVersion = `${packageJson.name}@${packageJson.version}`;
   const versionResult = await runNpm(
-    ["view", `${packageJson.name}@${packageJson.version}`, "version", "--json"],
+    ["view", packageVersion, "version", "--json"],
     directory,
   );
-  const versionIsPublished =
-    versionResult.code === 0 &&
-    JSON.parse(versionResult.stdout) === packageJson.version;
+  const versionIsPublished = versionResult.code === 0;
+  const registryResponse = JSON.parse(versionResult.stdout || "null");
+  if (versionIsPublished) {
+    assert.equal(
+      registryResponse,
+      packageJson.version,
+      `npm returned an unexpected version for ${packageVersion}`,
+    );
+  } else {
+    assert.equal(
+      registryResponse?.error?.code,
+      "E404",
+      `Failed to check ${packageVersion} on npm:\n${versionResult.stderr}`,
+    );
+  }
   const command = versionIsPublished ? "pack" : "publish";
   const args = versionIsPublished
     ? ["pack", "--dry-run", "--ignore-scripts", "--json"]

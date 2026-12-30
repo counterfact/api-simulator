@@ -13,11 +13,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
+import { verifyCanonicalFamily } from "./verify-canonical-family.mjs";
 import { verifyPackedConsumer } from "../packages/counterfact/test/package/counterfact-consumer-smoke.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "..");
 const packagesRoot = path.join(repositoryRoot, "packages");
+const simulatorPackageName = "counterfact";
 const typeScriptCli = path.join(
   repositoryRoot,
   "node_modules",
@@ -32,12 +34,232 @@ const dependencyFields = [
 ];
 const examples = new Map([
   ["@counterfact/client", "examples/reusable-request.mjs"],
-  ["@counterfact/generator", "examples/generate-routes.mjs"],
+  ["@counterfact/generator", "examples/generate-schemas.mjs"],
   ["@counterfact/openapi", "examples/load-local-spec.mjs"],
   ["@counterfact/repl", "examples/complete-routes.mjs"],
   ["@counterfact/runtime", "examples/registries.mjs"],
+  ["@counterfact/sta-client-generator", "examples/verify-client.mjs"],
   ["@counterfact/types", "examples/middleware.ts"],
 ]);
+
+async function verifyFluentCli(project, installedWorkspaces) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/client",
+    "@counterfact/fluent-client-generator",
+    "@counterfact/generator",
+    "@counterfact/openapi",
+    "@counterfact/types",
+  ]);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Both fixtures are written inside the isolated fluent client consumer.
+  await writeFile(
+    path.join(project, "openapi.json"),
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed Fetch client", version: "1" },
+      paths: {
+        "/pets/{id}": {
+          get: {
+            parameters: [
+              {
+                name: "id",
+                in: "path",
+                required: true,
+                schema: { type: "integer" },
+              },
+            ],
+            responses: {
+              200: {
+                description: "Pet",
+                content: {
+                  "application/json": {
+                    schema: { $ref: "#/components/schemas/Pet" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Pet: {
+            type: "object",
+            properties: { id: { type: "integer" } },
+            required: ["id"],
+          },
+        },
+      },
+    }),
+  );
+  await run(
+    executable("npm"),
+    [
+      "exec",
+      "--offline",
+      "--",
+      "fluent-client-generator",
+      "openapi.json",
+      "client",
+    ],
+    project,
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The example consumes the generated client within the isolated install.
+  await writeFile(
+    path.join(project, "client-consumer.ts"),
+    `import { createClient } from "./client/index.js";
+
+const route = createClient({
+  baseUrl: "https://example.test",
+  fetch: async (url) => {
+    if (String(url) !== "https://example.test/pets/42") throw new Error(String(url));
+    return Response.json({ id: 42 });
+  },
+});
+const getPet = route("/pets/{id}").method("get");
+if (false) {
+  // @ts-expect-error The id parameter is an integer.
+  getPet.path({ id: "42" });
+  // @ts-expect-error The request needs a path argument before send.
+  getPet.send();
+}
+const response = await getPet.path({ id: 42 }).send();
+if (response.status !== 200) throw new Error("Unexpected status");
+const id: number = response.body.id;
+if (id !== 42) throw new Error("Unexpected response body");
+`,
+  );
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--rootDir",
+      ".",
+      "--outDir",
+      "built",
+      "client-consumer.ts",
+    ],
+    project,
+  );
+  await run(process.execPath, ["built/client-consumer.js"], project);
+}
+
+async function verifySchemaCli(project, installedWorkspaces, manifest) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/generator",
+    "@counterfact/openapi",
+  ]);
+  assert.deepEqual(manifest.bin, {
+    "counterfact-schemas": "bin/counterfact-schemas.js",
+  });
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The contract is written inside the isolated schema generator consumer.
+  await writeFile(
+    path.join(project, "openapi.json"),
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed schema generator", version: "1" },
+      paths: {},
+      components: {
+        schemas: {
+          Pet: {
+            type: "object",
+            properties: { name: { type: "string" } },
+            required: ["name"],
+          },
+        },
+      },
+    }),
+  );
+  await run(
+    "npm",
+    [
+      "exec",
+      "--offline",
+      "--",
+      "counterfact-schemas",
+      "openapi.json",
+      "schemas",
+      "--prefer-interfaces",
+    ],
+    project,
+  );
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Inspect the generated output inside the isolated schema consumer.
+  const generated = await readdir(path.join(project, "schemas"));
+  assert.deepEqual(generated, ["Pet.ts"]);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The generated schema is read from the isolated schema generator consumer.
+  const schema = await readFile(
+    path.join(project, "schemas", "Pet.ts"),
+    "utf8",
+  );
+  assert.match(schema, /export interface Pet/u);
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--noEmit",
+      "schemas/Pet.ts",
+    ],
+    project,
+  );
+}
+
+async function verifyStaCli(project, installedWorkspaces) {
+  assert.deepEqual([...installedWorkspaces].sort(), [
+    "@counterfact/generator",
+    "@counterfact/openapi",
+    "@counterfact/sta-client-generator",
+  ]);
+  const source = path.join(project, "openapi.json");
+  const destination = path.join(project, "sdk");
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- The contract is written inside this isolated consumer.
+  await writeFile(
+    source,
+    JSON.stringify({
+      openapi: "3.1.0",
+      info: { title: "Packed SDK", version: "1" },
+      paths: {},
+      components: { schemas: { Pet: { type: "string" } } },
+    }),
+  );
+  await run(
+    executable("npm"),
+    ["exec", "--offline", "--", "sta-client-generator", source, destination],
+    project,
+  );
+  const files = ["http-client.ts", "clients/index.ts", "types/Pet.ts"];
+  for (const file of files) {
+    assert(
+      await pathExists(path.join(destination, file)),
+      `STA CLI output is missing ${file}`,
+    );
+  }
+  await run(
+    process.execPath,
+    [
+      typeScriptCli,
+      "--ignoreConfig",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2022",
+      "--strict",
+      "--noEmit",
+      ...files.map((file) => path.join(destination, file)),
+    ],
+    project,
+  );
+}
 
 function executable(name) {
   return name === "node" ? process.execPath : name;
@@ -349,6 +571,11 @@ async function runExample(consumerDirectory, examplePath) {
   await run(executable("node"), [examplePath], consumerDirectory);
 }
 
+function consumerPath(temporaryRoot, packageName) {
+  const slug = packageName.replaceAll("@", "").replaceAll("/", "-");
+  return path.join(temporaryRoot, "consumers", slug);
+}
+
 async function verifyConsumer({
   cacheDirectory,
   manifest,
@@ -358,14 +585,13 @@ async function verifyConsumer({
   topologicalOrder,
   workspaces,
 }) {
-  const slug = name.replaceAll("@", "").replaceAll("/", "-");
-  const consumerDirectory = path.join(temporaryRoot, "consumers", slug);
+  const consumerDirectory = consumerPath(temporaryRoot, name);
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- The packaging harness intentionally reads workspace files and writes fixtures in its generated consumer/cache directories.
   await mkdir(consumerDirectory, { recursive: true });
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- The packaging harness intentionally reads workspace files and writes fixtures in its generated consumer/cache directories.
   await writeFile(
     path.join(consumerDirectory, "package.json"),
-    `${JSON.stringify({ name: `${slug}-closure-consumer`, private: true, type: "module" }, undefined, 2)}\n`,
+    `${JSON.stringify({ name: `${path.basename(consumerDirectory)}-closure-consumer`, private: true, type: "module" }, undefined, 2)}\n`,
   );
 
   const closure = dependencyClosure(name, workspaces);
@@ -416,7 +642,25 @@ async function verifyConsumer({
     : undefined;
   await verifyDeclarations(consumerDirectory, manifest, examplePath);
   await runExample(consumerDirectory, examplePath);
-  if (name === "counterfact") {
+  if (name === "@counterfact/generator") {
+    await verifySchemaCli(consumerDirectory, installedWorkspaces, manifest);
+  }
+  if (name === "@counterfact/fluent-client-generator") {
+    await verifyFluentCli(consumerDirectory, installedWorkspaces);
+  }
+  if (name === "@counterfact/sta-client-generator") {
+    await verifyStaCli(consumerDirectory, installedWorkspaces);
+  }
+  if (name === simulatorPackageName) {
+    assert.deepEqual([...installedWorkspaces].sort(), [
+      "@counterfact/client",
+      "@counterfact/generator",
+      "@counterfact/openapi",
+      "@counterfact/repl",
+      "@counterfact/runtime",
+      "@counterfact/types",
+      simulatorPackageName,
+    ]);
     await verifyPackedConsumer({
       consumerDirectory,
       pack: tarballs.get(name).metadata,
@@ -454,31 +698,33 @@ try {
     recursive: true,
   });
   process.stdout.write(
-    "Packing counterfact with its prepack lifecycle (builds its dependencies)...\n",
+    `Packing ${simulatorPackageName} with its prepack lifecycle (builds its workspace dependencies)...\n`,
   );
 
   const tarballs = new Map();
   tarballs.set(
-    "counterfact",
+    simulatorPackageName,
     await packWorkspace(
-      workspaces.get("counterfact"),
+      workspaces.get(simulatorPackageName),
       tarballDirectory,
       cacheDirectory,
       true,
     ),
   );
+  // Build the separate client applications after the shared libraries.
+  for (const name of [
+    "@counterfact/fluent-client-generator",
+    "@counterfact/sta-client-generator",
+  ]) {
+    await run("yarn", ["workspace", name, "build"], repositoryRoot);
+  }
   for (const name of topologicalOrder) {
-    if (name === "counterfact") continue;
+    if (name === simulatorPackageName) continue;
     const workspace = workspaces.get(name);
     assert(workspace);
     tarballs.set(
       name,
-      await packWorkspace(
-        workspace,
-        tarballDirectory,
-        cacheDirectory,
-        name === "@counterfact/swagger-typescript-api-adapter",
-      ),
+      await packWorkspace(workspace, tarballDirectory, cacheDirectory),
     );
   }
 
@@ -508,6 +754,21 @@ try {
       failures.map((result) => result.reason),
       "Package consumers failed",
     );
+
+  await verifyCanonicalFamily({
+    run,
+    typeScriptCli,
+    temporaryRoot,
+    projects: {
+      schema: consumerPath(temporaryRoot, "@counterfact/generator"),
+      simulator: consumerPath(temporaryRoot, simulatorPackageName),
+      fluent: consumerPath(
+        temporaryRoot,
+        "@counterfact/fluent-client-generator",
+      ),
+      sta: consumerPath(temporaryRoot, "@counterfact/sta-client-generator"),
+    },
+  });
 
   process.stdout.write(
     `All isolated package closures and packed-consumer checks passed (${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).\n`,

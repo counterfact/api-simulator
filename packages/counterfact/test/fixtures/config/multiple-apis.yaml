@@ -1,5 +1,5 @@
 spec:
-  - source: ./test/fixtures/openapi/example.yaml
+  - source: ../../test-fixtures/openapi/example.yaml
     prefix: /example
     group: example
   - source: https://petstore3.swagger.io/api/v3/openapi.json

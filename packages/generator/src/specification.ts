@@ -15,13 +15,11 @@ const debug = createDebug("counterfact:typescript-generator:specification");
  * object before constructing the tree.
  */
 export class Specification {
-  public cache: Map<string, Requirement>;
   public rootRequirement!: Requirement;
   /** How schema types generated from this specification are declared. */
   public typeOptions: SchemaTypeOptions = {};
 
   public constructor(rootRequirement?: Requirement) {
-    this.cache = new Map();
     if (rootRequirement) {
       this.rootRequirement = rootRequirement;
     }

@@ -1,0 +1,38 @@
+overlay: 1.0.0
+info:
+  title: Alternate canonical declarations and module grouping
+  version: "1.0"
+actions:
+  - target: $.components.schemas.Record.properties
+    update:
+      overlayTag:
+        const: from-overlay
+  - target: $.components
+    update:
+      securitySchemes:
+        bearerAuth:
+          type: http
+          scheme: bearer
+  - target: $.paths
+    update:
+      /v1/services/users/{id}:
+        get:
+          operationId: getUser
+          summary: |-
+            Find a user.
+            Preserve a multiline summary.
+          security:
+            - bearerAuth: []
+          parameters:
+            - in: path
+              name: id
+              required: true
+              schema:
+                type: integer
+          responses:
+            "200":
+              description: A user
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/RecordAlias"

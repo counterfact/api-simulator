@@ -1,8 +1,12 @@
 # Middleware
 
-Place a `_.middleware.ts` file in any `routes/` subdirectory to intercept requests and responses for that subtree. Middleware applies from the root down — a `_.middleware.ts` at the root runs for every request.
+Place a `_.middleware.ts` file in the `routes/` directory or one of its subdirectories to intercept requests and responses for that subtree. Middleware applies from the root down for matched routes after any enabled request validation.
 
-The `$` argument contains typed request data and the nearest context, as in a route handler. In this example, implement `isAuthorized(apiKey)` on that context; Counterfact supplies the parsed `$.auth` credentials. `respondTo($)` is the separate callback that continues request handling. See [function arguments](../manual/concepts.md#function-arguments).
+The `$` argument includes the nearest context and general request data shared by
+the routes in that subtree. Narrow values such as `$.body` before using them.
+In this example, implement `isAuthorized(apiKey)` on that context. Counterfact
+supplies the parsed `$.auth` credentials. `respondTo($)` is the callback that
+continues request handling. See [function arguments](../manual/concepts.md#function-arguments).
 
 ```ts
 // routes/_.middleware.ts
