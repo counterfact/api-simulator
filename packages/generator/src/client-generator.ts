@@ -4,6 +4,7 @@ import nodePath, { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 /* eslint-disable security/detect-non-literal-fs-filename -- generated client files are written under the caller-provided destination tree. */
 
+import type { PathParameterStyle } from "@counterfact/openapi";
 import createDebug from "debug";
 import ts from "typescript";
 
@@ -34,7 +35,7 @@ import {
   uniqueName,
 } from "./client-operations.js";
 import { toForwardSlashPath } from "./forward-slash-path.js";
-import { Repository } from "./repository.js";
+import { Repository, repositoryFilePath } from "./repository.js";
 import { Requirement } from "./requirement.js";
 import { routeTypeReference } from "./route-type-tree.js";
 import { namedEnumMembers, SchemaTypeCoder } from "./schema-type-coder.js";
@@ -62,6 +63,12 @@ export interface ClientGenerationOptions extends ClientGroupingOptions {
    * exactly as `--generate-schemas-only` writes them.
    */
   standalone?: boolean;
+  /**
+   * How the generated project spells path parameters in file names, so the
+   * client's schema imports name the files that were written. Set by the
+   * generator from its own `pathParameterStyle`.
+   */
+  pathParameterStyle?: PathParameterStyle;
 }
 
 /** Directory, relative to the generated project, that holds the client. */
@@ -483,6 +490,7 @@ async function standaloneFiles(
   destination: string,
 ): Promise<{ files: Map<string, string>; types: string[] }> {
   const repository = new Repository();
+  repository.pathParameterStyle = options.pathParameterStyle ?? "braces";
   const collection = schemaCollection(specification);
 
   // Declare every schema, including those no operation refers to.
@@ -565,7 +573,11 @@ async function standaloneFiles(
 
 function dataContractStatements(
   specification: Specification,
-  { typePrefix = "", typeSuffix = "" }: ClientGenerationOptions,
+  {
+    typePrefix = "",
+    typeSuffix = "",
+    pathParameterStyle = "braces",
+  }: ClientGenerationOptions,
   classNames: readonly string[],
 ): ts.Statement[] {
   // `index.ts` re-exports these alongside the HTTP provider and the module and
@@ -607,7 +619,7 @@ function dataContractStatements(
               ),
             ]),
             f.createStringLiteral(
-              `../${coder.modulePath().replace(/\.ts$/u, ".js")}`,
+              `../${repositoryFilePath(coder.modulePath(), pathParameterStyle).replace(/\.ts$/u, ".js")}`,
             ),
           ),
         );
