@@ -5,7 +5,11 @@ import nodePath from "node:path";
 
 import { type FSWatcher, watch } from "chokidar";
 import createDebug from "debug";
-import { getLocalOpenApiSourcePaths } from "@counterfact/openapi";
+import {
+  assertPathParameterStyleCompatible,
+  getLocalOpenApiSourcePaths,
+  type PathParameterStyle,
+} from "@counterfact/openapi";
 
 import { ensureDirectoryExists } from "./ensure-directory-exists.js";
 import { centralTypes } from "./central-types.js";
@@ -38,6 +42,11 @@ export interface GenerateOptions extends ClientGroupingOptions {
    * options. Requires `types`.
    */
   httpClient?: ClientGenerationOptions | boolean;
+  /**
+   * How path parameters are spelled in generated route and path type file
+   * names: `{petId}` (`"braces"`, the default) or `_petId_` (`"underscore"`).
+   */
+  pathParameterStyle?: PathParameterStyle;
   prune?: boolean;
   routes?: boolean;
   types?: boolean;
@@ -153,6 +162,9 @@ export class CodeGenerator extends EventTarget {
     deferWrite = false,
   ): Promise<void> {
     const { destination } = this;
+    const pathParameterStyle =
+      this.generateOptions.pathParameterStyle ?? "braces";
+    repository.pathParameterStyle = pathParameterStyle;
 
     debug("generating code from %s to %s", this.openapiPath, destination);
 
@@ -181,6 +193,7 @@ export class CodeGenerator extends EventTarget {
     const openApiPaths = paths.map((_pathDefinition, key) => key);
 
     assertNoNormalizedPathCollisions(openApiPaths);
+    assertPathParameterStyleCompatible(openApiPaths, pathParameterStyle);
 
     const securityRequirement = specification.getRequirement(
       "#/components/securitySchemes",
@@ -234,11 +247,10 @@ export class CodeGenerator extends EventTarget {
         // with the routes. Create it (only if missing) so a client-only
         // generation still compiles.
         await repository.createDefaultContextFile(destination);
-        await generateHttpClient(
-          specification,
-          destination,
-          client === true ? {} : client,
-        );
+        await generateHttpClient(specification, destination, {
+          ...(client === true ? {} : client),
+          pathParameterStyle,
+        });
         debug("finished generating the API client");
       } else {
         process.stderr.write(
@@ -269,6 +281,8 @@ export class CodeGenerator extends EventTarget {
   public async generateSchemas(
     repository = new Repository(),
   ): Promise<string[]> {
+    repository.pathParameterStyle =
+      this.generateOptions.pathParameterStyle ?? "braces";
     const specification = await Specification.fromFile(
       this.openapiPath,
       this.overlays,
@@ -303,12 +317,12 @@ export class CodeGenerator extends EventTarget {
   }
 
   /**
-   * Writes only a standalone API client into `destination/client`, and
-   * nothing else.
+   * Writes only a standalone API client into `destination`, and nothing
+   * else: `http-client.ts`, one class per module in `clients/`, and the
+   * schema types in `types/`, written as {@link generateSchemas} writes them.
    *
    * Unlike {@link generate}, this creates no `.cache`, routes, scenarios or
-   * shared types: the client declares its own request, response and schema
-   * types (see {@link ClientGenerationOptions.standalone}).
+   * shared types (see {@link ClientGenerationOptions.standalone}).
    *
    * @returns The written file paths, relative to `destination`.
    */
@@ -329,6 +343,7 @@ export class CodeGenerator extends EventTarget {
 
     return generateHttpClient(specification, this.destination, {
       ...(typeof client === "object" ? client : {}),
+      pathParameterStyle: this.generateOptions.pathParameterStyle ?? "braces",
       standalone: true,
     });
   }

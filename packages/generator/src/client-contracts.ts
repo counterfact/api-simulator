@@ -4,34 +4,24 @@ import {
   printNode,
   typeLiteral,
   typeProperty,
+  typeReference,
   unionType,
   unknownType,
 } from "./ast.js";
-import { pascalCase, uniqueName } from "./client-operations.js";
-import { Requirement } from "./requirement.js";
+import type { Repository } from "./repository.js";
+import type { Requirement } from "./requirement.js";
 import { SchemaTypeCoder } from "./schema-type-coder.js";
 import type { Script } from "./script.js";
 import type { Specification } from "./specification.js";
 
-/** Directory, beside the client, that holds one file per data contract. */
+/** Directory, beside `clients/`, that holds one file per schema. */
 export const TYPES_DIRECTORY = "types";
 
-/** JSON Pointer locations whose entries become named data contracts. */
-const CONTRACT_COLLECTIONS = ["#/components/schemas", "#/definitions"];
-
-/** Names the generated client declares itself, which data contracts must avoid. */
-export interface ContractNaming {
-  reserved: Iterable<string>;
-  typePrefix?: string;
-  typeSuffix?: string;
-}
-
-function escapePointerSegment(segment: string): string {
-  return segment.replaceAll("~", "~0").replaceAll("/", "~1");
-}
-
-function unescapePointerSegment(segment: string): string {
-  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
+/** The repository directory, under `types/`, of a document's named schemas. */
+export function schemaCollection(specification: Specification): string {
+  return specification.getRequirement("#/swagger") === undefined
+    ? "components/schemas"
+    : "definitions";
 }
 
 function isJsonMediaType(mediaType: string): boolean {
@@ -61,102 +51,63 @@ function resolve(requirement: Requirement): Requirement {
 }
 
 /**
- * A {@link SchemaTypeCoder} that declares each named schema in its own file
- * under `types/`, named by `contracts`.
+ * A {@link SchemaTypeCoder} for the client's modules, which live in
+ * `clients/`. A reference to a named schema imports the type that
+ * schema-only generation declares for it in `repository`, written to
+ * `types/` with the same names and contents as `--generate-schemas-only`.
+ * Other references are written inline.
  */
-function contractTypeCoder(
-  contracts: DataContracts,
+function clientSchemaTypeCoder(
+  repository: Repository,
+  collection: string,
 ): new (requirement: Requirement) => SchemaTypeCoder {
-  return class ContractTypeCoder extends SchemaTypeCoder {
+  const schemaPrefix = `${TYPES_DIRECTORY}/${collection}/`;
+
+  return class ClientSchemaTypeCoder extends SchemaTypeCoder {
     protected override child(requirement: Requirement): SchemaTypeCoder {
-      return new ContractTypeCoder(requirement);
+      return new ClientSchemaTypeCoder(requirement);
     }
 
-    public override *names(): Generator<string> {
-      const name = contracts.nameFor(
-        this.requirement.refUrl ?? this.requirement.url,
-      );
-      yield name;
-      for (let index = 2; index < 100; index += 1) yield `${name}${index}`;
-    }
+    public override write(script: Script): ts.TypeNode {
+      if (!this.requirement.isReference) return this.writeCode(script);
 
-    public override modulePath(): string {
-      return contracts.modulePath(
-        this.requirement.refUrl ?? this.requirement.url,
+      const schema = new SchemaTypeCoder(this.requirement);
+      const modulePath = repository.outputPath(schema.modulePath());
+      if (!modulePath.startsWith(schemaPrefix)) {
+        return this.child(this.requirement.reference()).write(script);
+      }
+
+      const name = repository.get(modulePath).exportType(schema);
+      const file = modulePath
+        .slice(schemaPrefix.length)
+        .replace(/\.ts$/u, ".js");
+      return typeReference(
+        script.importExternalType(name, `../${TYPES_DIRECTORY}/${file}`),
       );
     }
   };
 }
 
 /**
- * Declares the data contracts of a standalone client: every named schema in
- * its own file under `types/`, beside the client, referenced by the client's
- * modules.
+ * Writes the request and response types of a standalone client's
+ * operations, importing named schemas from `types/` (see
+ * {@link clientSchemaTypeCoder}).
  */
 export class DataContracts {
-  private readonly names = new Map<string, string>();
-  private readonly taken: Set<string>;
   private readonly Coder: new (requirement: Requirement) => SchemaTypeCoder;
 
-  public constructor(
-    private readonly specification: Specification,
-    private readonly naming: ContractNaming,
-  ) {
-    this.taken = new Set(
-      [...naming.reserved].map((name) => name.toLowerCase()),
+  public constructor(specification: Specification, repository: Repository) {
+    this.Coder = clientSchemaTypeCoder(
+      repository,
+      schemaCollection(specification),
     );
-    // Name every collection entry up front so names do not depend on the
-    // order in which operations reference them.
-    for (const collection of CONTRACT_COLLECTIONS) {
-      specification.getRequirement(collection)?.forEach((_, name) => {
-        this.nameFor(`${collection}/${escapePointerSegment(name)}`);
-      });
-    }
-
-    this.Coder = contractTypeCoder(this);
   }
 
-  /** Every named contract, as `[typeName, refUrl]`, in declaration order. */
-  public get entries(): [string, string][] {
-    return [...this.names].map(([refUrl, name]) => [name, refUrl]);
-  }
-
-  /**
-   * The unique, case-insensitively distinct name for the contract at
-   * `refUrl`. Names are also file names, so `OutputType` and `OutPutType`
-   * must not share one.
-   */
-  public nameFor(refUrl: string): string {
-    const existing = this.names.get(refUrl);
-    if (existing !== undefined) return existing;
-    const raw = unescapePointerSegment(refUrl.split("/").at(-1) ?? "");
-    const name = uniqueName(
-      `${this.naming.typePrefix ?? ""}${pascalCase(raw)}${this.naming.typeSuffix ?? ""}`,
-      this.taken,
-    );
-    this.names.set(refUrl, name);
-    return name;
-  }
-
-  /** The destination-relative file that declares the contract at `refUrl`. */
-  public modulePath(refUrl: string): string {
-    return `${TYPES_DIRECTORY}/${this.nameFor(refUrl)}.ts`;
-  }
-
-  /** Declares the contract at `refUrl` in its own file. */
-  public declare(script: Script, refUrl: string): void {
-    script.exportType(this.coder({ $ref: refUrl }));
-  }
-
-  /** Writes the type of `schema`, importing the contracts it references. */
+  /** Writes the type of `schema`, importing the schemas it references. */
   public type(script: Script, schema: Requirement | undefined): ts.TypeNode {
     return schema === undefined
       ? unknownType()
       : new this.Coder(schema).write(script);
-  }
-
-  private coder(data: Record<string, unknown>): SchemaTypeCoder {
-    return new this.Coder(new Requirement(data, "", this.specification));
   }
 
   /**

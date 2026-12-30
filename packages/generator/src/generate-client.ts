@@ -1,4 +1,5 @@
 import ts from "typescript";
+import type { PathParameterStyle } from "@counterfact/openapi";
 
 import {
   exportedConst,
@@ -436,7 +437,10 @@ export async function generateClient(
   specification: Specification,
   destination: string,
   version: string,
-  grouping: ClientGroupingOptions = {},
+  grouping: ClientGroupingOptions & {
+    /** Spells the schema modules the client imports as the project does. */
+    pathParameterStyle?: PathParameterStyle;
+  } = {},
 ): Promise<string[]> {
   const swagger = isSwagger2(specification);
   if (!swagger && specification.getRequirement("#/swagger")) {
@@ -449,6 +453,7 @@ export async function generateClient(
     ? version2Server
     : undefined;
   const repository = new Repository();
+  repository.pathParameterStyle = grouping.pathParameterStyle ?? "braces";
   const script = repository.get("index.ts");
   for (const name of [
     "Operations",
