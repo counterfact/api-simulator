@@ -10,6 +10,7 @@
     { "path": "./packages/repl" },
     { "path": "./packages/types" },
     { "path": "./packages/swagger-typescript-api-adapter" },
-    { "path": "./packages/counterfact" }
+    { "path": "./packages/counterfact" },
+    { "path": "./packages/playwright" }
   ]
 }
