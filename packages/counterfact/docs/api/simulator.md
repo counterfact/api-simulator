@@ -40,6 +40,8 @@ Each specification entry accepts `source`, `group`, optional `version`, optional
 
 `start(options?)` accepts partial overrides for `port`, `startServer`, `buildCache`, `generate`, and `watch`. It awaits the HTTP listener. Use `port: 0` for an OS-assigned port and read the bound address from `status()`.
 
+The runtime uses native file notifications to detect new routes and contexts on Windows. If a network drive does not deliver notifications, set `CHOKIDAR_USEPOLLING=1` before starting Counterfact to enable polling for all Chokidar watchers.
+
 Compiled cache updates are published as complete files. On Windows, startup and reload briefly retry file-sharing conflicts, including when multiple versions share a group's cache. If replacement still fails, the previous complete file remains intact and the error is reported.
 
 ## Reset and state identity

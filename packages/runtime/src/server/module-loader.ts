@@ -10,7 +10,7 @@ import {
   type PathParameterStyle,
 } from "@counterfact/openapi";
 
-import { CHOKIDAR_OPTIONS } from "./constants.js";
+import { CHOKIDAR_OPTIONS, ROUTE_WATCH_OPTIONS } from "./constants.js";
 import { ContextRegistry } from "./context-registry.js";
 import { determineModuleKind } from "./determine-module-kind.js";
 import { FileDiscovery } from "./file-discovery.js";
@@ -294,7 +294,7 @@ export class ModuleLoader extends EventTarget {
    * Resolves once the initial directory scan is complete.
    */
   public async watch(): Promise<void> {
-    this.watcher = watch(this.basePath, CHOKIDAR_OPTIONS).on(
+    this.watcher = watch(this.basePath, ROUTE_WATCH_OPTIONS).on(
       "all",
 
       (eventName: string, pathNameOriginal: string) => {
