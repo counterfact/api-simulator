@@ -526,6 +526,9 @@ export class Dispatcher {
 
         body: content.body as Uint8Array | string | undefined,
         contentType: content.type,
+        ...(content.streamFormat !== undefined && {
+          streamFormat: content.streamFormat,
+        }),
       };
 
       if (typeof content.body === "string" || content.body === null) {
@@ -562,7 +565,7 @@ export class Dispatcher {
    */
   public selectContent(
     acceptHeader: string,
-    content: { body: unknown; type: string }[],
+    content: { body: unknown; type: string; streamFormat?: "sse" }[],
   ) {
     const preferredMediaTypes = mediaTypes(acceptHeader);
 
