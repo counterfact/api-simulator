@@ -1147,7 +1147,7 @@ __metadata:
     "@apidevtools/json-schema-ref-parser": "npm:16.0.5"
     "@types/json-schema": "npm:7.0.15"
     js-yaml: "npm:5.5.0"
-    jsonpath-plus: "npm:11.2.2"
+    jsonpath-plus: "npm:11.3.1"
     node-fetch: "npm:3.3.2"
   languageName: unknown
   linkType: soft
@@ -7992,9 +7992,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsonpath-plus@npm:11.2.2":
-  version: 11.2.2
-  resolution: "jsonpath-plus@npm:11.2.2"
+"jsonpath-plus@npm:11.3.1":
+  version: 11.3.1
+  resolution: "jsonpath-plus@npm:11.3.1"
   dependencies:
     "@jsep-plugin/assignment": "npm:^1.4.0"
     "@jsep-plugin/regex": "npm:^1.1.0"
@@ -8002,7 +8002,7 @@ __metadata:
   bin:
     jsonpath: ./bin/jsonpath-cli.js
     jsonpath-plus: ./bin/jsonpath-cli.js
-  checksum: 10c0/52ca47072c8d9ae90a58a03b3bfb80ce00160efc94fb8e4f88d6c21d9212093c123e111c3122c17edad9a4579a3e6f72f820edb40eb0d8cf9e9e8c8b6259fe5f
+  checksum: 10c0/c4ca1de6d0a8a07286479eca3bb29bb83b0c325ea0a83fa3eb97074c739adb56c0b4d2ead462f8a62ac107f882289f2a57eed32e19052f1df8aea118f3272cd3
   languageName: node
   linkType: hard
 
